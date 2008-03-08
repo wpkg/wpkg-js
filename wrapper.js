@@ -79,12 +79,12 @@ var wshObject = new ActiveXObject("WScript.Shell");
 var architecture = wshObject.ExpandEnvironmentStrings("%ProgramFiles(x86)%");
 
 var command = "";
-if (architecture != "%ProgramFiles(x86)%") {
+if (architecture != "") {
 	// 64-bit system
 	command += base + "\\" + cmd64 + " /c cscript " + base + "\\" + wpkg;
 } else {
 	// 32-bit system
-	command += "cmd.exe /c cscript " + base + "\\" + wpkg;
+	command += "cscript " + base + "\\" + wpkg;
 }
 
 var argv = WScript.Arguments;
