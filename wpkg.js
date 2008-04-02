@@ -957,7 +957,7 @@ function createSettingsFromFile(fileName) {
  */
 function fillSettingsWithInstalled() {
 
-	var packagesNodes = getAllPackages();
+	var packagesNodes = getPackageNodes();
 
 	// check each available package
 	for (var i = 0; i < packagesNodes.length; i++) {
@@ -2563,6 +2563,9 @@ function installPackage(packageNode) {
 
 			// packages with checks have to pass the isInstalled() test
 			if (getPackageChecks(packageNode).length > 0 && !isInstalled(packageNode)) {
+				// package failed for now
+				success = false;
+
 				// check if a delayed reboot has been scheduled
 				// if reboot is scheduled it might be OK if the package check fails
 				if (rebootRequired || rebootAttr == "true") {
@@ -2575,8 +2578,13 @@ function installPackage(packageNode) {
 						packageName + ".\nHowever the package schedules a postponed reboot.");
 				} else {
 					// package installation failed
-					throw new Error("Could not process (" + installType + ") " + packageName + ".\n" +
-								"Failed checking after installation.");
+					var message = "Could not process (" + installType + ") " + packageName + ".\n" +
+								"Failed checking after installation.";
+					if (isQuitOnError()) {
+						throw new Error(message);
+					} else {
+						error(message);
+					}
 				}
 			} else {
 				success = true;
@@ -3201,8 +3209,14 @@ function removePackage(packageNode) {
 					packageName + ".\nHowever the package schedules a postponed reboot.");
 			} else {
 				// package installation failed
-				throw new Error("Could not process (remove) " + packageName + ".\n" +
-							"Package still installed.");
+				success = false;
+				message = "Could not process (remove) " + packageName + ".\n" +
+							"Package still installed.";
+				if (isQuitOnError()) {
+					throw new Error(message);
+				} else {
+					error(message);
+				}
 			}
 		}
 	}
@@ -4052,7 +4066,6 @@ function initialize() {
 	}
 
 	// Load packages and profiles.
-
 	if (isForce() && isArgSet(argv, "/synchronize")) {
 		dinfo("Skipping current settings. Checking for actually installed packages.");
 

@@ -2,6 +2,15 @@
 = CHANGES FOR 1.0 release
 ===============================================================================
 
+Changes 2008-02-04, v1.0-RC9 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: WPKG crashed when /force was used in conjunction with /synchronize. Fixed.
+MOD: WPKG was forced to exit if package checks failed after installation or if
+     a package failed to remove. This has been changed. Now WPKG prints an
+     error (unless /quitonerror is used).
+     Note that installation of packages depending on the failed one will fail
+     as well. Some packages require reboot unless checks yield true. Therefore
+     it is crucial to define correct package reboot flags for such packages.
+
 Changes 2008-02-18, v1.0-RC8 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Included cosmetic fix for Bug 104 (opening quotation missing).
      This fix adds a missing opening quotation in debug output when a new

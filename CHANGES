@@ -5,6 +5,28 @@
 Change notes
 ============
 
+WPKG Version: 1.0-RC9
+Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
+Date        : 2008-04-02
+
+Changes/fixes visible to the user:
+
+Summary:
+- Fixed crash when /force was used in conjunction with /synchronize
+- Do not force quit if installation fails (unsless /qutonerror is set)
+
+FIX: WPKG crashed when /force was used in conjunction with /synchronize. Fixed.
+MOD: WPKG was forced to exit if package checks failed after installation or if
+     a package failed to remove. This has been changed. Now WPKG prints an
+     error (unless /quitonerror is used).
+     Note that installation of packages depending on the failed one will fail
+     as well. Some packages require reboot unless checks yield true. Therefore
+     it is crucial to define correct package reboot flags for such packages.
+
+
+Change notes
+============
+
 WPKG Version: 1.0-RC8
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2008-02-18
