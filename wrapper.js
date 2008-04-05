@@ -96,8 +96,7 @@ var shell = new ActiveXObject("WScript.Shell");
 command = shell.ExpandEnvironmentStrings(command);
 
 // execute command
-exec(command, 3600);
-
+var exitCode = exec(command, 3600);
 WScript.Quit(exitCode);
 
 /**
@@ -127,20 +126,31 @@ function exec(cmd, timeout, workdir) {
 			shell.CurrentDirectory = workdir;
 		}
 
-		var shellExec = shell.exec(cmd);
+		var shellExec = shell.Exec(cmd);
 
 		var count = 0;
+		var timeout = timeout * 100;
 		while (shellExec.status == 0) {
-			WScript.sleep(1000);
-			count++;
-
 			if (count >= timeout) {
+				shellExec.Terminate();
 				return -1;
 			}
+			WScript.sleep(10);
+			count++;
+			try {
+				// read all stdout from sub-command
+				// WScript.StdErr.WriteLine(shellExec.StdErr.ReadLine());
+				WScript.StdOut.WriteLine(shellExec.StdOut.ReadLine());
+			} catch (e) {
+				// ignore
+			}
+
+			// WScript.Echo("Iteration: " + count);
 		}
 
-		WScript.sleep(1000);
-
+		// if script terminated, flush remaining log
+		// WScript.StdErr.Write(shellExec.StdOut.ReadAll());
+		WScript.StdOut.Write(shellExec.StdOut.ReadAll());
 		return shellExec.exitCode;
 	} catch (e) {
 		// handle execution exception
