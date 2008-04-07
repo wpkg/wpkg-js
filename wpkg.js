@@ -1,5 +1,5 @@
-/** Version as it appears within the log file */
-var WPKG_VERSION = "1.0-RC8";
+﻿/** Version as it appears within the log file */
+var WPKG_VERSION = "1.0";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
