@@ -1354,23 +1354,23 @@ function getCommandExitCodeAction(cmdNode, exitCode) {
 		if (exitNode.getAttribute("reboot") == "true") {
 			// This exit code forces a reboot.
 			info("Command '" + getCommandCmd(cmdNode) + " returned " +
-				"non-zero exit code [" + exitCode + "]. This exit code " +
+				" exit code [" + exitCode + "]. This exit code " +
 				"requires an immediate reboot.");
 			returnValue = "reboot";
 		} else if (exitNode.getAttribute("reboot") == "delayed")  {
 			info("Command '" + getCommandCmd(cmdNode) + " returned " +
-				"non-zero exit code [" + exitCode + "]. This exit code " +
+				" exit code [" + exitCode + "]. This exit code " +
 				"shedules a reboot after execution of all commands.");
 			returnValue = "delayedReboot";
 		} else if (exitNode.getAttribute("reboot") == "postponed")  {
 			info("Command '" + getCommandCmd(cmdNode) + " returned " +
-				"non-zero exit code [" + exitCode + "]. This exit code " +
+				" exit code [" + exitCode + "]. This exit code " +
 				"shedules a reboot after execution of all packages.");
 			returnValue = "postponedReboot";
 		} else {
 			// This exit code is successful.
 			info("Command '" + getCommandCmd(cmdNode) + " returned " +
-				"non-zero exit code [" + exitCode + "]. This exit code " +
+				" exit code [" + exitCode + "]. This exit code " +
 				"is not an error.");
 			returnValue = "success";
 		}

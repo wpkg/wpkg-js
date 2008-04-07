@@ -1,6 +1,26 @@
-===============================================================================
+﻿===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+
+Change notes
+============
+NOT RELEASED YET - NOT RELEASED YET - NOT RELEASED YET - NOT RELEASED YET
+WPKG Version: 1.1.0-M4
+Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
+Date        : 2008-XX-YY
+
+Changes/fixes visible to the user:
+
+Summary:
+- Changed confusing info message about non-zero exit code even if code was 0
+
+MOD: Misleading/confusing info message about non-zero exit code (even if exit
+     code was 0) changed from:
+     Command '<cmd> returned non-zero exit code [<code>]. This exit code...
+     to
+     Command '<cmd>' returned exit code [<code>]. This exit code...
+     The quoting has been fixed as well (see above).
+
 
 Change notes
 ============

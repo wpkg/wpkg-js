@@ -2,6 +2,16 @@
 = CHANGES FOR 1.1 release
 ===============================================================================
 
+Changes 2008-XX-YY, v1.1.0-M4 by Rainer Meier <r.meier (at) wpkg.org>
+NOT RELEASED YET - NOT RELEASED YET - NOT RELEASED YET - NOT RELEASED YET
+MOD: Misleading/confusing info message about non-zero exit code (even if exit
+     code was 0) changed from:
+     Command '<cmd> returned non-zero exit code [<code>]. This exit code...
+     to
+     Command '<cmd>' returned exit code [<code>]. This exit code...
+     The quoting has been fixed as well (see above).
+
+
 Changes 2007-04-05, v1.1.0-M3 by Rainer Meier <skybeam (at) users.sourceforge.net>
 NEW: Package uninstall checks have been extended. The following values are now
      valid:
