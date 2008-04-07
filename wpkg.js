@@ -1,5 +1,5 @@
-﻿/** Version as it appears within the log file */
-var WPKG_VERSION = "1.0";
+/** Version as it appears within the log file */
+var WPKG_VERSION = "1.1-M3";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -87,6 +87,10 @@ Optional parameters (usually defined within config.xml): \n\
 	Quits execution if installation of any package was unsuccessful \n\
 	(default: install next package and show the error summary). \n\
 \n\
+/sendStatus \n\
+	Send status messages on STDOUT which can be parsed by calling programm to \n\
+	display status information to the user. \n\
+\n\
 \n\
 Rarely used parameters (mainly for testing): \n\
 ============================================ \n\
@@ -108,7 +112,12 @@ Rarely used parameters (mainly for testing): \n\
 	switch. \n\
 \n\
 /force \n\
-	Uses force when performing actions (does not honour wpkg.xml). \n\
+	When used in conjunction with /synchronize WPKG will ignore the local \n\
+	settings file (wpkg.xml) and re-build the database with installed \n\
+	packages. \n\
+	When used in conjunction with /remove forces removal of the specified \n\
+	package even if not all packages which depend on the one to be removed \n\
+	could be removed. \n\
 \n\
 /forceinstall \n\
 	Forces installation over existing packages. \n\
@@ -118,15 +127,20 @@ Rarely used parameters (mainly for testing): \n\
 	to test if a given hostname gets the correct profile assigned. \n\
 \n\
 /ignoreCase\n\
-	disable case sensitivity of packages and profiles. Therefore you can\n\
-	assign the package 'myapp' to a profile while only a package 'MyApp' is\n\
+	Disable case sensitivity of packages and profiles. Therefore you can \n\
+	assign the package 'myapp' to a profile while only a package 'MyApp' is \n\
 	defined within the packages.\n\
-	Note that this change requires modifying of the package/profile/host nodes\n\
-	read from the XML files. All IDs are converted to lowercase.\n\
-	Note: This requires converting all profile/package IDs to lowercase.\n\
-		  Therefore you will see only lowercase entries within the log files\n\
-		  and also within the local package database.\n\
+	Note that this change requires modifying of the package/profile/host nodes \n\
+	read from the XML files. All IDs are converted to lowercase. \n\
+	Note: This requires converting all profile/package IDs to lowercase. \n\
+		  Therefore you will see only lowercase entries within the log files \n\
+		  and also within the local package database. \n\
 \n\
+/logAppend \n\
+	Append log files instead of overwriting existing files. \n\
+	NOTE: You can specify a log file pattern which will create a new file on \n\
+	each run. Appending logs might cause problems with some log rotation \n\
+	scripts as well. So use it with caution. \n\
 /logfilePattern:<pattern> \n\
 	Pattern for log file naming: \n\
 	Recognized patterns: \n\
@@ -282,6 +296,21 @@ var hosts_file_name = "hosts.xml";
  * Defaults to "%TEMP%" if empty.
  */
 var log_file_path = "%TEMP%";
+
+/** path where downloads are stored, defaults to %TEMP% if not defined */
+var downloadDir = "%TEMP%"
+
+/** timeout for downloads */
+var downloadTimeout = 7200;
+
+/** if set to true logfiles will be appended, otherwise they are overwritten */
+var logAppend = false;
+
+/**
+ * set to true to enable sending of status messages to STDOUT, regardless of
+ * the status of /debug
+ */
+var sendStatus = false;
 
 /** use the following values:
  * Log level is defined as a bitmask. Just add sum up the values of each log
@@ -609,6 +638,9 @@ function appendProfileDependencies(profileArray, profileNode) {
 
 /**
  * Checks for the success of a check condition for a package.
+ *
+ * @param checkNode XML check node to be evaluated
+ * @throws Error Thows error in case of invalid XML node definition
  */
 function checkCondition(checkNode) {
 	var checkType = checkNode.getAttribute("type");
@@ -628,7 +660,7 @@ function checkCondition(checkNode) {
 	case "registry":
 		// Sanity check: must have Cond and Path set for all registry checks.
 		if ((checkCond == null) || (checkPath == null)) {
-			throw new Error("condition and / or path is null for a registry check. Perhaps " +
+			throw new Error("Condition and / or path is null for a registry check. Perhaps " +
 							"a typo? To help find it, here are the other pieces of information: " +
 							"condition='"+checkCond+"', path='"+checkPath+"', value='"+checkValue+"'");
 		}
@@ -689,7 +721,7 @@ function checkCondition(checkNode) {
 		// Sanity check: must have Cond and Path set for all file checks.
 		if ((checkCond == null) ||
 			(checkPath == null)) {
-			throw new Error("condition and / or path is null for a file check. Perhaps " +
+			throw new Error("Condition and / or path is null for a file check. Perhaps " +
 							"a typo? To help find it, here are the other pieces of information: " +
 							"condition='"+checkCond+"', path='"+checkPath+"', value='"+checkValue+"'");
 		}
@@ -709,12 +741,14 @@ function checkCondition(checkNode) {
 			}
 
 		} else if (checkCond == "sizeequals") {
-			// Sanity check: must have Value set for a size check.
+			// sanity check: must have Value set for a size check.
 			if (checkValue == null) {
 				throw new Error("Value is null for a file sizeequals check. Perhaps " +
-								"a type? To help find it, here are the other pieces of information: " +
-								"condition='"+checkCond+"', path='"+checkPath+"', value='"+checkValue+"'");
-			} // if checkValue == null
+								"a typo? To help find it, here are the other pieces of information: " +
+								"condition='" + checkCond +
+								"', path='" + checkPath +
+								"', value='" + checkValue + "'");
+			}
 
 			filesize=getFileSize(checkPath);
 			if (filesize == checkValue) {
@@ -733,55 +767,57 @@ function checkCondition(checkNode) {
 								"', value='" + checkValue + "'");
 			} // if checkValue == null
 
+			var versionValue = getFileVersion(checkPath);
+
 			var CheckValFromFileSystem = getFileVersion(checkPath);
-			var CheckValFromWpkg       = checkValue;
-			if ((CheckValFromFileSystem == "UNKNOWN") || (CheckValFromFileSystem == "")) {
-				 // Didn't get a sensible version number from GetFileVersion.
+			if (versionValue == null || versionValue == "") {
+				 // no file version could be obtained
 				 dinfo("Unable to find the file version for " + checkPath);
 				 return false;
-			} else {
-				var versionresult = versionCompare(CheckValFromFileSystem,
-													 CheckValFromWpkg);
-				dinfo ("Checking file version " + CheckValFromFileSystem + " is " + checkCond +
-						 " (than) " + CheckValFromWpkg + " - got result "+versionresult);
-				switch (checkCond) {
-					case "versionsmallerthan":
-						retval=(versionresult == -1);
-						dinfo("Checking version of '"+checkPath+"' : Is "+CheckValFromFileSystem+
-								" < "+checkValue+" ? "+retval);
-						return retval;
-						break;
-					case "versionlessorequal":
-						retval=(   (versionresult == -1)
-								|| (versionresult == 0) );
-						dinfo("Checking version of '"+checkPath+"' : Is "+CheckValFromFileSystem+
-								" <= "+checkValue+" ? "+retval);
-						return retval;
-						break;
-					 case "versionequalto":
-						retval=(versionresult == 0);
-						dinfo("Checking version of '"+checkPath+"' : Is "+CheckValFromFileSystem+
-								" = "+checkValue+" ? "+retval);
-						return retval;
-						break;
-					 case "versiongreaterorequal":
-						retval=(   (versionresult == 1)
-								|| (versionresult == 0) );
-						dinfo("Checking version of '"+checkPath+"' : Is "+CheckValFromFileSystem+
-								" >= "+checkValue+" ? "+retval);
-						return retval;
-						break;
-					 case "versiongreaterthan":
-						retval=(versionresult == 1);
-						dinfo("Checking version of '"+checkPath+"' : Is "+CheckValFromFileSystem+
-								" >= "+checkValue+" ? "+retval);
-						return retval;
-						break;
-					 default:
-						 throw new Error("Unknown operation on file versions : " + checkCond);
-						 break;
-				 }
 			}
+
+			var versionResult = versionCompare(CheckValFromFileSystem, checkValue);
+			dinfo ("Checking file version " + CheckValFromFileSystem + " is " + checkCond +
+					 " (than) " + checkValue + " - got result " + versionResult);
+
+			var returnValue = false;
+			switch (checkCond) {
+				case "versionsmallerthan":
+					if (versionResult < 0) {
+						returnValue = true;
+					}
+					break;
+				case "versionlessorequal":
+					if (versionResult <= 0) {
+						returnValue = true;
+					}
+					break;
+				case "versionequalto":
+					if (versionResult == 0) {
+						returnValue = true;
+					}
+					break;
+				case "versiongreaterorequal":
+					if (versionResult >= 0) {
+						returnValue = true;
+					}
+					break;
+				case "versiongreaterthan":
+					if (versionResult > 0) {
+						returnValue = true;
+					}
+					break;
+				default:
+					error("Unknown operation on file versions : " + checkCond);
+					returnValue = false;
+					break;
+			}
+
+			dinfo("File version check for file '" + checkPath + "' returned " +
+				returnValue + " for operation type " + checkCond);
+			return returnValue;
+
+
 		} else {
 			throw new Error("Check condition " + checkCond + " unknown for " +
 							"type file.");
@@ -793,50 +829,183 @@ function checkCondition(checkNode) {
 		// Sanity check: must have Cond and Path set for all uninstall checks.
 		if ((checkCond == null) ||
 			(checkPath == null)) {
-			throw new Error("condition and / or path is null for an uninstall check. Perhaps " +
+			throw new Error("Condition and / or path is null for an uninstall check. Perhaps " +
 							"a typo? To help find it, here are the other pieces of information: " +
-							"condition='"+checkCond+"', path='"+checkPath+"', value='"+checkValue+"'");
-		} // if checkCond == null || checkPath == null
+							"condition='" + checkCond +
+							"', path='" + checkPath + "'");
+		}
+		var uninstallLocations = scanUninstallKeys(checkPath);
 
 		if (checkCond == "exists") {
-			if (scanUninstallKeys(checkPath)) {
+			if (uninstallLocations.length > 0) {
 				dinfo("Uninstall entry for " + checkPath + " was found: test successful");
 				return true;
 			} else {
 				dinfo("Uninstall entry for " + checkPath + " missing: test failed");
 				return false;
 			}
+		} else if (checkCond.substring(0,7) == "version") {
+			// check versions of all installed instances
+			// for version checks we need a value
+			if (checkValue == null) {
+				throw new Error ("Uninstall entry version check has been specified but no" +
+						"'value' is defined. Please add a 'value=<version>' sttribute.");
+			}
+			// TODO: fix here!
+			for (var i=0; i < uninstallLocations.length; i++) {
+				var versionValue = getRegistryValue(uninstallLocations[i] + "\\DisplayVersion");
+
+				dinfo("Found version of '" + checkPath + "' at " + uninstallLocations[i] +
+					": " + versionValue + "\n" + "Comparing to expected version: " + checkValue);
+
+				// check if valid version value was returned
+				if (versionValue == null || versionValue == "") {
+					error("Check condition '" + checkCond + "' cannot be executed" +
+						" since no version information is available for '" + checkPath + "'" +
+						" at " + uninstallLocations[i]);
+					return false;
+				}
+
+				var versionResult = versionCompare(versionValue, checkValue);
+				dinfo ("Comparing uninstall version '" + versionValue + "' to expected version '" +
+					checkValue + "' using condition '" + checkCond  + "' returned " + versionResult);
+
+				var returnValue = false;
+				switch (checkCond) {
+					case "versionsmallerthan":
+						if (versionValue < 0) {
+							returnValue = true;
+						}
+						break;
+					case "versionlessorequal":
+						if (versionResult <= 0) {
+							returnValue = true;
+						}
+						break;
+					 case "versionequalto":
+						if (versionResult == 0) {
+							returnValue = true;
+						}
+						break;
+					case "versiongreaterorequal":
+						if (versionResult >= 0) {
+							returnValue = true;
+						}
+						break;
+					 case "versiongreaterthan":
+						if (versionResult > 0) {
+							returnValue = true;
+						}
+						break;
+					default:
+						error("Unknown operation on uninstall version check: " + checkCond);
+						returnValue = false;
+						break;
+				}
+
+				dinfo("Uninstall version check for package '" + checkPath + "' returned " +
+					returnValue + " for operation type " + checkCond);
+
+				// in case the current entry does not match the condition, immediately return
+				// else the next uninstall entry might be checked
+				if (returnValue == false) {
+					return returnValue;
+				}
+			}
+
+			// it looks like all entries evaluated true
+			return true;
 		} else {
 			throw new Error("Check condition " + checkCond + " unknown for " +
 							"type uninstall.");
 		}
 		break;
 
+	// check type: execution
+	case "execute":
+		// check if path to script is given
+		if (checkPath == null) {
+			throw new Error("No path is specified for execute check!");
+		}
+		if (checkValue == null || checkValue == "") {
+			checkValue = 0;
+		} else {
+			checkValue = parseInt(checkValue);
+		}
+
+		// execute scit and catch return code
+		var exitCode = exec(checkPath, 3600, null);
+
+		var returnValue = false;
+		switch (checkCond) {
+			case "exitcodesmallerthan":
+				if (exitCode < checkValue) {
+					returnValue = true;
+				}
+				break;
+			case "exitcodelessorequal":
+				if (exitCode <= checkValue) {
+					returnValue = true;
+				}
+				break;
+			 case "exitcodeequalto":
+				if (exitCode == checkValue) {
+					returnValue = true;
+				}
+				break;
+			case "exitcodegreaterorequal":
+				if (exitCode >= checkValue) {
+					returnValue = true;
+				}
+				break;
+			 case "exitcodegreaterthan":
+				if (exitCode > checkValue) {
+					returnValue = true;
+				}
+				break;
+			default:
+				dinfo("No execute condition specified, assuming exit code of 0 to be" +
+					" successful, everything else to be unsuccessful");
+				if (exitCode == 0) {
+					returnValue = true;
+				} else {
+					returnValue = false;
+				}
+				break;
+		}
+
+		dinfo("Execute check for program '" + checkPath + "' returned '" +
+				exitCode + "'. Evaluating condition '" + checkCond +
+				"' revealed " + returnValue + " when comparing to expected" +
+				" value of '" + checkValue + "'");
+		return returnValue;
+		break;
+
 	// check type: logical
 	case "logical":
 
-		// Sanity check: must have Cond set for logical checks.
+		// check if logical condition is set
 		if (checkCond == null) {
-			throw new Error("condition is null for a logical check." );
-		} // if checkCond == null
+			throw new Error("Condition is null for a logical check.");
+		}
 
 		var subcheckNodes = checkNode.selectNodes("check");
 
 		switch (checkCond) {
 		case "not":
 			if (subcheckNodes.length == 1) {
-				retval=! checkCondition(subcheckNodes[0]);
-				dinfo("Result of logical 'NOT' check therefore "+retval);
+				retval = !checkCondition(subcheckNodes[0]);
+				dinfo("Result of logical 'NOT' check therefore " + retval);
 				return retval;
 			} else {
 				throw new Error("Check condition 'not' requires one and only " +
-						 "one child check condition. I found " + checkNodes.length);
+						 "one child check condition. Instead " + checkNodes.length + " childs have been found");
 			}
 			break;
 		case "and":
 			for (var i = 0; i < subcheckNodes.length; i++) {
-				if (! checkCondition(subcheckNodes[i])) {
-					// Lazy execution here.
+				// check if one of the subchecks return false
+				if (!checkCondition(subcheckNodes[i])) {
 					dinfo("Result of logical 'AND' check is false");
 					return false;
 				}
@@ -845,6 +1014,7 @@ function checkCondition(checkNode) {
 			return true;
 			break;
 		case "or":
+			// check if one of the sub-checks returns true
 			for (var i = 0; i < subcheckNodes.length; i++) {
 				if (checkCondition(subcheckNodes[i])) {
 					dinfo("Result of logical 'OR' check is true");
@@ -858,23 +1028,29 @@ function checkCondition(checkNode) {
 			if (checkValue == null) {
 				throw new Error("Check condition logical 'atleast' requires a value ");
 			}
+
+			// count number of checks which return true
 			var count=0;
 			for (var i = 0; i < subcheckNodes.length; i++) {
-				if (checkCondition(subcheckNodes[i])) count++;
-				// Lazy execution.
+				if (checkCondition(subcheckNodes[i])) {
+					count++;
+				}
+				// check if at least x checks revealed true
 				if (count >= checkValue) {
 					dinfo("Result of logical 'AT LEAST' check is true");
 					return true;
 				}
-			} // For loop over subcheckNodes.
+			}
 			dinfo("Result of logical 'AT LEAST' check is false");
 			return false;
 			break;
 		case "atmost":
+			// check if maximum x checks return true
 			var count=0;
 			for (var i = 0; i < subcheckNodes.length; i++) {
-				if (checkCondition(subcheckNodes[i])) count++;
-				// Lazy execution.
+				if (checkCondition(subcheckNodes[i])) {
+					count++;
+				}
 				if (count > checkValue) {
 					dinfo("Result of logical 'AT MOST' check is false");
 					return false;
@@ -948,6 +1124,174 @@ function createSettings() {
 function createSettingsFromFile(fileName) {
 	var newSettings = loadXml(settings_file, null, null);
 	return newSettings;
+}
+
+/**
+ * Downloads a file as specified within a download node.
+ *
+ * @param downloadNode XML 'download' node to be used
+ * @return true in case of successful download, false in case of error
+ */
+function download(downloadNode) {
+	// get attributes
+	var url = getDownloadUrl(downloadNode);
+	var target = getDownloadTarget(downloadNode);
+	var timeout = getDownloadTimeout(downloadNode);
+
+	// initiate download
+	return downloadFile(url, target, timeout)
+}
+
+/**
+ * Downloads all files from the given array of download XML nodes
+ *
+ * @param downloadNodes Array of download XML nodes to be downloaded
+ * @return true in case of successful download, false in case of error
+ */
+function downloadAll(downloadNodes) {
+	var returnValue = true;
+	if (downloadNodes != null) {
+		for (var i=0; i<downloadNodes.length; i++) {
+			var result = download(downloadNodes[i]);
+			// stop downloading if
+			if (result != true) {
+				returnValue = false;
+			}
+		}
+	}
+	return returnValue;
+}
+
+/**
+ * Removes eventually existing temporary downloads of the specified XML node
+ *
+ * @param downloadNode XML node which contains the download definition to clean
+ */
+function downloadClean(downloadNode) {
+	// get download attributes
+	var target = getDownloadTarget(downloadNode);
+
+	// evaluate target directory
+	if (target == null || target == "") {
+			error("Invaid download target specified: " + target);
+		target = downloadDir;
+	} else {
+		target = downloadDir + "\\" + target;
+	}
+	target = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(target);
+	var fso = new ActiveXObject("Scripting.FileSystemObject");
+	// delete temporary file if it already exists
+	if (fso.fileExists(target)) {
+		fso.deleteFile(target);
+	}
+}
+
+/**
+ * Downloads a file by url, target directory and timeout
+ *
+ * @param url full file URL to download (http://www.server.tld/path/file.msi)
+ * @param target target directory do download to. This is specified relative
+ *               to the downloadUrl path as specified within config.xml
+ * @param timeoutValue timeout in seconds
+ * @return true in case of successful download, false in case of error
+ */
+function downloadFile(url, target, timeoutValue) {
+	if (url == null || url == "") {
+		error("No URL specified for download!");
+		return false;
+	}
+	try {
+		// evaluate target directory
+		if (target == null || target == "") {
+			error("Invalid download target specified: " + target);
+			return false;
+		} else {
+			target = downloadDir + "\\" + target;
+		}
+		target = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(target);
+
+		// evaluate timeout
+		var timeout = downloadTimeout;
+		if (timeoutValue != null && timeoutValue == "") {
+			timeout = parseInt(timeoutValue);
+		}
+		var fso = new ActiveXObject("Scripting.FileSystemObject");
+		var stream = new ActiveXObject("ADODB.Stream");
+		var xmlHttp = new ActiveXObject("Microsoft.XMLHttp");
+
+		dinfo("Downloading '" + url + "' to '" + target + "'");
+
+		// open HTTP connection
+		xmlHttp.Open("GET", url, true);
+		xmlHttp.Send();
+
+		for (var t = 0; t < timeout; t++) {
+			if (xmlHttp.ReadyState == 4) {
+				break;
+			}
+			WScript.sleep(1000);
+		}
+
+		// abort download if not finished yet
+		if (xmlHttp.ReadyState != 4) {
+			xmlHttp.abort();
+			error("HTTP Timeout after " + timeout + " seconds.");
+		}
+
+		// check if download has been completed
+		if (xmlHttp.status != 200) {
+			error("HTTP Error: " + xmlHttp.status + ", " + xmlHttp.StatusText);
+		}
+
+		stream.open();
+		stream.type = 1;
+
+		stream.write(xmlHttp.responseBody);
+		stream.position = 0;
+
+		// delete temporary file if it already exists
+		if (fso.fileExists(target)) {
+			fso.deleteFile(target);
+		}
+
+		// check if target folder exists, crate if required
+		var path = "a\\a\\b\\file.txt";
+		var folder = fso.getParentFolderName(target);
+		var folderStructure = new Array();
+
+		while (!fso.FolderExists(folder)) {
+			folderStructure.push(folder);
+			folder = fso.getParentFolderName(folder);
+		}
+		// create folders
+		for (var i=folderStructure.length-1; i>=0; i--) {
+			fso.createFolder(folderStructure[i]);
+		}
+
+		// write file
+		stream.saveToFile(target);
+		stream.close();
+
+	} catch (e) {
+		error("Download failed: " + e.description);
+		return false;
+	}
+
+	return true;
+}
+
+/**
+ * Cleans all temporary files belonging to the download XML nodes within
+ * the passed array of download XML nodes
+ *
+ * @param downloadNodes Array of download XML nodes
+ */
+function downloadsClean(downloadNodes) {
+	if (downloadNodes != null) {
+		for (var i=0; i<downloadNodes.length; i++) {
+			downloadClean(downloadNodes[i]);
+		}
+	}
 }
 
 /**
@@ -1132,7 +1476,7 @@ function getConfig() {
 /**
  * Returns array of <param> nodes from the configuration.
  * Returns array of size 0 in case no parameter is defined.
- * 
+ *
  * @return <param> nodes
  */
 function getConfigParamArray() {
@@ -1140,17 +1484,64 @@ function getConfigParamArray() {
 }
 
 /**
- *  Gets the size of a file.
+ * Returns 'target' attribute from the given download XML node
+ *
+ * @param downloadNode download XML node
+ * @return value of 'target' attribute, null if attribute is not defined
+ */
+function getDownloadTarget(downloadNode){
+	return downloadNode.getAttribute("target");
+}
+
+/**
+ * Returns 'timeout' attribute from the given download XML node
+ *
+ * @param downloadNode download XML node
+ * @return value of 'timeout' attribute, returns value of downloadTimeout
+ *         if no timeout value exists or it cannot be parsed.
+ *         Returns integer.
+ */
+function getDownloadTimeout(downloadNode) {
+	var returnValue = downloadTimeout;
+	var timeout = downloadNode.getAttribute("timeout");
+	if (timeout != null) {
+		try {
+			returnValue = parseInt(timeout);
+		} catch(e) {
+			error("Erorr parsing timeout attribute: " + e.description);
+		}
+	}
+
+	return returnValue;
+}
+
+/**
+ * Returns 'url' attribute from the given download XML node
+ *
+ * @param downloadNode download XML node
+ * @return value of 'url' attribute, null if attribute is not defined
+ */
+function getDownloadUrl(downloadNode) {
+	return downloadNode.getAttribute("url");
+}
+
+/**
+ * Gets the size of a file (in Bytes). The path is allowed to contain
+ * environment variables like "%TEMP%\somefile.txt".
+ *
+ * @param path to the file whose size has to be returned
+ * @return size of the file (in Bytes), returns -1 if file size could not be determined
  */
 function getFileSize (file) {
-	var size="UNKNOWN";
+	var size = -1;
 	try {
 		dinfo ("Finding size of " + file + "\n");
+		var expandedPath = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(path);
 		var FSO = new ActiveXObject("Scripting.FileSystemObject");
-		var fsof = FSO.GetFile(file);
+		var fsof = FSO.GetFile(expandedPath);
 		size = fsof.Size;
 	} catch (e) {
-		size="UNKNOWN";
+		size = -1;
 		dinfo("Unable to get file size for " + file + " : " +
 				 e.description);
 	}
@@ -1159,21 +1550,22 @@ function getFileSize (file) {
 }
 
 /**
- *  Gets the version of a file.
+ * Returns the version of a file.
+ *
+ * @return string representation of version, null in case no version could be read.
  */
 function getFileVersion (file) {
-	var version="UNKNOWN";
+	var version = null;
 	try {
-		dinfo ("Finding version of " + file + "\n");
+		dinfo ("Trying to find version of " + file);
 		var FSO = new ActiveXObject("Scripting.FileSystemObject");
 		version = FSO.GetFileVersion(file);
-		dinfo ("Obtained version \"" + version + "\".");
+		dinfo ("Obtained version '" + version + "'.");
 	} catch (e) {
-		version="UNKNOWN";
-		dinfo ("Unable to find file version for " + file + " : " +
-				e.description);
+		version = null;
+		dinfo("Unable to find file version for " + file + " : " +
+			e.description);
 	}
-	dinfo ("Leaving getFileVersion with version " + version);
 	return version;
 }
 
@@ -1503,24 +1895,59 @@ function getPackageChecks(packageNode) {
 }
 
 /**
+ * Returns 'downgrade' XML node array on a given package XML node
+ *
+ * @param packageNode package XML node which contains 'downgrade' nodes
+ * @return Array of 'downgrade' XML nodes, returns empty array if no nodes are defined
+ */
+function getPackageCmdDowngrade(packageNode) {
+	var nodes = packageNode.selectNodes("downgrade");
+	if (nodes == null) {
+		nodes = new Array();
+	}
+	return nodes;
+}
+
+/**
  * Returns 'install' XML node array on a given package XML node
+ *
+ * @param packageNode package XML node which contains 'install' nodes
+ * @return Array of 'install' XML nodes, returns empty array if no nodes are defined
  */
 function getPackageCmdInstall(packageNode) {
-	return packageNode.selectNodes("install");
+	var nodes = packageNode.selectNodes("install");
+	if (nodes == null) {
+		nodes = new Array();
+	}
+	return nodes;
 }
 
 /**
  * Returns 'remove' XML node array on a given package XML node
+ *
+ * @param packageNode package XML node which contains 'remove' nodes
+ * @return Array of 'remove' XML nodes, returns empty array if no nodes are defined
  */
 function getPackageCmdRemove(packageNode) {
-	return packageNode.selectNodes("remove");
+	var nodes = packageNode.selectNodes("remove");
+	if (nodes == null) {
+		nodes = new Array();
+	}
+	return nodes;
 }
 
 /**
  * Returns 'install' XML node array on a given package XML node
+ *
+ * @param packageNode package XML node which contains 'remove' nodes
+ * @return Array of 'remove' XML nodes, returns empty array if no nodes are defined
  */
 function getPackageCmdUpgrade(packageNode) {
-	return packageNode.selectNodes("upgrade");
+	var nodes = packageNode.selectNodes("upgrade");
+	if (nodes == null) {
+		nodes = new Array();
+	}
+	return nodes;
 }
 
 /**
@@ -1550,6 +1977,20 @@ function getPackageDependencies(packageNode) {
 	}
 
 	return dependencyIDs;
+}
+
+/**
+ * Returns 'download XML node array on a given package XML node
+ * @return XML node array on a given package XML node containing all package
+ *         downloads.
+ *         returns emtpy array if no downloads are defined
+ */
+function getPackageDownloads(packageNode) {
+	var downloads = packageNode.selectNodes("download");
+	if (downloads == null) {
+		downloads = new Aarray();
+	}
+	return downloads;
 }
 
 /**
@@ -2284,6 +2725,7 @@ function installPackage(packageNode) {
 	// type of installation "install" or "upgrade"
 	var typeInstall = "install";
 	var typeUpgrade = "upgrade";
+	var typeDowngrade = "downgrade";
 	var installType = typeInstall;
 
 	// string to print in events which identifies the package
@@ -2396,6 +2838,19 @@ function installPackage(packageNode) {
 				installType = typeUpgrade;
 
 			// skip in case of exechte=once, otherwise check.
+			} else if (versionCompare(packageRev, getPackageRevision(installedPackage)) < 0) {
+				// ONE-TIME INSTALL PACKAGE, DOWNGRADE
+				info(packageMessage +
+					"Already installed but version mismatch.\n" +
+					"Installed revision '" + getPackageRevision(installedPackage) + "'\n" +
+					"Available revision: '" + packageRev + "'.\n" +
+					"Preparing downgrade."
+					);
+				// package needs to be downgraded
+				bypass = false;
+				success = false;
+				installType = typeDowngrade;
+
 			} else {
 				// ONE-TIME INSTALL PACKAGE, ALREADY INSTALLED
 
@@ -2443,7 +2898,7 @@ function installPackage(packageNode) {
 			// install dependencies
 			var depInstallSuccess = installPackageDependencies(packageNode);
 
-			// mark package as prcessed
+			// mark package as processed
 			packagesProcessed.push(packageNode);
 
 			// abort installation in case dependencies could not be installed
@@ -2493,10 +2948,26 @@ function installPackage(packageNode) {
 				// installation is an upgrade
 				cmds = getPackageCmdUpgrade(packageNode);
 				dinfo("Fetched " + cmds.length + " upgrade command(s).");
-			} else {
+			} else if (installType == typeDowngrade) {
+				// prepare downgrade
+				cmds = getPackageCmdDowngrade(packageNode);
+				dinfo("Fetched " + cmds.length + " downgrade command(s).");
+			}else {
 				// installation is default
 				cmds = getPackageCmdInstall(packageNode);
 				dinfo("Fetched " + cmds.length + " install command(s).");
+			}
+
+			// download files (if any)
+			var downloadNodes = getPackageDownloads((packageNode))
+			var downloadResult = downloadAll(downloadNodes);
+			if (downloadResult != true) {
+				var message = "Failed to download all files.";
+				if (isQuitOnError()) {
+					throw new Error(message);
+				} else {
+					error(message);
+				}
 			}
 
 			// execute each command line
@@ -2616,6 +3087,8 @@ function installPackage(packageNode) {
 			// restore old environment
 			dinfo("Restoring previous environment.");
 			loadEnv();
+			// clean downloads
+			downloadsClean(downloadNodes);
 		}
 	}
 	return success;
@@ -2631,21 +3104,29 @@ function installPackage(packageNode) {
  *         false=at least one dependency failed
  */
 function installPackageDependencies(packageNode) {
+	var problemDesc = "";
 	// verify that all dependencies are installed as well
 	// get dependencies
-	info("Installing dependencies of '" + getPackageName(packageNode) +
-			"' (" + getPackageID(packageNode) + ").");
 	var dependencies = getPackageDependencies(packageNode);
+	if (dependencies.length > 0) {
+		info("Installing dependencies of '" + getPackageName(packageNode) +
+			"' (" + getPackageID(packageNode) + ").");
+	}
 	var depSuccess = true;
 	for (var i=0; i < dependencies.length; i++) {
 		var depPackage = getPackageNodeFromAnywhere(dependencies[i]);
 		if (depPackage == null) {
+			problemDesc += "Package depends on '" + dependencies[i] +
+						"' but no such package exists";
 			depSuccess = false;
 			break;
 		} else {
 			// install this package
 			var success = installPackage(depPackage);
 			if (!success) {
+				problemDesc += "Installation of dependency  package '"
+					+ getPackageName(depPackage) + "' ("
+					+ getPackageID(depPackage) + ") failed";
 				depSuccess = false;
 				// skip remaining dependencies
 				break;
@@ -2656,10 +3137,11 @@ function installPackageDependencies(packageNode) {
 		var message = "Installation of dependencies for '" +
 						 getPackageName(packageNode) + "' (" +
 						 getPackageID(packageNode) + ") successfully finished.";
+		dinfo(message);
 	} else {
 		var message = "Installation of dependencies for '" +
 						 getPackageName(packageNode) + "' (" +
-						 getPackageID(packageNode) + ") failed.";
+						 getPackageID(packageNode) + ") failed. " + problemDesc;
 		if (isQuitOnError()) {
 			throw new Error(message);
 		} else {
@@ -2771,7 +3253,20 @@ function isForceInstall() {
 }
 
 /**
- *  Check if package is installed.
+ * Returns if log should be appended or overwritten
+ *
+ * @return true in case log should be appended. false if it should be
+ * 		overwritten (boolean).
+ */
+function isLogAppend() {
+	return logAppend;
+}
+
+/**
+ * Check if package is installed.
+ *
+ * @return returns true in case the package is installed, false otherwise
+ * @throws Error in case checks could not be evaluated
  */
 function isInstalled(packageNode) {
 	var packageName = getPackageName(packageNode);
@@ -2789,8 +3284,19 @@ function isInstalled(packageNode) {
 	// Loop over every condition check.
 	// If all are successful, we consider package as installed.
 	for (var i = 0; i < checkNodes.length; i++) {
-		if (! checkCondition(checkNodes[i])) {
-			return false;
+		try {
+			if (!checkCondition(checkNodes[i])) {
+				return false;
+			}
+		} catch (err) {
+			message = "Error evaluating package check for package '" + packageName +
+						"': " + err.description;
+			if (isQuitOnError()) {
+				throw new Error(message);
+			} else {
+				error(message);
+				return false;
+			}
 		}
 	}
 
@@ -2850,6 +3356,15 @@ function isNoRunningState() {
  */
 function isPostponedReboot() {
 	return postponedReboot;
+}
+
+/**
+ * Returns current value of the sendStatus flag
+ *
+ * @return true in case status schould be sent, otherwise returns false
+ */
+function isSendStatus() {
+	return sendStatus;
 }
 
 /**
@@ -3038,11 +3553,21 @@ function queryUpgradablePackages() {
 }
 
 /**
- * Removes the specified package node from the system.
+ * Removes the specified package node from the system. This function will
+ * remove all packages which depend on the one to be removed prior to the package
+ * itself. In case the /force parameter is set the function will even remove the
+ * requested package if not all packages depending on it could be removed. Note
+ * that these packages might probably not work any more in such case.
+ *
+ * @param packageNode Package to be removed
+ * @return True in case of successful remove of package and all packages depending on it.
+ *         False in case of failed package uninstall of failed uninstall of package depending on it.
  */
 function removePackage(packageNode) {
 	var packageName = getPackageName(packageNode);
 	var packageID = getPackageID(packageNode);
+
+	var success = true;
 
 	if (isNoRemove()) {
 		var message = "Package removal disabled: ";
@@ -3052,110 +3577,137 @@ function removePackage(packageNode) {
 			dinfo(message + "Package " + packageName +  " (" + packageID +
 				") will not be removed.");
 			addSkippedRemoveNodes(packageNode);
+
+			// package is not effectively removed
+			success = false;
 		} else {
 			// package not installed - remove from local settings file
 			dinfo(message + "Package " + packageName +  " (" + packageID +
 				") will be removed from local settings because it is not installed.");
 			removeSetingsNode(packageNode);
+
+			// package seems to be removed
+			success = true;
 		}
 	} else {
-		info("Removing " + packageName + " (" + packageID + ")...");
+		// remove dependent packages first
+		var allSuccess = removePackagesDependent(packageNode);
+		if (!allSuccess && !isForce()) {
+			// removing of at least one dependent package failed
+			var errorMessage = "Failed to remove package which depends on '"
+					+ packageName + " (" + packageID + "), skipping removal.\n"
+					+ "You might use the /force flag to force removal but "
+					+ "remember that the package depending on this one might "
+					+ "stop working.";
+			success = false;
 
-		// select command lines to remove
-		var cmds = getPackageCmdRemove(packageNode);
+			if (isQuitOnError()) {
+				throw new Error(0, errorMessage);
+			} else {
+				error(errorMessage);
+			}
+		} else {
 
-		// stores if the package needs a reboot after removing
-		var rebootRequired = false;
+			info("Removing " + packageName + " (" + packageID + ")...");
 
-		// stores if a postponed reboot should be scheduled
-		var rebootPostponed = false;
+			// select command lines to remove
+			var cmds = getPackageCmdRemove(packageNode);
 
-		// execute all remove commands
-		for (var i=0; i < cmds.length; i++) {
-			var cmdNode = cmds[i];
-			var cmd = getCommandCmd(cmdNode);
-			var timeout = getCommandTimeout(cmdNode);
-			var workdir = getCommandWorkdir(cmdNode);
+			// stores if the package needs a reboot after removing
+			var rebootRequired = false;
 
-			notifyUserStart();
+			// stores if a postponed reboot should be scheduled
+			var rebootPostponed = false;
 
-			dinfo("Executing command: " + cmd);
+			// execute all remove commands
+			for (var i=0; i < cmds.length; i++) {
+				var cmdNode = cmds[i];
+				var cmd = getCommandCmd(cmdNode);
+				var timeout = getCommandTimeout(cmdNode);
+				var workdir = getCommandWorkdir(cmdNode);
 
-			var result = exec(cmd, timeout, workdir);
+				notifyUserStart();
 
-			dinfo("Command returned result: " + result);
+				dinfo("Executing command: " + cmd);
 
-			// check if there is an exit code defined
-			var exitAction = getCommandExitCodeAction(cmdNode, result);
+				var result = exec(cmd, timeout, workdir);
 
-			// Check for special exit codes.
-			if (exitAction != null) {
-				if (exitAction == "reboot") {
-					// This exit code forces a reboot.
-					info("Command in removal of " + packageName + " returned " +
-						"exit code [" + result + "]. This exit code " +
-						"requires an immediate reboot.");
+				dinfo("Command returned result: " + result);
 
-					if(isZombie(packageNode)) {
-						// check if still referenced within the profile
-						var packageArray = getProfilePackageNodes();
-						var referenced = false;
-						for (var i=0; i < packageArray.length; i++) {
-							if (packageID == getPackageID(packageArray[i])) {
-								referenced = true;
-								break;
+				// check if there is an exit code defined
+				var exitAction = getCommandExitCodeAction(cmdNode, result);
+
+				// Check for special exit codes.
+				if (exitAction != null) {
+					if (exitAction == "reboot") {
+						// This exit code forces a reboot.
+						info("Command in removal of " + packageName + " returned " +
+							"exit code [" + result + "]. This exit code " +
+							"requires an immediate reboot.");
+
+						if(isZombie(packageNode)) {
+							// check if still referenced within the profile
+							var packageArray = getProfilePackageNodes();
+							var referenced = false;
+							for (var i=0; i < packageArray.length; i++) {
+								if (packageID == getPackageID(packageArray[i])) {
+									referenced = true;
+									break;
+								}
+							}
+							// if package is a zombie and not referenced within the profile
+							// remove the settings entry
+							if(!referenced && !isNoForcedRemove()) {
+								removeSetingsNode(packageNode);
+								info("Removed '" + packageName + "' ("
+									+ packageID + ") from local settings.\n" +
+										"Package initiated immediate reboot and is a zombie.");
 							}
 						}
-						// if package is a zombie and not referenced within the profile
-						// remove the settings entry
-						if(!referenced && !isNoForcedRemove()) {
-							removeSetingsNode(packageNode);
-							info("Removed '" + packageName + "' ("
-								+ packageID + ") from local settings.\n" +
-									"Package initiated immediate reboot and is a zombie.");
-						}
+
+						reboot();
+					} else if(exitAction == "delayedReboot") {
+						// This exit code schedules a reboot
+								info("Command in removal of " + packageName +
+									" returned exit code [" + result + "]. This " +
+									"exit code schedules a reboot.");
+						// schedule reboot
+						rebootRequired = true;
+						// execute next command
+						continue;
+					} else if(exitAction == "postponedReboot") {
+						info("Command in removal of " + packageName +
+							" returned exit code [" + result + "]. This " +
+							"exit code schedules a postponed reboot.");
+						rebootPostponed = true;
+						setPostponedReboot(rebootPostponed);
+						// execute next command
+						continue;
+					} else {
+						// This exit code is successful.
+						info("Command in removal of " + packageName + " returned " +
+							" exit code [" + result + "]. This exit code " +
+							"indicates success.");
+						continue;
 					}
-
-					reboot();
-				} else if(exitAction == "delayedReboot") {
-					// This exit code schedules a reboot
-							info("Command in removal of " + packageName +
-								" returned exit code [" + result + "]. This " +
-								"exit code schedules a reboot.");
-					// schedule reboot
-					rebootRequired = true;
+				} else if(result == 0) {
+					// if exit code is 0, return success
 					// execute next command
-					continue;
-				} else if(exitAction == "postponedReboot") {
-					info("Command in removal of " + packageName +
-						" returned exit code [" + result + "]. This " +
-						"exit code schedules a postponed reboot.");
-					rebootPostponed = true;
-					setPostponedReboot(rebootPostponed);
-					// execute next command
+					dinfo("Command in removal of " + packageName +
+						" returned exit code [" + result + "]. Success.");
 					continue;
 				} else {
-					// This exit code is successful.
-					info("Command in removal of " + packageName + " returned " +
-						" exit code [" + result + "]. This exit code " +
-						"indicates success.");
-					continue;
-				}
-			} else if(result == 0) {
-				// if exit code is 0, return success
-				// execute next command
-				dinfo("Command in removal of " + packageName +
-					" returned exit code [" + result + "]. Success.");
-				continue;
-			} else {
-				// command did not succeed, log error
-				var errorMessage = "Exit code returned non-successful value: " +
-					result + "\nPackage: " + packageName + ".\nCommand:\n" + cmd;
+					// command did not succeed, log error
+					var errorMessage = "Exit code returned non-successful value: " +
+						result + "\nPackage: " + packageName + ".\nCommand:\n" + cmd;
+					// error occured during remove
+					success = false;
 
-				if (isQuitOnError()) {
-					throw new Error(0, errorMessage);
-				} else {
-					error(errorMessage);
+					if (isQuitOnError()) {
+						throw new Error(0, errorMessage);
+					} else {
+						error(errorMessage);
+					}
 				}
 			}
 		}
@@ -3235,6 +3787,73 @@ function removePackageName(name) {
 	} else {
 		removePackage(node);
 	}
+}
+
+/**
+ * Removes all packages which depends on the given package.
+ * Returns true in case all packages could be removed. Returns false if
+ * at least one dependent package failed to remove.
+ *
+ * @param packageNode package to install the dependencies of (XML node)
+ * 				NOTE: The package itself is not installed.
+ * @return true=all dependencies installed successful;
+ *         false=at least one dependency failed
+ */
+function removePackagesDependent(packageNode) {
+	var packageID = getPackageID(packageNode);
+	var packageName = getPackageName(packageNode);
+
+	var problemDesc = "";
+	// search for all packages which depend on the one to be removed
+	var dependencies = new Array();
+	var installedPackages = getSettingNodes();
+	for (var i=0; i<installedPackages.length; i++) {
+		// get dependencies of this package
+		var pkgDeps = getPackageDependencies(installedPackages[i]);
+		for (var j=0; j<pkgDeps.length; j++) {
+			if (pkgDeps[j] == packageID) {
+				dependencies.push(installedPackages[i]);
+				break;
+			}
+		}
+	}
+	if (dependencies.length > 0) {
+		info("Removing packages depending on'" + packageName +
+			"' (" + packageID + ").");
+	}
+	var depSuccess = true;
+	for (var i=0; i < dependencies.length; i++) {
+		var dependingPackage = dependencies[i];
+		var success = true;
+		// install this package
+		var success = removePackage(dependingPackage);
+		if (!success) {
+			problemDesc += "Removal of depending package package '"
+				+ getPackageName(dependingPackage) + "' ("
+				+ getPackageID(dependingPackage) + ") failed";
+			depSuccess = false;
+			// skip remaining dependencies
+			break;
+		}
+	}
+
+	if (depSuccess) {
+		var message = "Removal of depending packages for '" +
+						 packageName + "' (" +
+						 packageID + ") successfully finished.";
+		dinfo(message);
+	} else {
+		var message = "Removal of depending packages for '" +
+						 packageName + "' (" +
+						packageID + ") failed. " + problemDesc;
+		if (isQuitOnError()) {
+			throw new Error(message);
+		} else {
+			error(message);
+		}
+	}
+
+	return depSuccess;
 }
 
 /**
@@ -3471,6 +4090,16 @@ function setRunningState(statename) {
 }
 
 /**
+ * Sets new value for the sendStatus flag which defines if status messages
+ * are sent to the calling program using STDOUT
+ *
+ * @param newStatus new value for the sendStatus flag (boolean)
+ */
+function setSendStatus(newStatus) {
+	sendStatus = newStatus;
+}
+
+/**
  * Set a new settings node
  *
  * @param newSettings the new settings XML node to be used fro now on
@@ -3595,6 +4224,9 @@ function synchronizeProfile() {
 	 */
 	// var profilePackageIDs = getProfilePackageIDs();
 
+	// send message to client
+	logStatus("Starting software synchronization");
+
 	/**
 	 * Get package nodes referenced within the profile (and profile
 	 * dependencies). This includes package dependencies as well.
@@ -3636,6 +4268,7 @@ function synchronizeProfile() {
 	}
 
 	dinfo("Number of packages to remove: " + removablesArray.length);
+	logStatus("Number of packages to be removed: " + removablesArray.length);
 	/* upgrade packages to be removed to latest version first. This allows
 	 * system administrators to provide a fixed version of the package which
 	 * allows clean uninstall.
@@ -3656,6 +4289,8 @@ function synchronizeProfile() {
 		var packageNode = sortedUpgradeList[i];
 		// upgrade package if package is available on server database
 		var serverPackage = getPackageNode(getPackageID(packageNode));
+		logStatus("Remove: Checking status of '" + getPackageName(serverPackage) +
+				"' (" + (i+1) + "/" + sortedUpgradeList.length + ")");
 		if (serverPackage != null) {
 			// start upgrade first
 			installPackage(serverPackage);
@@ -3671,6 +4306,8 @@ function synchronizeProfile() {
 		// remove package from system
 		// the settings node might have  been changed during update before
 		// reload it.
+		logStatus("Remove: Removing package '" + getPackageName(packageNode) +
+				"' (" + (i+1) + "/" + sortedRemovablesArray.length + ")");
 		removePackage(getSettingNode(getPackageID(packageNode)));
 	}
 
@@ -3684,8 +4321,12 @@ function synchronizeProfile() {
 	 */
 	for (var i=0; i < sortedPackages.length; i++) {
 		// install/upgrade package
+		logStatus("Install: Verifying package '" + getPackageName(sortedPackages[i]) +
+				"' (" + (i+1) + "/" + sortedPackages.length + ")");
 		installPackage(sortedPackages[i]);
 	}
+
+	logStatus("Finihed software synchronization");
 
 	// If we had previously warned the user about an impending installation, let
 	// them know that all action is complete.
@@ -4286,7 +4927,11 @@ function initializeLog() {
 				// 0=ASCII, -1=unicode, -2=system default
 				dinfo("Initializing new log file: " + newLogfilePath);
 				try {
-					newLogfileHandler = fso.OpenTextFile(newLogfilePath, 2, true, -2);
+					var openMode = 2;
+					if (isLogAppend()) {
+						openMode = 8;
+					}
+					newLogfileHandler = fso.OpenTextFile(newLogfilePath, openMode, true, -2);
 				} catch (e) {
 					// fall back to local temp folder
 					newLogfilePath = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings("%TEMP%\\" + logFileName);
@@ -4347,6 +4992,11 @@ function parseArguments(argv) {
 		setQuiet(quiet);
 	} else {
 		setQuiet(quietDefault);
+	}
+
+	// process log append flag
+	if (isArgSet(argv, "/logAppend")) {
+		setLogAppend(true);
 	}
 
 	// Process log level
@@ -4418,6 +5068,11 @@ function parseArguments(argv) {
 		setQuitOnError(true);
 	}
 
+	// check if status messages should be sent
+	if (isArgSet(argv, "/sendStatus")) {
+		setSendStatus(true);
+	}
+
 	// Process property named arguments that set values.
 	if (isArgSet(argv, "/forceinstall")) {
 		setForceInstall(true);
@@ -4468,8 +5123,8 @@ function saveSettings() {
  * Echos text to the command line or a prompt depending on how the program is
  * run.
  */
-function alert(msg) {
-	WScript.Echo(msg);
+function alert(message) {
+	WScript.Echo(message);
 }
 
 /**
@@ -4499,6 +5154,59 @@ function getLogFile() {
 		initializeLog();
 	}
 	return logfileHandler;
+}
+
+/**
+ * Creates a log line from a given string. The severity string is automatically
+ * padded to a fixed length too to make the log entries easily readable.
+ *
+ * @param severity string which represents log severity
+ * @param message string which represents the message to be logged
+ * @return log entry in its default format:
+ * 			YYYY-MM-DD hh:mm:ss, SEVERITY: <message>
+ */
+function getLogLine(severity, message) {
+	var severityPadding = 7;
+	// pad string with spaces
+	for (var i = severity.length; i <= severityPadding; i++) {
+		severity += " ";
+	}
+
+	// escape pipes (since they are used as new-line characters)
+	var logLine = message.replace(new RegExp("\\|", "g"), "\\|");
+	// replace new-lines by pipes
+	logLine = logLine.replace(new RegExp("(\\r\\n)|(\\n\\r)|[\\r\\n]+", "g"), "|");
+
+	// build date string
+	var today = new Date();
+	var year = today.getFullYear();
+	var month = today.getMonth() + 1;
+	var day = today.getDate();
+	var hour = today.getHours();
+	var minute = today.getMinutes();
+	var second = today.getSeconds();
+	if (month < 10) {
+		month = "0" + month;
+	}
+	if (day < 10) {
+		day = "0" + day;
+	}
+	if (hour < 10) {
+		hour = "0" + hour;
+	}
+	if (minute < 10) {
+		minute = "0" + minute;
+	}
+	if (second < 10) {
+		second = "0" + second;
+	}
+
+	var tstamp = year + "-" + month + "-" + day + " " + hour + ":" + minute + ":" + second;
+
+	// build log line
+	logLine = tstamp + ", " + severity + ": " + logLine;
+
+	return logLine;
 }
 
 /**
@@ -4550,55 +5258,35 @@ function log(type, description) {
 				logSeverity = "SUCCESS";
 				break;
 			case 1:
-				logSeverity = "ERROR  ";
+				logSeverity = "ERROR";
 				break;
 			case 2:
 				logSeverity = "WARNING";
 				break;
 			case 4:
-				logSeverity = "INFO   ";
+				logSeverity = "INFO";
 				break;
 			case 8:
-				logSeverity = "DEBUG  ";
+				logSeverity = "DEBUG";
 				break;
 			case 16:
-				logSeverity = "DEBUG  ";
+				logSeverity = "DEBUG";
 				break;
 		}
-		// escape pipes (since they are used as new-line characters)
-		var logLine = description.replace(new RegExp("\\|", "g"), "\\|");
-		// replace new-lines by pipes
-		logLine = logLine.replace(new RegExp("(\\r\\n)|(\\n\\r)|[\\r\\n]+", "g"), "|");
 
-		// build date string
-		var today = new Date();
-		var year = today.getFullYear();
-		var month = today.getMonth() + 1;
-		var day = today.getDate();
-		var hour = today.getHours();
-		var minute = today.getMinutes();
-		var second = today.getSeconds();
-		if (month < 10) {
-			month = "0" + month;
-		}
-		if (day < 10) {
-			day = "0" + day;
-		}
-		if (hour < 10) {
-			hour = "0" + hour;
-		}
-		if (minute < 10) {
-			minute = "0" + minute;
-		}
-		if (second < 10) {
-			second = "0" + second;
-		}
+		getLogFile().WriteLine(getLogLine(logSeverity, description));
+	}
+}
 
-		var tstamp = year + "-" + month + "-" + day + " " + hour + ":" + minute + ":" + second;
-
-		// build log line
-		logLine = tstamp + ", " + logSeverity + ": " + logLine;
-		getLogFile().WriteLine(logLine);
+/**
+ * Logs status message which can be read by WPKG client to display messages
+ * to the user
+ *
+ * @param message the message to be sent to the client.
+ */
+function logStatus(message) {
+	if (isSendStatus()) {
+		alert(getLogLine("STATUS", message));
 	}
 }
 
@@ -4694,6 +5382,15 @@ function notifyUserStop() {
 			error("Unable to notify the user that all action has been completed.");
 		}
 	}
+}
+
+/**
+ * Sets new log append value.
+ *
+ * @param append true if log should be appended, false otherwise (boolean)
+ */
+function setLogAppend(append) {
+	logAppend = append;
 }
 
 /**
@@ -5375,8 +6072,13 @@ function saveEnv() {
  *
  * @param nameSearched The uninstall string to look for
  *                  (as it appears within control panel => add/remove software)
+ * @return returns an array of registry paths to the uninstall entries found.
+ *         An array is returned since the same software might be installed
+ *         more than once (32-bit and 64-bit versions).
+ *         Returns an empty array in case no uninstall entry could be located.
  */
 function scanUninstallKeys(nameSearched) {
+	var uninstallPath = new Array();
 	var scanKeys = new Array();
 	scanKeys.push("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall");
 	if (is64bit()) {
@@ -5388,16 +6090,18 @@ function scanUninstallKeys(nameSearched) {
 		var keyNames = getRegistrySubkeys(regPath);
 
 		for (var j=0; j < keyNames.length; j++) {
-			var displayName = getRegistryValue("HKLM\\" + regPath + "\\" + keyNames[j] + "\\DisplayName");
+			var registryPath = "HKLM\\" + regPath + "\\" + keyNames[j];
+			var displayName = getRegistryValue(registryPath + "\\DisplayName");
 
 			if (displayName != null) {
 				if (displayName == nameSearched) {
-					return true;
+					uninstallPath.push(registryPath);
+					break;
 				}
 			}
 		}
 	}
-	return false;
+	return uninstallPath;
 }
 
 /**
