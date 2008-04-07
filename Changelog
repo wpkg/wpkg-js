@@ -2,6 +2,16 @@
 = CHANGES FOR 1.0 release
 ===============================================================================
 
+Changes 2008-XX-YY, v1.0.1 by Rainer Meier <r.meier (at) wpkg.org>
+NOT RELEASED YET - NOT RELEASED YET - NOT RELEASED YET - NOT RELEASED YET
+MOD: Misleading/confusing info message about non-zero exit code (even if exit
+     code was 0) changed from:
+     Command '<cmd> returned non-zero exit code [<code>]. This exit code...
+     to
+     Command '<cmd>' returned exit code [<code>]. This exit code...
+     The quoting has been fixed as well (see above).
+
+
 Changes 2008-02-04, v1.0-RC9 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: WPKG crashed when /force was used in conjunction with /synchronize. Fixed.
 MOD: WPKG was forced to exit if package checks failed after installation or if
