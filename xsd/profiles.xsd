@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schema xmlns="http://www.w3.org/2001/XMLSchema" targetNamespace="http://www.example.org/profiles" xmlns:tns="http://www.example.org/profiles" elementFormDefault="qualified">
+
+    <element name="profiles" type="tns:profiles">
+    	<annotation>
+    		<documentation>Root node containing all profile definitions.</documentation>
+    	</annotation></element>
+    <complexType name="profiles">
+        <choice minOccurs="1" maxOccurs="unbounded">
+    		<element ref="tns:profile"></element>
+    	</choice>
+    </complexType>
+
+    <element name="profile" type="tns:profile">
+    	<annotation>
+    		<documentation>Profile definition which defines a single profile and allows assigning of packages to it.</documentation>
+    	</annotation></element>
+
+    <complexType name="profile">
+    	<annotation>
+    		<documentation></documentation>
+    	</annotation>
+    	<sequence>
+    		<choice minOccurs="1" maxOccurs="unbounded">
+    			<element ref="tns:package"></element>
+    		</choice>
+    		<choice minOccurs="0" maxOccurs="unbounded">
+    			<element ref="tns:depends"></element>
+    		</choice>
+    	</sequence>
+    	<attribute name="id" type="string" use="required">
+    		<annotation>
+    			<documentation>
+    				Name of the profile (as referenced within
+    				hosts.xml).
+    			</documentation>
+    		</annotation>
+    	</attribute>
+    </complexType>
+
+    <element name="package" type="tns:package">
+    	<annotation>
+    		<documentation>References a package.</documentation>
+    	</annotation></element>
+
+    <complexType name="package">
+    	<attribute name="package-id" type="string" use="required">
+    		<annotation>
+    			<documentation>References the package ID of the package to assign to the profile.</documentation>
+    		</annotation></attribute>
+    </complexType>
+
+    <complexType name="depends">
+    	<attribute name="profile-id" type="string" use="required">
+    		<annotation>
+    			<documentation>ID of the profile which this profile depends on (in fact it works similar to an include - all packages from the referenced profile are installed too).</documentation>
+    		</annotation></attribute>
+    </complexType>
+
+    <element name="depends" type="tns:depends">
+    	<annotation>
+    		<documentation>Define profile dependencies.</documentation>
+    	</annotation></element>
+</schema>
