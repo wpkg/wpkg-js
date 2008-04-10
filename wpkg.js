@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1-M3";
+var WPKG_VERSION = "1.1-M4";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -681,12 +681,30 @@ function checkCondition(checkNode) {
 			}
 			break;
 		case "equals":
-			var val = getRegistryValue(checkPath);
+			// read registry value and convert it to string in order to compare to supplied
+			// string within the 'value' attribute
+			var readValue = getRegistryValue(checkPath);
 
 			// check if value is eventually null (non-existing)
-			if (val == null) {
+			if (readValue == null) {
 				dinfo("The registry path '" + checkPath + "' did not exist. Check failed.");
 				return false;
+			}
+
+			// try treating the value as array
+			var val = "";
+			try {
+				var readArray = readValue.toArray();;
+				dinfo("The registry value received is an array, concatenating values for comparison.");
+				for (var i=0; i<readArray.length; i++) {
+					val = val + readArray[i] + "";
+					if ( (i+1) < readArray.length) {
+						val += "\n";
+					}
+				}
+			} catch(notAnArray) {
+				dinfo("The registry value received is a scalar value");
+				val = readValue + "";
 			}
 
 			if (val == checkValue) {
@@ -934,6 +952,8 @@ function checkCondition(checkNode) {
 		}
 
 		// execute scit and catch return code
+		var shell = new ActiveXObject("WScript.Shell");
+		checkPath=shell.ExpandEnvironmentStrings(checkPath);
 		var exitCode = exec(checkPath, 3600, null);
 
 		var returnValue = false;
@@ -1353,23 +1373,23 @@ function getCommandExitCodeAction(cmdNode, exitCode) {
 	if (exitNode != null) {
 		if (exitNode.getAttribute("reboot") == "true") {
 			// This exit code forces a reboot.
-			info("Command '" + getCommandCmd(cmdNode) + " returned " +
+			info("Command '" + getCommandCmd(cmdNode) + "' returned " +
 				" exit code [" + exitCode + "]. This exit code " +
 				"requires an immediate reboot.");
 			returnValue = "reboot";
 		} else if (exitNode.getAttribute("reboot") == "delayed")  {
-			info("Command '" + getCommandCmd(cmdNode) + " returned " +
+			info("Command '" + getCommandCmd(cmdNode) + "' returned " +
 				" exit code [" + exitCode + "]. This exit code " +
 				"shedules a reboot after execution of all commands.");
 			returnValue = "delayedReboot";
 		} else if (exitNode.getAttribute("reboot") == "postponed")  {
-			info("Command '" + getCommandCmd(cmdNode) + " returned " +
+			info("Command '" + getCommandCmd(cmdNode) + "' returned " +
 				" exit code [" + exitCode + "]. This exit code " +
 				"shedules a reboot after execution of all packages.");
 			returnValue = "postponedReboot";
 		} else {
 			// This exit code is successful.
-			info("Command '" + getCommandCmd(cmdNode) + " returned " +
+			info("Command '" + getCommandCmd(cmdNode) + "' returned " +
 				" exit code [" + exitCode + "]. This exit code " +
 				"is not an error.");
 			returnValue = "success";
@@ -1980,17 +2000,25 @@ function getPackageDependencies(packageNode) {
 }
 
 /**
- * Returns 'download XML node array on a given package XML node
+ * Returns 'download XML node array on a given XML node
+ * @param xmlNode the xml node to read child-nodes of type download from
+ * @param downloadsArray array of downloads to be extended with the ones from
+ *             the given XML node, specify null to return a new array.
  * @return XML node array on a given package XML node containing all package
  *         downloads.
  *         returns emtpy array if no downloads are defined
  */
-function getPackageDownloads(packageNode) {
-	var downloads = packageNode.selectNodes("download");
-	if (downloads == null) {
-		downloads = new Aarray();
+function getDownloads(xmlNode, downloadsArray) {
+	if (downloadsArray == null) {
+		downloadsArray = new Array();
 	}
-	return downloads;
+	var downloads = xmlNode.selectNodes("download");
+	if (downloads != null && downloads.length > 0) {
+		for(var i=0; i<downloads.length; i++) {
+			downloadsArray.push(downloads[i]);
+		}
+	}
+	return downloadsArray;
 }
 
 /**
@@ -2959,7 +2987,14 @@ function installPackage(packageNode) {
 			}
 
 			// download files (if any)
-			var downloadNodes = getPackageDownloads((packageNode))
+			var downloadNodes = getDownloads(packageNode, null)
+			// append command downloads
+			for (var i=0; i<cmds.length; i++) {
+				var cmdNode = cmds[i];
+				getDownloads(cmdNode, downloadNodes);
+			}
+
+			// download all specified downloads
 			var downloadResult = downloadAll(downloadNodes);
 			if (downloadResult != true) {
 				var message = "Failed to download all files.";
@@ -5661,7 +5696,8 @@ function getRegistrySubkeys(parentKey) {
  * @return registry value, key default value (or "") or null if path does not
  *         exist. In case the read value is a REG_DWORD returns an integer.
  *         In case the value is of type REG_MULTI_SZ returns a VBArray of
- *         strings.
+ *         strings. In case value is of type REG_BINARY returns VBArray of
+ *         integer.
  */
 function getRegistryValue(registryPath) {
 	registryPath = trim(registryPath);
@@ -5684,7 +5720,8 @@ function getRegistryValue(registryPath) {
 			try {
 				val = WshShell.RegRead(registryPath);
 			} catch (keyErr) {
-				readError = keyErr.description;
+				val = null;
+				// readError = keyErr.description;
 				// dinfo("Error reading key'" + registryPath + "': "  + readError);
 			}
 		}

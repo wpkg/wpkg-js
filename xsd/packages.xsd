@@ -243,8 +243,28 @@ Valid types include
 		<xsd:attribute name="value" type="xsd:string" use="optional"
 			default="1.0">
 			<xsd:annotation>
-				<xsd:documentation>A value is required for some check conditions like VERSION or SIZE checks.
-				</xsd:documentation>
+				<xsd:documentation>A value is required for some check conditions like VERSION, SIZE or EQUALS checks.
+
+Note for registry equals checks: The value should contain a string representing the data
+within the registry value. In case the value is a DWORD just enter a numeric string.
+The values will be compared in their string representation (DWORD converted to String).
+In case you compare to a REG_MULTI_SZ value all data fields will be concatnated to a single
+string separated by newline characters. Example:
+REG_MULTI_SZ = a
+                               b
+                               c
+value = "a
+b
+c"
+will match.
+REG_BINARY values will be converted to multiline string as well. Each octett of the binary value
+is converted to its decimal representation.
+REG_BINARY = "11 22 33 44"
+value = "17
+34
+51
+68"
+will match.</xsd:documentation>
 			</xsd:annotation>
 		</xsd:attribute>
 	</xsd:complexType>
