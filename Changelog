@@ -1,6 +1,13 @@
 ﻿===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+
+Changes 2008-04-24, v1.1.0-M6 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: File size checks were broken due to faulty code in get file size method
+     which was modified to support expanding of environment variables.
+     WPKG 1.0 is not affected. This fixes Bug 112. Thanks to Daniel Dehennin!
+
+
 Changes 2008-04-21, v1.1.0-M5 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: Improved handling of event log system errors. In case writing to event log
      causes an exception WPKG will not exit silently any more but fall back to

@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M5";
+var WPKG_VERSION = "1.1.0-M6";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -1559,7 +1559,7 @@ function getFileSize (file) {
 	var size = -1;
 	try {
 		dinfo ("Finding size of " + file + "\n");
-		var expandedPath = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(path);
+		var expandedPath = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(file);
 		var FSO = new ActiveXObject("Scripting.FileSystemObject");
 		var fsof = FSO.GetFile(expandedPath);
 		size = fsof.Size;
