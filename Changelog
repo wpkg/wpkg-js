@@ -2,6 +2,17 @@
 = CHANGES FOR 1.1 release
 ===============================================================================
 
+Changes 2008-05-08, v1.1.0-M7 by Rainer Meier <r.meier (at) wpkg.org> (not released)
+NEW: Variables now supported for all package actions (install, remove upgrade,
+     downgrade, check). This issue was reported on the mailing list.
+
+FIX: Fixed missing quote in debug output. Changed
+     Found package node "'Package name (PackageID) in package database "
+     to
+     Found package node "'Package name' (PackageID) in package database."
+     Thanks to Jens Geile for reporting it. Fixes Bug 115.
+
+
 Changes 2008-04-24, v1.1.0-M6 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: File size checks were broken due to faulty code in get file size method
      which was modified to support expanding of environment variables.

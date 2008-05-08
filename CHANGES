@@ -4,6 +4,29 @@
 
 Change notes
 ============
+WPKG Version: 1.1.0-M7
+Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
+Date        : 2008-05-08
+Status      : NOT YET RELEASED
+
+Changes/fixes visible to the user:
+
+Summary:
+- Improved variable support for all package actions.
+- Fixed missing quote in debug output. Fixes Bug 115.
+
+NEW: Variables now supported for all package actions (install, remove upgrade,
+     downgrade, check). This issue was reported on the mailing list.
+
+FIX: Fixed missing quote in debug output. Changed
+     Found package node "'Package name (PackageID) in package database "
+     to
+     Found package node "'Package name' (PackageID) in package database."
+     Thanks to Jens Geile for reporting it. Fixes Bug 115.
+
+
+Change notes
+============
 WPKG Version: 1.1.0-M6
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2008-04-24

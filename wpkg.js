@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M6";
+var WPKG_VERSION = "1.1.0-M7";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -872,7 +872,7 @@ function checkCondition(checkNode) {
 				throw new Error ("Uninstall entry version check has been specified but no" +
 						"'value' is defined. Please add a 'value=<version>' sttribute.");
 			}
-			// TODO: fix here!
+
 			for (var i=0; i < uninstallLocations.length; i++) {
 				var versionValue = getRegistryValue(uninstallLocations[i] + "\\DisplayVersion");
 
@@ -2107,8 +2107,8 @@ function getPackageNodeFromAnywhere(packageID) {
 	// check if node exists; if not then try to get the node from the settings
 	if(packageDBNode != null) {
 		// package found in package database, mark for installation/upgrade
-		dinfo("Found package node '" + getPackageName(packageDBNode) + ' (' +
-				getPackageID(packageDBNode) + ") in package database ");
+		dinfo("Found package node '" + getPackageName(packageDBNode) + "' (" +
+				getPackageID(packageDBNode) + ") in package database");
 		packageNode = packageDBNode;
 	} else {
 		// error package not in package database
@@ -2948,29 +2948,11 @@ function installPackage(packageNode) {
 
 			// Generate the correct environment.
 
-			// Package variables first...
-			dinfo("Reading variables from package");
-			var variables = getPackageVariables(packageNode, null);
-			dinfo("Stored "+ variables.Count + " variables from package");
-
-			// ...then profile variables...
-			getProfileVariables(variables);
-
-			// ...and lastly host variables.
-			getHostVariables(variables);
-
 			// Access current environment.
 			saveEnv();
 
-			var procEnv=new ActiveXObject("WScript.Shell").Environment("Process");
-			// apply variable keys to environment
-			var variableKeys = variables.keys().toArray();
-			for (var i=0; i < variableKeys.length; i++) {
-				var key = variableKeys[i];
-				var val = variables.Item(key);
-				dinfo("Variable " + key + " = " + val);
-				procEnv(key) = val;
-			}
+			// set package specific environment
+			loadPackageEnv(packageNode);
 
 			// Select command lines to install.
 			var cmds;
@@ -3124,9 +3106,12 @@ function installPackage(packageNode) {
 		} finally {
 			// restore old environment
 			dinfo("Restoring previous environment.");
-			loadEnv();
+
 			// clean downloads
 			downloadsClean(downloadNodes);
+
+			// restore previous environment
+			loadEnv();
 		}
 	}
 	return success;
@@ -3308,6 +3293,7 @@ function isLogAppend() {
  */
 function isInstalled(packageNode) {
 	var packageName = getPackageName(packageNode);
+	var result = true;
 
 	dinfo ("Checking existence of package: " + packageName);
 
@@ -3319,26 +3305,35 @@ function isInstalled(packageNode) {
 		return false;
 	}
 
+	// save current environment
+	saveEnv();
+	// load package specific environment
+	loadPackageEnv(packageNode);
+
 	// Loop over every condition check.
 	// If all are successful, we consider package as installed.
-	for (var i = 0; i < checkNodes.length; i++) {
+	for (var i = 0; i < checkNodes.length && result != false; i++) {
 		try {
 			if (!checkCondition(checkNodes[i])) {
-				return false;
+				result = false;
 			}
 		} catch (err) {
 			message = "Error evaluating package check for package '" + packageName +
 						"': " + err.description;
 			if (isQuitOnError()) {
+				// restore environment
+				loadEnv();
 				throw new Error(message);
 			} else {
 				error(message);
-				return false;
+				result = false;
 			}
 		}
 	}
+	// restore environment
+	loadEnv();
 
-	return true;
+	return result;
 }
 
 /**
@@ -5822,6 +5817,44 @@ function isArgSet(argv, arg) {
 	}
 	// ...otherwise, return false.
 	return false;
+}
+
+/**
+ * Loads environment for the specified package (including applying host and
+ * profile variables).
+ * 
+ * NOTE: You should invoke saveEnv() before loading the package environment.
+ * This allows you to call loadEnv() after operations are done to restore
+ * the previous environment.
+ * [...]
+ * saveEnv();
+ * loadPackageEnv(package);
+ * // do some actions
+ * loadEnv();
+ * 
+ * @param packageNode The package definition to load the environment from
+ */
+function loadPackageEnv(packageNode) {
+		// Package variables first...
+		dinfo("Reading variables from package");
+		var variables = getPackageVariables(packageNode, null);
+		dinfo("Stored "+ variables.Count + " variables from package");
+
+		// ...then profile variables...
+		getProfileVariables(variables);
+
+		// ...and lastly host variables.
+		getHostVariables(variables);
+
+		var procEnv=new ActiveXObject("WScript.Shell").Environment("Process");
+		// apply variable keys to environment
+		var variableKeys = variables.keys().toArray();
+		for (var i=0; i < variableKeys.length; i++) {
+			var key = variableKeys[i];
+			var val = variables.Item(key);
+			dinfo("Variable " + key + " = " + val);
+			procEnv(key) = val;
+		}
 }
 
 /**
