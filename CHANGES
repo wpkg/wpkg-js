@@ -4,6 +4,25 @@
 
 Change notes
 ============
+WPKG Version: 1.0.3
+Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
+Date        : 2008-05-08
+Status      : Released
+
+Changes/fixes visible to the user:
+
+Summary:
+- Fixed missing quote in debug output. Fixes Bug 115.
+
+FIX: Fixed missing quote in debug output. Changed
+     Found package node "'Package name (PackageID) in package database "
+     to
+     Found package node "'Package name' (PackageID) in package database."
+     Thanks to Jens Geile for reporting it. Fixes Bug 115.
+
+
+Change notes
+============
 WPKG Version: 1.0.2
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2008-04-21
@@ -18,6 +37,7 @@ NEW: Improved handling of event log system errors. In case writing to event log
      write to STDOUT and log to the log file as appropriate (depending on log
      level). Thanks to Brian May for reporting and debugging.
      This fixes Bug 109.
+
 
 Change notes
 ============

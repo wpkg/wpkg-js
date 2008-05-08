@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.0.2";
+var WPKG_VERSION = "1.0.3";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -1658,8 +1658,8 @@ function getPackageNodeFromAnywhere(packageID) {
 	// check if node exists; if not then try to get the node from the settings
 	if(packageDBNode != null) {
 		// package found in package database, mark for installation/upgrade
-		dinfo("Found package node '" + getPackageName(packageDBNode) + ' (' +
-				getPackageID(packageDBNode) + ") in package database ");
+		dinfo("Found package node '" + getPackageName(packageDBNode) + "' (" +
+				getPackageID(packageDBNode) + ") in package database.");
 		packageNode = packageDBNode;
 	} else {
 		// error package not in package database

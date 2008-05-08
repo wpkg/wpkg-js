@@ -2,6 +2,14 @@
 = CHANGES FOR 1.0 release
 ===============================================================================
 
+Changes 2008-05-08, v1.0.3 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed missing quote in debug output. Changed
+     Found package node "'Package name (PackageID) in package database "
+     to
+     Found package node "'Package name' (PackageID) in package database."
+     Thanks to Jens Geile for reporting it. Fixes Bug 115.
+
+
 Changes 2008-04-21, v1.0.2 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: Improved handling of event log system errors. In case writing to event log
      causes an exception WPKG will not exit silently any more but fall back to
