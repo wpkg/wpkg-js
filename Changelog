@@ -2,6 +2,11 @@
 = CHANGES FOR 1.1 release
 ===============================================================================
 
+Changes 2008-05-11, v1.0.4-RC1 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Updated help and config.xml with grammar and consistency fixes as proposed
+     by Jens Geile. Thanks Jens. Fixes Bug 116.
+
+
 Changes 2008-05-08, v1.1.0-M7 by Rainer Meier <r.meier (at) wpkg.org> (not released)
 NEW: Variables now supported for all package actions (install, remove upgrade,
      downgrade, check). This issue was reported on the mailing list.

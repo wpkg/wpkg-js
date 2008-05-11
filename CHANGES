@@ -4,6 +4,22 @@
 
 Change notes
 ============
+WPKG Version: 1.1.0-M8
+Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
+Date        : 2008-05-11
+Status      : Released
+
+Changes/fixes visible to the user:
+
+Summary:
+- Updated help and config.xml (grammar and consistency fixes). Fixes Bug 116.
+
+FIX: Updated help and config.xml with grammar and consistency fixes as proposed
+     by Jens Geile. Thanks Jens. Fixes Bug 116.
+
+
+Change notes
+============
 WPKG Version: 1.1.0-M7
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2008-05-08
