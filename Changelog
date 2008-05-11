@@ -2,6 +2,11 @@
 = CHANGES FOR 1.0 release
 ===============================================================================
 
+Changes 2008-05-11, v1.0.4-RC1 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Updated help and config.xml with grammar and consistency fixes as proposed
+     by Jens Geile. Thanks Jens. Fixes Bug 116.
+
+
 Changes 2008-05-08, v1.0.3 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed missing quote in debug output. Changed
      Found package node "'Package name (PackageID) in package database "
