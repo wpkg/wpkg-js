@@ -2,9 +2,14 @@
 = CHANGES FOR 1.0 release
 ===============================================================================
 
-Changes 2008-05-11, v1.0.4-RC1 by Rainer Meier <r.meier (at) wpkg.org>
+Changes 2008-11-16, v1.0.4-RC1 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Updated help and config.xml with grammar and consistency fixes as proposed
      by Jens Geile. Thanks Jens. Fixes Bug 116.
+
+FIX: If a reboot is initiated but overridden WPKG was returning exit code 0.
+     This behavior has been changed to return code 3010 in this case which
+     allows external tools to detect that a reboot should be executed.
+     Fixes Bug 132.
 
 
 Changes 2008-05-08, v1.0.3 by Rainer Meier <r.meier (at) wpkg.org>

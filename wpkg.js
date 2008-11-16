@@ -346,7 +346,7 @@ var caseSensitivity = true;
  ******************************************************************************/
 
 // Save the old environment.
-var oldEnv=new ActiveXObject("Scripting.Dictionary");
+var oldEnv = new ActiveXObject("Scripting.Dictionary");
 
 /** file to which the log is written to */
 var logfileHandler = null;
@@ -2444,7 +2444,7 @@ function installPackage(packageNode) {
 					} else {
 						// in case the no execution attribute is defined
 						// ckeck real package state
-						if (isInstalled(packageNode)) {
+						if (isInstalled(installedPackage)) {
 							dinfo(packageMessage + "Already installed. Skipping.");
 							bypass = true;
 							success = true;
@@ -5406,7 +5406,7 @@ function reboot() {
 		info("System reboot was initiated but overridden.");
 	}
 
-	exit(0);
+	exit(3010);
 }
 
 /**
