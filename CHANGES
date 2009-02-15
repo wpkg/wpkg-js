@@ -4,16 +4,21 @@
 
 Change notes
 ============
-WPKG Version: 1.0.4-RC2
+WPKG Version: 1.0.4-RC3
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2008-11-16
-Status      : Released
+Date        : 2009-02-15
+Status      : Not released yet
 
 Changes/fixes visible to the user:
 
 Summary:
+- Unnecessary null-reference check removed from getPackageChecks() method.
 - Updated help and config.xml (grammar and consistency fixes). Fixes Bug 116.
 - Returns 3010 if reboot is scheduled but overrridden. Fixes Bug 132.
+
+FIX: Removed unnecessary check for undefined checks in getPackageChecks()
+     method. It seems that selectNodes(String) never returns null but instead
+     returns empty collection.
 
 FIX: Updated help and config.xml with grammar and consistency fixes as proposed
      by Jens Geile. Thanks Jens. Fixes Bug 116.

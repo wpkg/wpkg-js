@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.0.4-RC2";
+var WPKG_VERSION = "1.0.4-RC3";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -1523,11 +1523,7 @@ function getLocalizedString(stringID) {
  *         returns emtpy array if no checks are defined
  */
 function getPackageChecks(packageNode) {
-	var checks = packageNode.selectNodes("check");
-	if (checks == null) {
-		checks = new Aarray();
-	}
-	return checks;
+	return packageNode.selectNodes("check");;
 }
 
 /**
