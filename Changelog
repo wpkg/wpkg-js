@@ -1,8 +1,13 @@
 ﻿===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-02-15, v1.1.0-M9 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Removed unnecessary check for undefined checks in getPackageChecks()
+     method. It seems that selectNodes(String) never returns null but instead
+     returns empty collection.
 
-Changes 2008-05-11, v1.0.4-RC1 by Rainer Meier <r.meier (at) wpkg.org>
+
+Changes 2008-05-11, v1.1.0-M8 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Updated help and config.xml with grammar and consistency fixes as proposed
      by Jens Geile. Thanks Jens. Fixes Bug 116.
 

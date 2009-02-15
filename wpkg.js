@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M8";
+var WPKG_VERSION = "1.1.0-M9";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -230,9 +230,9 @@ Rarely used parameters (mainly for testing): \n\
 	Specifying 'special' as option uses tools\psshutdown.exe \n\
 	from www.sysinternals.com - if it exists - and a notification loop \n\
 ";
+
 	alert(message);
 }
-
 
 /*******************************************************************************
  *
@@ -269,7 +269,7 @@ var nonotify = false;
 var noreboot = false;
 
 /** stores if package removal should be skipped - see /noremove flag */
-var noRemove = false
+var noRemove = false;
 
 /** allows disabling/enabling of running state export to registry */
 var noRunningState = false;
@@ -293,13 +293,19 @@ var profiles_file_name = "profiles.xml";
 /** name of hosts definitnion database file */
 var hosts_file_name = "hosts.xml";
 
+/** specify if manually installed packages should be kept during synchronization
+ * true:  keep manually installed packages
+ * false: remove any manually installed package which does not belong to the profile
+ */
+var keepManual = true;
+
 /** path where log-files are stored
  * Defaults to "%TEMP%" if empty.
  */
 var log_file_path = "%TEMP%";
 
 /** path where downloads are stored, defaults to %TEMP% if not defined */
-var downloadDir = "%TEMP%"
+var downloadDir = "%TEMP%";
 
 /** timeout for downloads */
 var downloadTimeout = 7200;
@@ -371,7 +377,7 @@ var caseSensitivity = true;
  ******************************************************************************/
 
 // Save the old environment.
-var oldEnv=new ActiveXObject("Scripting.Dictionary");
+var oldEnv = new ActiveXObject("Scripting.Dictionary");
 
 /** file to which the log is written to */
 var logfileHandler = null;
@@ -384,7 +390,8 @@ var was_notified = false;
 
 /* holds a list of packages which have been installed during this execution
  * this is used to prevent dependency packages without checks and always
- * execution to be executed several times.
+ * execution to be executed several times as well as preventing infinite-
+ * loops on recursive package installation.
  */
 var packagesProcessed = new Array();
 
@@ -394,6 +401,7 @@ var hostname = null;
 /** FS object where the settings are stored */
 var settings_file = null;
 
+/** declare variables for data storage */
 var packages = null;
 var profiles = null;
 var hosts = null;
@@ -406,17 +414,14 @@ var applyingProfiles = null;
 /** caches the host node entry in order not to be re-evaluated each time */
 var applyingHostNode = null;
 
-/** holds name of profiles applying to current host  */
-var profilesApplying = null;
-
-/** set to true when a reboot is in progress */
-var rebooting = false;
-
 /** stores the locale ID (LCID) which applies for the local machine */
 var LCID = null;
 
 /** caches the language node applying to the current system locale */
 var languageNode = null;
+
+/** declare log level variable */
+var logLevel = null;
 
 /** actual value for log level */
 var logLevelValue = 0x03;
@@ -424,20 +429,23 @@ var logLevelValue = 0x03;
 /** declare quet mode variable */
 var quiet = null;
 
+/** holds name of profiles applying to current host  */
+var profilesApplying = null;
+
 /** current value of quiet operation flag */
 var quietMode = false;
+
+/** stores if a postponed reboot is scheduled */
+var postponedReboot = false;
+
+/** set to true when a reboot is in progress */
+var rebooting = false;
 
 /** set to true to skip write attempts to event log */
 var skipEventLog = false;
 
 /** holds an array of packages which were not removed due to the /noremove flag */
 var skippedRemoveNodes = null;
-
-/** declare log level variable */
-var logLevel = null;
-
-/** stores if a postponed reboot is scheduled */
-var postponedReboot = false;
 
 /** stores if system is running on a 64-bit OS */
 var x64 = null;
@@ -502,7 +510,6 @@ function main() {
 		} else if (arg == "u") {
 			queryUpgradablePackages();
 		}
-		exit(0);
 	} else if (argn("show") != null) {
 		var requestedPackageName = argn("show");
 		// if case sensitive mode is disabled convert package name to lower case
@@ -513,19 +520,16 @@ function main() {
 		info(message);
 	} else if (argn("install") != null) {
 		installPackageName(argn("install"));
-		exit(0);
 	} else if (argn("remove") != null) {
 		removePackageName(argn("remove"));
-		exit(0);
 	} else if (argn("upgrade") != null) {
 		installPackageName(argn("upgrade"));
-		exit(0);
 	} else if (isArgSet(argv, "/synchronize")) {
 		synchronizeProfile();
-		exit(0);
 	} else {
 		throw new Error("No action specified.");
 	}
+	exit(0);
 }
 
 
@@ -586,37 +590,6 @@ function addSkippedRemoveNodes(packageNode) {
 }
 
 /**
- * Nearly the same as appendProfileDependencies() but more relaxed on unknown
- * or invalid dependencies.
- */
-function appendPackageDependencies(packageArray, packageNode) {
-	var depPackageIDs = getPackageDependencies(packageNode);
-
-	// add nodes if they are not yet part of the array
-	for (var i=0; i < depPackageIDs.length; i++) {
-		var currentNode = getPackageNodeFromAnywhere(depPackageIDs[i]);
-		if (currentNode != null) {
-			if(!searchArray(packageArray, currentNode)) {
-				dinfo("Adding package dependencies '" + getPackageName(currentNode) + "' (" +
-						getPackageID(currentNode) + ") for package '" +
-						getPackageName(packageNode) + "' (" + getPackageID(packageNode) +
-						")");
-				// add dependencies of these profiles as well (before adding the package itself)
-				appendPackageDependencies(packageArray, currentNode);
-				// add the package _after_
-				packageArray.push(currentNode);
-			} else {
-				dinfo("Package dependency '"  + getPackageName(currentNode) + "' (" +
-						getPackageID(currentNode) + ") for package '" +
-						getPackageName(packageNode) + "' (" + getPackageID(packageNode) +
-						") already added.");
-			}
-		}
-	}
-}
-
-
-/**
  * Appends dependent profile nodes of the specified profile to the specifed
  * array. Recurses into self to get an entire dependency tree.
  */
@@ -672,9 +645,7 @@ function checkCondition(checkNode) {
 		// branch on check condition
 		switch (checkCond) {
 		case "exists":
-			var val = getRegistryValue(checkPath);
-
-			if (val != null) {
+			if (getRegistryValue(checkPath) != null) {
 				// Some debugging information.
 				dinfo("The registry path '" + checkPath + "' exists: the check was successful");
 				return true;
@@ -778,7 +749,7 @@ function checkCondition(checkNode) {
 				return true;
 			} else {
 				dinfo("The file '"+checkPath+"' has size "+filesize+" - wanted "+
-						checkValue+": the test fails")
+						checkValue+": the test fails");
 			}
 		} else if (checkCond.substring(0,7) == "version") {
 			// Sanity check: Must have a value set for version check.
@@ -1163,7 +1134,7 @@ function download(downloadNode) {
 	var timeout = getDownloadTimeout(downloadNode);
 
 	// initiate download
-	return downloadFile(url, target, timeout)
+	return downloadFile(url, target, timeout);
 }
 
 /**
@@ -1481,7 +1452,7 @@ function getConfig() {
 				exit(99); // Exit code 99 means config.xml read error.
 			}
 		} else {
-			var message = config_file + " could not be found."
+			var message = config_file + " could not be found.";
 			if (exitIfNotFound) {
 				error(message);
 				exit(99); // Exit code 99 means config.xml read error.
@@ -1505,6 +1476,28 @@ function getConfig() {
  */
 function getConfigParamArray() {
 	return getConfig().selectNodes("param");
+}
+
+/**
+ * Returns 'download XML node array on a given XML node
+ * @param xmlNode the xml node to read child-nodes of type download from
+ * @param downloadsArray array of downloads to be extended with the ones from
+ *             the given XML node, specify null to return a new array.
+ * @return XML node array on a given package XML node containing all package
+ *         downloads.
+ *         returns emtpy array if no downloads are defined
+ */
+function getDownloads(xmlNode, downloadsArray) {
+	if (downloadsArray == null) {
+		downloadsArray = new Array();
+	}
+	var downloads = xmlNode.selectNodes("download");
+	if (downloads != null && downloads.length > 0) {
+		for(var i=0; i<downloads.length; i++) {
+			downloadsArray.push(downloads[i]);
+		}
+	}
+	return downloadsArray;
 }
 
 /**
@@ -1905,17 +1898,52 @@ function getLocalizedString(stringID) {
 }
 
 /**
+ * Returns array of package IDs which includes package IDs of chained
+ * packages.
+ * Returns emtpy array in case the package does not have any chained packages.
+ *
+ * @param packageNode the package node to read the list of chained packages
+ *                    from
+ * @param packageList optional reference to an array which is used to insert
+ *                    the chaned packages to. Specify null to create a new
+ *                    Array
+ * @return Array specified in packageList parameter extended by package IDs
+ *         (string values) which represent the chained packages
+ */
+function getPackageChained(packageNode, packageList) {
+	// output array
+	if (packageList == null) {
+		packageList = new Array();
+	}
+
+	if(packageNode != null) {
+		var includeNodes = packageNode.selectNodes("chain");
+		if (includeNodes != null) {
+			for (var i=0; i < includeNodes.length; i++) {
+				var dependId = includeNodes[i].getAttribute("package-id");
+
+				// convert to lower case if case-insensitive mode is on
+				if (dependId != null) {
+					if (!isCaseSensitive()) {
+						dependId = dependId.toLowerCase();
+					}
+					packageList.push(dependId);
+				}
+			}
+		}
+	}
+
+	return packageList;
+}
+
+/**
  * Returns 'check' XML node array on a given package XML node
  * @return XML node array on a given package XML node containing all package
  *         checks.
  *         returns emtpy array if no checks are defined
  */
 function getPackageChecks(packageNode) {
-	var checks = packageNode.selectNodes("check");
-	if (checks == null) {
-		checks = new Aarray();
-	}
-	return checks;
+	return packageNode.selectNodes("check");
 }
 
 /**
@@ -1978,11 +2006,17 @@ function getPackageCmdUpgrade(packageNode) {
  * Returns array of package IDs which represent the package dependencies.
  * Returns emtpy array in case the package does not have any dependency.
  *
- * @return Array of package IDs (string values) which represent the dependencies
+ * @param packageNode the package node to read the list of dependencies from
+ * @param packageList optional reference to an array which is used to insert
+ *                    the dependencies to. Specify null to create a new Array
+ * @return Array specified in packageList parameter extended by package IDs
+ *         (string values) which represent the dependencies
  */
-function getPackageDependencies(packageNode) {
+function getPackageDependencies(packageNode, packageList) {
 	// output array
-	var dependencyIDs = new Array();
+	if (packageList == null) {
+		packageList = new Array();
+	}
 
 	if(packageNode != null) {
 		var dependNodes = packageNode.selectNodes("depends");
@@ -1991,38 +2025,17 @@ function getPackageDependencies(packageNode) {
 				var dependId = dependNodes[i].getAttribute("package-id");
 
 				// convert to lower case if case-insensitive mode is on
-				if (dependId != null && !isCaseSensitive()) {
-					dependId = dependId.toLowerCase();
+				if (dependId != null) {
+					if (!isCaseSensitive()) {
+						dependId = dependId.toLowerCase();
+					}
+					packageList.push(dependId);
 				}
-
-				dependencyIDs.push(dependId);
 			}
 		}
 	}
 
-	return dependencyIDs;
-}
-
-/**
- * Returns 'download XML node array on a given XML node
- * @param xmlNode the xml node to read child-nodes of type download from
- * @param downloadsArray array of downloads to be extended with the ones from
- *             the given XML node, specify null to return a new array.
- * @return XML node array on a given package XML node containing all package
- *         downloads.
- *         returns emtpy array if no downloads are defined
- */
-function getDownloads(xmlNode, downloadsArray) {
-	if (downloadsArray == null) {
-		downloadsArray = new Array();
-	}
-	var downloads = xmlNode.selectNodes("download");
-	if (downloads != null && downloads.length > 0) {
-		for(var i=0; i<downloads.length; i++) {
-			downloadsArray.push(downloads[i]);
-		}
-	}
-	return downloadsArray;
+	return packageList;
 }
 
 /**
@@ -2051,12 +2064,65 @@ function getPackageID(packageNode) {
 }
 
 /**
+ * Returns array of package IDs which represent the package includes.
+ * Returns emtpy array in case the package does not have any dependency.
+ *
+ * @param packageNode the package node to read the list of includes from
+ * @param packageList optional reference to an array which is used to insert
+ *                    the includes to. Specify null to create a new Array
+ * @return Array specified in packageList parameter extended by package IDs
+ *         (string values) which represent the includes
+ */
+function getPackageIncludes(packageNode, packageList) {
+	// output array
+	if (packageList == null) {
+		packageList = new Array();
+	}
+
+	if(packageNode != null) {
+		var includeNodes = packageNode.selectNodes("include");
+		if (includeNodes != null) {
+			for (var i=0; i < includeNodes.length; i++) {
+				var dependId = includeNodes[i].getAttribute("package-id");
+
+				// convert to lower case if case-insensitive mode is on
+				if (dependId != null) {
+					if (!isCaseSensitive()) {
+						dependId = dependId.toLowerCase();
+					}
+					packageList.push(dependId);
+				}
+			}
+		}
+	}
+
+	return packageList;
+}
+
+/**
+ * Returns Date representation of 'installdate' attribute from the given
+ * package.
+ * 
+ * @param packageNode the package node to read the 'installdate' attribute from
+ * @return Date object representing installation date of the given package.
+ *         Returns null in case the 'installdate' attribute is not set.
+ */
+function getPackageInstallDate(packageNode) {
+	var installDate = null;
+	var packageInstallDate = packageNode.getAttribute("installdate");
+	if (packageInstallDate != null) {
+		installDate = parseISODate(packageInstallDate, false);
+	}
+	return installDate;
+}
+
+/**
  * Returns the package name from the given package XML node
  *
  * @return returns the package name attribute - empty string if no name is defined
  */
 function getPackageName(packageNode) {
-	var packageName = packageNode.getAttribute("name")
+	var packageName = packageNode.getAttribute("name");
 	if (packageName == null) {
 		packageName = "";
 	}
@@ -2128,18 +2194,17 @@ function getPackageNodeFromAnywhere(packageID) {
 
 		// if no package definition has been found jet the package is not installed
 		if(packageSettingsNode != null) {
-			var message = "Profile inconsistency: Package with package ID '" +
-							packageID + "' listed in profile but missing in package " +
-							"database. Package information found on local installation:\n" +
+			var message = "Database inconsistency: Package with package ID '" +
+							packageID + "' missing in package database. Package information " +
+							"found on local installation:\n" +
 							"Package ID: " + getPackageID(packageSettingsNode) + "\n" +
 							"Package Name: " + getPackageName(packageSettingsNode) + "\n" +
 							"Package Revision: " + getPackageRevision(packageSettingsNode) + "\n";
 			warning(message);
 			packageNode = packageSettingsNode;
 		} else {
-			var message = "Profile inconsitency: Package with ID '" + packageID +
-					"' is listed in profile but does not exist within " +
-					" the package database or the local settings file. " +
+			var message = "Database inconsistency: Package with ID '" + packageID +
+					"' is does not exist within the package database or the local settings file. " +
 					"Please contact your system administrator!";
 			if (isQuitOnError()) {
 				throw new Error(message);
@@ -2157,6 +2222,8 @@ function getPackageNodeFromAnywhere(packageID) {
  * Returns an array of all package nodes that can be installed. This list
  * includes all packages found in the package database. It does not include
  * local packages from the settings file (currently installed ones).
+ * 
+ * @return Array containing XML nodes (package nodes). Array might be of size 0
  */
 function getPackageNodes() {
 	// Retrieve packages.
@@ -2268,6 +2335,55 @@ function getPackageReboot(packageNode) {
 }
 
 /**
+ * Adds all packages referenced by the specified package node to the given
+ * array. In other words all dependencies, chained packages and includes
+ * of the given node will be appended to the array. If you specify null or an
+ * empty array the array returned will contain all packages from the dependency
+ * tree of the given package node.
+ * 
+ * @param packageNode full dependency tree of the specified package will be
+ *                    added to the given array.
+ * @param packageArray Array to which all referenced packages are added to.
+ *                     Specify null to create a new array finally containing
+ *                     only the dependency tree of the specified package.
+ * @return array containing all referenced packages (full package nodes).
+ *         NOTE: The returned array is not sorted.
+ */
+function getPackageReferences(packageNode, packageArray) {
+	if (packageArray == null) {
+		packageArray = new Array();
+	}
+
+	// get dependencies, includes and chans
+	var linkedPackageIDs = getPackageDependencies(packageNode, null);
+	getPackageIncludes(packageNode, linkedPackageIDs);
+	getPackageChained(packageNode, linkedPackageIDs);
+
+	// add nodes if they are not yet part of the array
+	for (var i=0; i < linkedPackageIDs.length; i++) {
+		var currentNode = getPackageNodeFromAnywhere(linkedPackageIDs[i]);
+		if (currentNode != null) {
+			if(!searchArray(packageArray, currentNode)) {
+				dinfo("Adding referenced package '" + getPackageName(currentNode) + "' (" +
+						getPackageID(currentNode) + ") for package '" +
+						getPackageName(packageNode) + "' (" + getPackageID(packageNode) +
+						")");
+				// add the package first (so it's not added again, this prevents loops)
+				packageArray.push(currentNode);
+
+				// add dependencies of these package as well
+				appendLinkedPackages(currentNode, packageArray);
+			} else {
+				dinfo("Referenced package '"  + getPackageName(currentNode) + "' (" +
+						getPackageID(currentNode) + ") for package '" +
+						getPackageName(packageNode) + "' (" + getPackageID(packageNode) +
+						") already added.");
+			}
+		}
+	}
+}
+
+/**
  * Returns the package version string from the given package XML node.
  * Returns 0 if package has no revision specified.
  *
@@ -2280,6 +2396,24 @@ function getPackageRevision(packageNode) {
 		packageRevision = 0 + "";
 	}
 	return packageRevision;
+}
+
+/**
+ * Returns Date representation of 'uninstalldate' attribute from the given
+ * package.
+ * 
+ * @param packageNode the package node to read the 'uinstalldate'
+ *        attribute from
+ * @return Date object representing uninstall date of the given package.
+ *         Returns null in case the 'uninstalldate' attribute is not set.
+ */
+function getPackageUninstallDate(packageNode) {
+	var uninstallDate = null;
+	var packageUninstallDate = packageNode.getAttribute("uinstalldate");
+	if (packageUninstallDate != null) {
+		uninstallDate = parseISODate(packageUninstallDate, true);
+	}
+	return uninstallDate;
 }
 
 /**
@@ -2414,7 +2548,7 @@ function getProfileNodes() {
  * by the currently applied profile.
  *
  * The list will contain all referenced IDs within profile.xml which apply to
- * the current profile (including profile dependencies). Packages which are
+ * the current profile(s) (including profile dependencies). Packages which are
  * referenced but do not exist within the package database (packages.xml) are
  * included as well. So be aware that in case of inconsistency between
  * profiles.xml and packages.xml it might be possible that the returned list
@@ -2451,17 +2585,14 @@ function getProfilePackageIDs() {
 		for (var j = 0; j < packageNodes.length; j++) {
 			// get package ID
 			var packageNode = packageNodes[j];
-			var packageId = packageNode.getAttribute("package-id");
-			var packageInstallDate = packageNode.getAttribute("installdate");
-			var packageUninstallDate = packageNode.getAttribute("uninstalldate");
+			var packageId = getPackageID(packageNode);
+			var installDate = getPackageInstallDate(packageNode);
+			var uninstallDate = getPackageUninstallDate(packageNode);
 			var includePackage = true;
 
 			// check if the package should be included
-			if (packageInstallDate != null || packageUninstallDate != null) {
+			if (installDate != null || uninstallDate != null) {
 				// eiter install or uninstall date was defined
-				var installDate = parseISODate(packageInstallDate, false);
-				var uninstallDate = parseISODate(packageUninstallDate, true);
-
 				if (now >= installDate &&
 					now <= uninstallDate) {
 					includePackage = true;
@@ -2512,14 +2643,17 @@ function getProfilePackageIDs() {
  * In case you like to get a list of package IDs referenced by the profile
  * (regardless if the package definition exists) have a look at
  * getProfilePackageIDs().
+ *
+ * @return array of packagenodes applying to the assigned profile(s)
  */
 function getProfilePackageNodes() {
 	if (profilePackageNodes == null) {
 		// Create a new empty package array.
 		var profilePackageNodes = new Array();
 
-		/* get package IDs which apply to the profile (without dependencies)
-		 * regardless if the package definition is available or not.
+		/* get package IDs which apply to the profile (without dependencies,
+		 * includes and chaned packages) regardless if the package definition
+		 * is available or not.
 		 */
 		var packageIDs = getProfilePackageIDs();
 
@@ -2531,7 +2665,7 @@ function getProfilePackageNodes() {
 
 			// add dependencies first
 			if (packageNode != null) {
-				appendPackageDependencies(profilePackageNodes, packageNode);
+				getPackageReferences(packageNode, profilePackageNodes);
 				if (!searchArray(profilePackageNodes, packageNode)) {
 					// Add the new node to the array _after_ adding dependencies.
 					profilePackageNodes.push(packageNode);
@@ -2735,7 +2869,7 @@ function getVariables(XMLNode, dictionary) {
  */
 function installPackage(packageNode) {
 	// return value
-	var success = false
+	var success = false;
 
 	var packageName = getPackageName(packageNode);
 	var packageID   = getPackageID(packageNode);
@@ -2819,7 +2953,7 @@ function installPackage(packageNode) {
 
 				if (isInstalled(packageNode)) {
 					info(packageMessage +
-						"Already installed (checks succeeded). Checking dependencies.");
+						"Already installed (checks succeeded). Checking dependencies and chained packages.");
 
 					// mark package as processed
 					// note: do this before dependency processing to avoid problems
@@ -2903,7 +3037,7 @@ function installPackage(packageNode) {
 					} else {
 						// in case the no execution attribute is defined
 						// ckeck real package state
-						if (isInstalled(packageNode)) {
+						if (isInstalled(installedPackage)) {
 							dinfo(packageMessage + "Already installed. Skipping.");
 							bypass = true;
 							success = true;
@@ -2927,11 +3061,11 @@ function installPackage(packageNode) {
 			notifyUserStart();
 		}
 		try {
-			// install dependencies
-			var depInstallSuccess = installPackageDependencies(packageNode);
-
 			// mark package as processed
 			packagesProcessed.push(packageNode);
+
+			// install dependencies
+			var depInstallSuccess = installPackageDependencies(packageNode);
 
 			// abort installation in case dependencies could not be installed
 			if (!depInstallSuccess) {
@@ -2973,7 +3107,7 @@ function installPackage(packageNode) {
 			}
 
 			// download files (if any)
-			var downloadNodes = getDownloads(packageNode, null)
+			var downloadNodes = getDownloads(packageNode, null);
 			// append command downloads
 			for (var i=0; i<cmds.length; i++) {
 				var cmdNode = cmds[i];
@@ -3457,7 +3591,7 @@ function isZombie(packageNode) {
 		} else {
 			var errormessage = "Error while synchronizing package " + packageName +
 				"\nZombie found: package installed but not in packages database. " +
-				"Removing."
+				"Removing.";
 			error(errormessage);
 			// err_summary += errormessage;
 		}
@@ -4378,7 +4512,7 @@ function synchronizeProfile() {
 		installPackage(sortedPackages[i]);
 	}
 
-	logStatus("Finihed software synchronization");
+	logStatus("Finished software synchronization");
 
 	// If we had previously warned the user about an impending installation, let
 	// them know that all action is complete.
@@ -4669,7 +4803,7 @@ function initialize() {
 	// will be used for file operations
 	var fso = new ActiveXObject("Scripting.FileSystemObject");
 
-	var httpregex = /^http/;
+	var httpregex = "/^http/";
 
 	var isWeb = false;
 	var base = "";
@@ -6147,7 +6281,7 @@ function reboot() {
 		info("System reboot was initiated but overridden.");
 	}
 
-	exit(0);
+	exit(3010);
 }
 
 /**
@@ -6159,12 +6293,15 @@ function saveEnv() {
 		var env=e.item(e);
 		var RetVal = env.split("=");
 		if (RetVal[0] != "") {
+			RetVal[0].length
 			// This has a bug: what about a='b=c': that will split into three parts...
 			// TODO: Fix splitting bug
 			if (oldEnv.Exists(RetVal[0])) {
 				oldEnv.Remove(RetVal[0]);
 			}
-			oldEnv.add(RetVal[0], RetVal[1]);
+			// TODO: Test!
+			// oldEnv.add(RetVal[0], RetVal[1]);
+			oldEnv.add(RetVal[0], env.substr(RetVal[0].lenght + 1, env.length));
 		}
 	}
 }
