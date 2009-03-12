@@ -1,11 +1,25 @@
-﻿===============================================================================
+===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
-Changes 2009-02-15, v1.1.0-M9 by Rainer Meier <r.meier (at) wpkg.org>
+Changes 2009-03-12, v1.1.0-M10 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: In case a command is executed which does not exist (WScript.Shell.exec()
+     throws exception) WPKG does not immediately terminate.
+
+Changes 2009-02-16, v1.1.0-M9 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: After quite an intensive search I migrated my development tools from
+     JSEclipse to Eclipse JSDT (JavaScript Development Tools). Unfortunately
+     it does not yet fully support all WSH classes because it's mainly targeted
+     to be used for Ajax and Web development and used for scripts running
+     within IE and Firefox. However it provides syntax checking, type and style
+     checks. Unfortunately this means I had to re-write some parts slightly in
+     order to get rid of errors/warnings yielded by JSDT within parts of the
+     code which was accepted by Microsoft JScript interpreter. However I think
+     this slightly improved the quality of the code and will for sure help
+     avoiding unnecessary mistakes in the future. 
+
 FIX: Removed unnecessary check for undefined checks in getPackageChecks()
      method. It seems that selectNodes(String) never returns null but instead
      returns empty collection.
-
 
 Changes 2008-05-11, v1.1.0-M8 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Updated help and config.xml with grammar and consistency fixes as proposed

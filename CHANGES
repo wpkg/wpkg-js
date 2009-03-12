@@ -4,7 +4,7 @@
 
 Change notes
 ============
-WPKG Version: 1.1.0-M9
+WPKG Version: 1.1.0-M10
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2009-02-15
 Status      : Not released yet
@@ -16,6 +16,9 @@ Summary:
 - Updated help and config.xml (grammar and consistency fixes). Fixes Bug 116.
 - Updated XSD to support installdate & uninstalldate package attributes.
 - Returns 3010 if reboot is scheduled but overrridden. Fixes Bug 132.
+
+FIX: In case a command is executed which does not exist (WScript.Shell.exec()
+     throws exception) WPKG does not immediately terminate.
 
 FIX: Removed unnecessary check for undefined checks in getPackageChecks()
      method. It seems that selectNodes(String) never returns null but instead
