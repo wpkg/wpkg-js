@@ -1,6 +1,9 @@
 ===============================================================================
 = CHANGES FOR 1.0 release
 ===============================================================================
+Changes 2009-03-12, v1.0.4-RC4 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: In case a command is executed which does not exist (WScript.Shell.exec()
+     throws exception) WPKG does not immediately terminate.
 
 Changes 2009-02-15, v1.0.4-RC3 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Removed unnecessary check for undefined checks in getPackageChecks()

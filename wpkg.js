@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.0.4-RC3";
+var WPKG_VERSION = "1.0.4-RC4";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -4861,6 +4861,7 @@ function exec(cmd, timeout, workdir) {
 			throw new Error(message);
 		} else {
 			error(message);
+			return -1;
 		}
 	}
 }
