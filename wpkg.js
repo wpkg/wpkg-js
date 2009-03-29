@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M12";
+var WPKG_VERSION = "1.1.0-M13";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -2671,8 +2671,7 @@ function getProfilePackageNodes() {
 		var packageIDs = getProfilePackageIDs();
 
 		// get package definitions and all dependencies
-		var i=0;
-		while (i < packageIDs.length) {
+		for ( var i = 0; i < packageIDs.length; i++) {
 			var packageID = packageIDs[i];
 			dinfo("Adding package with ID '" + packageID + "' to profile packages.");
 			var packageNode = getPackageNodeFromAnywhere(packageID);
@@ -2685,7 +2684,6 @@ function getProfilePackageNodes() {
 					profilePackageNodes.push(packageNode);
 				}
 			}
-			i++;
 		}
 	}
 	return profilePackageNodes;
@@ -3005,7 +3003,7 @@ function installPackage(packageNode) {
 					addSettingsNode(packageNode);
 
 					// install all dependencies
-					var depSuccess = installPackageDependencies(packageNode);
+					var depSuccess = installPackageReferences(packageNode, "dependencies");
 					if (depSuccess) {
 						info(packageMessage +
 							 "Package and all dependencies are already installed. Skipping.");
@@ -3014,6 +3012,18 @@ function installPackage(packageNode) {
 						info(packageMessage +
 							"Installed but at least one dependency is missing.");
 					}
+
+					// install all chained packages
+					var chainedSuccess = installPackageReferences(packageNode, "chained");
+					if (chainedSuccess) {
+						info(packageMessage +
+							 "Package and all chained packages are already installed. Skipping.");
+
+					} else {
+						info(packageMessage +
+						"Installed but at least one chained package is missing.");
+					}
+					
 					bypass = true;
 					installType = typeInstall;
 
@@ -3106,7 +3116,7 @@ function installPackage(packageNode) {
 			packagesProcessed.push(packageNode);
 
 			// install dependencies
-			var depInstallSuccess = installPackageDependencies(packageNode);
+			var depInstallSuccess = installPackageReferences(packageNode, "dependencies");
 
 			// abort installation in case dependencies could not be installed
 			if (!depInstallSuccess) {
@@ -3253,7 +3263,18 @@ function installPackage(packageNode) {
 				success = true;
 				// append new node to local xml
 				addSettingsNode(packageNode);
+				
+				// install chained packages
+				var chainedStatus = installPackageReferences(packageNode, "chained");
+				if (chainedStatus) {
+					info(packageMessage +
+						 "Package and all chained packages are already installed successfully.");
 
+				} else {
+					info(packageMessage +
+					"Package installed but at least one chaned package failed to install.");
+				}
+				
 				// Reboot the system if needed.
 				if (rebootRequired || rebootAttr == "true") {
 					info("Installation of " + packageName + " successful, system " +
@@ -3290,63 +3311,80 @@ function installPackage(packageNode) {
 	return success;
 }
 
-/**
- * Installs all dependencies of a package. Returns true in case all packages
- * could be installed. Returns false if at least one dependency failed.
- *
- * @param packageNode package to install the dependencies of (XML node)
- * 				NOTE: The package itself is not installed.
- * @return true=all dependencies installed successful;
- *         false=at least one dependency failed
- */
-function installPackageDependencies(packageNode) {
-	var problemDesc = "";
-	// verify that all dependencies are installed as well
-	// get dependencies
-	var dependencies = getPackageDependencies(packageNode);
-	if (dependencies.length > 0) {
-		info("Installing dependencies of '" + getPackageName(packageNode) +
-			"' (" + getPackageID(packageNode) + ").");
-	}
-	var depSuccess = true;
-	for (var i=0; i < dependencies.length; i++) {
-		var depPackage = getPackageNodeFromAnywhere(dependencies[i]);
-		if (depPackage == null) {
-			problemDesc += "Package depends on '" + dependencies[i] +
-						"' but no such package exists";
-			depSuccess = false;
-			break;
-		} else {
-			// install this package
-			var success = installPackage(depPackage);
-			if (!success) {
-				problemDesc += "Installation of dependency  package '"
-					+ getPackageName(depPackage) + "' ("
-					+ getPackageID(depPackage) + ") failed";
-				depSuccess = false;
-				// skip remaining dependencies
-				break;
-			}
-		}
-	}
-	if (depSuccess) {
-		var successMessage = "Installation of dependencies for '" +
-						 getPackageName(packageNode) + "' (" +
-						 getPackageID(packageNode) + ") successfully finished.";
-		dinfo(successMessage);
-	} else {
-		var failMessage = "Installation of dependencies for '" +
-						 getPackageName(packageNode) + "' (" +
-						 getPackageID(packageNode) + ") failed. " + problemDesc;
-		if (isQuitOnError()) {
-			throw new Error(failMessage);
-		} else {
-			error(failMessage);
-		}
-	}
+ /**
+  * Installs all packages references of the selected type.
+  * Returns true in case all references  could be installed.
+  * Returns false if at least one reference failed.
+  *
+  * @param packageNode package to install the references of (XML node)
+  * 				NOTE: The package itself is not installed.
+  * @param refrerenceType select "dependencies" or "chained".
+  * 		Defaults to "dependencies".
+  * @return true=all dependencies installed successful;
+  *         false=at least one dependency failed
+  */
+ function installPackageReferences(packageNode, referenceType) {
+ 	var problemDesc = "";
+ 	var refSuccess = true;
 
-	return depSuccess;
-}
+ 	// get references
+ 	var type;
+ 	var references = new Array();
+ 	switch (referenceType) {
+	case "chained":
+		type = "chained";
+	 	references = getPackageChained(packageNode, null);
+		break;
+
+	default:
+		type = "dependencies";
+		references = getPackageDependencies(packageNode, null);
+		break;
+	}
+ 	if (references.length > 0) {
+ 		info("Installing referemces (" + type + ") of '" +
+ 				getPackageName(packageNode) +
+ 				"' (" + getPackageID(packageNode) + ").");
+ 	}
+ 	for (var i=0; i < references.length; i++) {
+ 		var refPackage = getPackageNodeFromAnywhere(references[i]);
+ 		if (refPackage == null) {
+ 			problemDesc += "Package references '" + references[i] +
+ 						"' but no such package exists";
+ 			refSuccess = false;
+ 			break;
+ 		} else {
+ 			// install this package
+ 			var success = installPackage(refPackage);
+ 			if (!success) {
+ 				problemDesc += "Installation of reference (" + type + ") package '"
+ 					+ getPackageName(refPackage) + "' ("
+ 					+ getPackageID(refPackage) + ") failed";
+ 				refSuccess = false;
+ 				// skip remaining references
+ 				break;
+ 			}
+ 		}
+ 	}
+ 	if (refSuccess) {
+ 		var successMessage = "Installation of references (" + type + ") for '" +
+ 						 getPackageName(packageNode) + "' (" +
+ 						 getPackageID(packageNode) + ") successfully finished.";
+ 		dinfo(successMessage);
+ 	} else {
+ 		var failMessage = "Installation of references (" + type + ") for '" +
+ 						 getPackageName(packageNode) + "' (" +
+ 						 getPackageID(packageNode) + ") failed. " + problemDesc;
+ 		if (isQuitOnError()) {
+ 			throw new Error(failMessage);
+ 		} else {
+ 			error(failMessage);
+ 		}
+ 	}
+
+ 	return refSuccess;
+ }
+
 
 /**
  * Installs a package by name.
@@ -5784,7 +5822,7 @@ function getIPAddresses() {
 					// try reading fixed IP
 					dinfo("Reading fixed IP address(es).");
 
-					var fixedIPs = getRegistryValue(regBase, "IPAddress").toArray();
+					var fixedIPs = getRegistryValue(regBase + "IPAddress").toArray();
 					if (fixedIPs != null) {
 						for (var j=0; j < fixedIPs.length; j++) {
 							if (fixedIPs[j] != null &&

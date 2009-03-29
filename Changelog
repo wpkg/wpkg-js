@@ -1,6 +1,25 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-03-29, v1.1.0-M13 by Rainer Meier <r.meier (at) wpkg.org>
+MOD: Fixed typo when reading fixed IP adresses from registry. It looks like
+     it did not have any effect on the functionality.
+     Changed
+     var fixedIPs = getRegistryValue(regBase, "IPAddress").toArray();
+     to
+     var fixedIPs = getRegistryValue(regBase + "IPAddress").toArray();
+     Thanks to Alan for reporting it.
+NEW: Added possiblity to chain packages. Use the following synatx:
+	 <chain package-id="some-id" />
+	 A chained package is pretty much similar to the
+	 <depends package-id="some-id" />
+	 functionality but chained packages are installed right after the package
+	 which specifies the chain.
+	 Personally I prefer to set a dependency on the "chained" package to assure
+	 that the "chaining" package is installed _before_ the package which
+	 depends on it.
+
+
 Changes 2009-03-29, v1.1.0-M12 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Updated source to be readable by Eclipse JSDT. This will be my primary
      development environment now.
