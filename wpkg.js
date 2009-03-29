@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.0.4-RC4";
+var WPKG_VERSION = "1.0.4-RC5";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -499,6 +499,7 @@ function main() {
 		synchronizeProfile();
 		exit(0);
 	} else {
+		showUsage();
 		throw new Error("No action specified.");
 	}
 }
@@ -1979,6 +1980,8 @@ function getProfileNodes() {
  * If you like to get a list of full package nodes have a look at
  * getProfilePackageNodes() but note that it cannot return full nodes for
  * packages referenced within profiles.xml but missing in the package database.
+ *
+ * @return array of package IDs applying to this profile (empty array if no packages are assigned).
  */
 function getProfilePackageIDs() {
 	// Get array of all profiles that apply to the base profile.
@@ -2075,7 +2078,8 @@ function getProfilePackageNodes() {
 		var packageIDs = getProfilePackageIDs();
 
 		// get package definitions and all dependencies
-		for (var i=0; i < packageIDs.length; i++) {
+		var i=0;
+		while (i < packageIDs.length) {
 			var packageID = packageIDs[i];
 			dinfo("Adding package with ID '" + packageID + "' to profile packages.");
 			var packageNode = getPackageNodeFromAnywhere(packageID);
@@ -2088,6 +2092,7 @@ function getProfilePackageNodes() {
 					profilePackageNodes.push(packageNode);
 				}
 			}
+			i++;
 		}
 	}
 	return profilePackageNodes;
@@ -5403,7 +5408,10 @@ function reboot() {
 		info("System reboot was initiated but overridden.");
 	}
 
-	exit(3010);
+	// exit with code "3010 << 8" (770560) which means 3010 shifted by 8 bits.
+	// exiting with code 3010 will make WPKG client to initiate a reboot
+	// which is unlikely to be expected because reboot command is overridden.
+	exit(3010 << 8);
 }
 
 /**
