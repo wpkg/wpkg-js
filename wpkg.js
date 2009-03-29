@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.0.4";
+var WPKG_VERSION = "1.0.5-RC1";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -2078,8 +2078,7 @@ function getProfilePackageNodes() {
 		var packageIDs = getProfilePackageIDs();
 
 		// get package definitions and all dependencies
-		var i=0;
-		while (i < packageIDs.length) {
+		for ( var i = 0; i < packageIDs.length; i++) {
 			var packageID = packageIDs[i];
 			dinfo("Adding package with ID '" + packageID + "' to profile packages.");
 			var packageNode = getPackageNodeFromAnywhere(packageID);
@@ -2092,7 +2091,6 @@ function getProfilePackageNodes() {
 					profilePackageNodes.push(packageNode);
 				}
 			}
-			i++;
 		}
 	}
 	return profilePackageNodes;
