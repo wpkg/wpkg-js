@@ -4,7 +4,7 @@
 
 Change notes
 ============
-WPKG Version: 1.1.0-M11
+WPKG Version: 1.1.0-M12
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2009-03-29
 Status      : Not released yet
@@ -24,6 +24,7 @@ Summary:
 - Fixed crash when profile did not havree any packages assigned.
 - Show usage when no parameter is given
 - improved documentation
+- Migrated code to work with Eclipse JSDT
 
 NEW: Shows usage if executed without parameter (instead of just throwing an
      error and exiting).
@@ -57,6 +58,10 @@ FIX: Fixed error if profile does not have any packages assigned.
 NEW: Shows usage if executed without parameter (instead of just throwing an
      error and exiting).
 MOD: Improved documentation.
+MOD: Updated source to be readable by Eclipse JSDT. This will be my primary
+     development environment now.
+     The change already helped me to identify a bunch of unused code and to
+     improve code quality in general.
 
 
 Change notes

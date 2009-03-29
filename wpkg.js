@@ -1,12 +1,12 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M11";
+var WPKG_VERSION = "1.1.0-M12";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
  * Copyright 2003 Jerry Haltom
  * Copyright 2005-2006 Tomasz Chmielewski <tch (at) wpkg . org>
  * Copyright 2005 Aleksander Wysocki <papopypu (at) op . pl>
- * Copyright 2007 Rainer Meier <skybeam (at) users.sourceforge.net>
+ * Copyright 2007-2009 Rainer Meier <skybeam (at) users.sourceforge.net>
  *
  * Please report your issues to the list on http://wpkg.org/
  */
@@ -15,221 +15,220 @@ var WPKG_VERSION = "1.1.0-M11";
  * Displays command usage.
  */
 function showUsage() {
-	var message = " + \
-If you cannot read this since it is displayed within a dialog-window please \n\
-execute 'cscript wpkg.js /help' on the command line. This will print all \n\
-messages to the console. \n\n\
-Command Line Switches \n\
-===================== \n\
-Note: These command line switches overwrite parameters within config.xml. For \n\
-example the /quiet flag overwrites an eventually present quiet parameter within \n\
-config.xml. \n\
-Usually you should specify as few parameters as possible since changing \n\
-config.xml on the server might be much easier than changing all client-side \n\
-stored parameters. Typically you would use the following command-line in \n\
-production: \n\
-	wpkg.js /synchronize \n\
-\n\
-Frequently used parameters (package operations, you need to choose one): \n\
-======================================================================== \n\
-\n\
-/install:<package> \n\
-	Install the specified package on the system. \n\
-\n\
-/query:<option> \n\
-	Display a list of packages matching the specified criteria. Valid \n\
-	options are: \n\
-\n\
-	a - all packages \n\
-	i - packages that are currently installed on the system \n\
-	x - packages that are currently not installed on the system \n\
-	u - packages that can be upgraded \n\
-\n\
-/remove:<package> \n\
-	Remove the specified package from the system. \n\
-\n\
-/show:<package> \n\
-	Display a summary of the specified package, including it's state. \n\
-\n\
-/upgrade:<package> \n\
-	Upgrade the already installed package on the system. \n\
-\n\
-/synchronize \n\
-	Synchronize the current program state with the suggested program state \n\
-	of the specified profile. This is the action that should be called at \n\
-	system boot time for this program to be useful. \n\
-\n\
-/help \n\
-	Show this message. \n\
-\n\
-\n\
-Optional parameters (usually defined within config.xml): \n\
-======================================================== \n\
-\n\
-/base:<path> \n\
-	Set the local or remote path to find the xml input files. \n\
-	Can also be set to a web URL for direct XML retrieval from wpkg_web. \n\
-\n\
-/dryrun \n\
-	Do not execute any actions. Implicites /debug. \n\
-\n\
-/quiet \n\
-	Use the event log to record all error/status messages. Use this when \n\
-	running unattended. \n\
-\n\
-/nonotify \n\
-	Logged in users are not notified about impending updates. \n\
-\n\
-/noreboot \n\
-	System does not reboot regardless of need. \n\
-\n\
-/quitonerror \n\
-	Quit execution if the installation of any package was unsuccessful \n\
-	(default: install next package and show the error summary). \n\
-\n\
-/sendStatus \n\
-	Send status messages on STDOUT which can be parsed by calling programm to \n\
-	display status information to the user. \n\
-\n\
-\n\
-Rarely used parameters (mainly for testing): \n\
-============================================ \n\
-\n\
-/config:<path> \n\
-	Path to the configuration file to be used. The path might be absolute \n\
-	or relative but including the XML file name. This parameter is entirely \n\
-	OPTIONAL and should normally not be specified at all. \n\
-	If not specified the configuration will be searched at: \n\
-	<script-path>\\config.xml \n\
-	where <script-path> is the directory from which the script is executed. \n\
-		e.g. '\\\\server\\share\\directory\\config.xml'. \n\
-		e.g. 'directory\\config.xml'. \n\
-\n\
-/debug or /verbose \n\
-	Enable debug output. Please note that this parameter only influences \n\
-	notification and event log output. It does not affect the logging level. \n\
-	It is possible to get debug-level output even without using this \n\
-	switch. \n\
-\n\
-/force \n\
-	When used in conjunction with /synchronize WPKG will ignore the local \n\
-	settings file (wpkg.xml) and re-build the database with installed \n\
-	packages. \n\
-	When used in conjunction with /remove forces removal of the specified \n\
-	package even if not all packages which depend on the one to be removed \n\
-	could be removed. \n\
-\n\
-/forceinstall \n\
-	Force installation over existing packages. \n\
-\n\
-/host:<hostname> \n\
-	Use the specified hostname. This option is for testing purposes \n\
-	to test if a given hostname gets the correct profile assigned. \n\
-\n\
-/ignoreCase\n\
-	Disable case sensitivity of packages and profiles. Therefore you can\n\
-	assign the package 'myapp' to a profile while only a package 'MyApp' is\n\
-	defined within the packages.\n\
-	Note that this change requires modification of the package/profile/host nodes\n\
-	read from the XML files. All IDs are converted to lowercase.\n\
-	Note: This requires converting all profile/package IDs to lowercase.\n\
-		  Therefore you will only see lowercase entries within the log files\n\
-		  and also within the local package database.\n\
-\n\
-/logAppend \n\
-	Append log files instead of overwriting existing files. \n\
-	NOTE: You can specify a log file pattern which will create a new file on \n\
-	each run. Appending logs might cause problems with some log rotation \n\
-	scripts as well. So use it with caution. \n\
-\n\
-/logfilePattern:<pattern> \n\
-	Pattern for log file naming: \n\
-	Recognized patterns: \n\
-	 [HOSTNAME]  replaced by the executing hostname \n\
-	 [PROFILE]   replaced by the  name \n\
-	 [YYYY]      replaced by year (4 digits) \n\
-	 [MM]        replaced by month number (2 digits) \n\
-	 [DD]        replaced by the day of the month (2 digits) \n\
-	 [hh]        replaced by hour of the day (24h format, 2 digits) \n\
-	 [mm]        replaced by minutes (2 digits) \n\
-	 [ss]        replaced by seconds (2 digits) \n\
-\n\
-	 Examples: \n\
-	 'wpkg-[YYYY]-[MM]-[DD]-[HOSTNAME].log' \n\
-			 results in a name like 'wpkg-2007-11-04-myhost.log' \n\
-	NOTE: Using [PROFILE] causes all log messages before reading profiles.xml \n\
-			to be temporarily written to local %TEMP% folder. So they might \n\
-			appear on the final log file with some delay. \n\
-\n\
-/logLevel:[0-31] \n\
-	Level of detail for log file: \n\
-	use the following values: \n\
-	Log level is defined as a bitmask. Just sum up the values of each log \n\
-	severity you would like to include within the log file and add this value \n\
-	to your config.xml or specify it at /logLevel:<#>. \n\
-	Specify 0 to disable logging. \n\
-	  1: log errors only \n\
-	  2: log warnings \n\
-	  4: log information \n\
-	  8: log audit success \n\
-	 16: log audit failure \n\
-	Example: \n\
-	 31 log everything (1+2+4+8+16=31) \n\
-	 13 log errors, information and audit success (1+4+8=13) \n\
-	  3 log errors and warnings only (1+2=3) \n\
-	Default is 0 which will suppress all messages printed before log level is \n\
-	properly initialized by config.xml or by /logLevel:<#> parameter. \n\
-\n\
-/log_file_path:<path> \n\
-	Path where the log files will be stored. Also allows specifying an UNC \n\
-	path (e.g. '\\server\share\directory'). Make sure the path exists and \n\
-	that the executing user has write access to it. \n\
-	NOTE: If you set this parameter within config.xml please note that you \n\
-			need to escape backslashes: \n\
-			e.g. '\\\\server\\share\\directory'. \n\
-\n\
-/noforcedremove \n\
-	Do not remove packages from local package database if remove fails even \n\
-	if the package does not exist in the package database on the server and \n\
-	is not referenced within the profile. \n\
-	By default packages which have been removed from the server package \n\
-	database and the profile will be uninstalled and then removed \n\
-	from the local package database even if uninstall failed. \n\
-	This has been introduced to prevent a package whose uninstall script \n\
-	fails to repeat its uninstall procedure on each execution without the \n\
-	possibility to fix the problem since the package (including its \n\
-	uninstall string) is available on the local machine only. \n\
-	HINT: If you like the package to stay in the local database (including \n\
-	uninstall-retry on next boot) just remove it from the profile but do not \n\
-	completely delete it from the package database. \n\
-\n\
-/noremove \n\
-	Disable the removal of all packages. If used in conjunction with the \n\
-	/synchronize parameter it will just add packages but never remove them. \n\
-	Instead of removing a list of packages which would have been removed \n\
-	during that session is printed on exit. Packages are not removed from \n\
-	the local settings database (wpkg.xml). Therefore it will contain a list \n\
-	of all packages ever installed. \n\
-	Note that each package which is requested to be removed (manually or by \n\
-	a synchronization request) will be checked for its state by executing its \n\
-	included package checks. If the package has been removed manually it will \n\
-	also be removed from the settings database. Due to the fact that packages \n\
-	whithout checks always return 'false' for during the install-status check \n\
-	these packages will disappear from the local wpkg.xml. \n\
-\n\
-/norunningstate \n\
-	Do not export the running state to the registry. \n\
-\n\
-/profile:<profile> \n\
-	Force the name of the profile to use. If not specified, the profile to use \n\
-	is looked up in hosts.xml. \n\
-\n\
-/rebootcmd:<option> \n\
-	Use the specified boot command, either with full path or \n\
-	relative to the location of wpkg.js \n\
-	Specifying 'special' as option uses tools\psshutdown.exe \n\
-	from www.sysinternals.com - if it exists - and a notification loop \n\
-";
+var message = "" +
+"If you cannot read this since it is displayed within a dialog-window please \n" +
+"execute 'cscript wpkg.js /help' on the command line. This will print all \n" + 
+"messages to the console. \n\n" + 
+"Command Line Switches \n" + 
+"===================== \n" + 
+"Note: These command line switches overwrite parameters within config.xml. For \n" + 
+"example the /quiet flag overwrites an eventually present quiet parameter within \n" + 
+"config.xml. \n" + 
+"Usually you should specify as few parameters as possible since changing \n" + 
+"config.xml on the server might be much easier than changing all client-side \n" + 
+"stored parameters. Typically you would use the following command-line in \n" + 
+"production: \n" + 
+"	wpkg.js /synchronize \n" + 
+"\n" + 
+"Frequently used parameters (package operations, you need to choose one): \n" + 
+"======================================================================== \n" + 
+"\n" + 
+"/install:<package> \n" + 
+"	Install the specified package on the system. \n" + 
+"\n" + 
+"/query:<option> \n" + 
+"	Display a list of packages matching the specified criteria. Valid \n" + 
+"	options are: \n" + 
+"\n" + 
+"	a - all packages \n" + 
+"	i - packages that are currently installed on the system \n" + 
+"	x - packages that are currently not installed on the system \n" + 
+"	u - packages that can be upgraded \n" + 
+"\n" + 
+"/remove:<package> \n" + 
+"	Remove the specified package from the system. \n" + 
+"\n" + 
+"/show:<package> \n" + 
+"	Display a summary of the specified package, including it's state. \n" + 
+"\n" + 
+"/upgrade:<package> \n" + 
+"	Upgrade the already installed package on the system. \n" + 
+"\n" + 
+"/synchronize \n" + 
+"	Synchronize the current program state with the suggested program state \n" + 
+"	of the specified profile. This is the action that should be called at \n" + 
+"	system boot time for this program to be useful. \n" + 
+"\n" + 
+"/help \n" + 
+"	Show this message. \n" + 
+"\n" + 
+"\n" + 
+"Optional parameters (usually defined within config.xml): \n" + 
+"======================================================== \n" + 
+"\n" + 
+"/base:<path> \n" + 
+"	Set the local or remote path to find the xml input files. \n" + 
+"	Can also be set to a web URL for direct XML retrieval from wpkg_web. \n" + 
+"\n" + 
+"/dryrun \n" + 
+"	Do not execute any actions. Implicites /debug. \n" + 
+"\n" + 
+"/quiet \n" + 
+"	Use the event log to record all error/status messages. Use this when \n" + 
+"	running unattended. \n" + 
+"\n" + 
+"/nonotify \n" + 
+"	Logged in users are not notified about impending updates. \n" + 
+"\n" + 
+"/noreboot \n" + 
+"	System does not reboot regardless of need. \n" + 
+"\n" + 
+"/quitonerror \n" + 
+"	Quit execution if the installation of any package was unsuccessful \n" + 
+"	(default: install next package and show the error summary). \n" + 
+"\n" + 
+"/sendStatus \n" + 
+"	Send status messages on STDOUT which can be parsed by calling programm to \n" + 
+"	display status information to the user. \n" + 
+"\n" + 
+"\n" + 
+"Rarely used parameters (mainly for testing): \n" + 
+"============================================ \n" + 
+"\n" + 
+"/config:<path> \n" + 
+"	Path to the configuration file to be used. The path might be absolute \n" + 
+"	or relative but including the XML file name. This parameter is entirely \n" + 
+"	OPTIONAL and should normally not be specified at all. \n" + 
+"	If not specified the configuration will be searched at: \n" + 
+"	<script-path>\\config.xml \n" + 
+"	where <script-path> is the directory from which the script is executed. \n" + 
+"		e.g. '\\\\server\\share\\directory\\config.xml'. \n" + 
+"		e.g. 'directory\\config.xml'. \n" + 
+"\n" + 
+"/debug or /verbose \n" + 
+"	Enable debug output. Please note that this parameter only influences \n" + 
+"	notification and event log output. It does not affect the logging level. \n" + 
+"	It is possible to get debug-level output even without using this \n" + 
+"	switch. \n" + 
+"\n" + 
+"/force \n" + 
+"	When used in conjunction with /synchronize WPKG will ignore the local \n" + 
+"	settings file (wpkg.xml) and re-build the database with installed \n" + 
+"	packages. \n" + 
+"	When used in conjunction with /remove forces removal of the specified \n" + 
+"	package even if not all packages which depend on the one to be removed \n" + 
+"	could be removed. \n" + 
+"\n" + 
+"/forceinstall \n" + 
+"	Force installation over existing packages. \n" + 
+"\n" + 
+"/host:<hostname> \n" + 
+"	Use the specified hostname. This option is for testing purposes \n" + 
+"	to test if a given hostname gets the correct profile assigned. \n" + 
+"\n" + 
+"/ignoreCase\n" + 
+"	Disable case sensitivity of packages and profiles. Therefore you can\n" + 
+"	assign the package 'myapp' to a profile while only a package 'MyApp' is\n" + 
+"	defined within the packages.\n" + 
+"	Note that this change requires modification of the package/profile/host nodes\n" + 
+"	read from the XML files. All IDs are converted to lowercase.\n" + 
+"	Note: This requires converting all profile/package IDs to lowercase.\n" + 
+"		  Therefore you will only see lowercase entries within the log files\n" + 
+"		  and also within the local package database.\n" + 
+"\n" + 
+"/logAppend \n" + 
+"	Append log files instead of overwriting existing files. \n" + 
+"	NOTE: You can specify a log file pattern which will create a new file on \n" + 
+"	each run. Appending logs might cause problems with some log rotation \n" + 
+"	scripts as well. So use it with caution. \n" + 
+"\n" + 
+"/logfilePattern:<pattern> \n" + 
+"	Pattern for log file naming: \n" + 
+"	Recognized patterns: \n" + 
+"	 [HOSTNAME]  replaced by the executing hostname \n" + 
+"	 [PROFILE]   replaced by the  name \n" + 
+"	 [YYYY]      replaced by year (4 digits) \n" + 
+"	 [MM]        replaced by month number (2 digits) \n" + 
+"	 [DD]        replaced by the day of the month (2 digits) \n" + 
+"	 [hh]        replaced by hour of the day (24h format, 2 digits) \n" + 
+"	 [mm]        replaced by minutes (2 digits) \n" + 
+"	 [ss]        replaced by seconds (2 digits) \n" + 
+"\n" + 
+"	 Examples: \n" + 
+"	 'wpkg-[YYYY]-[MM]-[DD]-[HOSTNAME].log' \n" + 
+"			 results in a name like 'wpkg-2007-11-04-myhost.log' \n" + 
+"	NOTE: Using [PROFILE] causes all log messages before reading profiles.xml \n" + 
+"			to be temporarily written to local %TEMP% folder. So they might \n" + 
+"			appear on the final log file with some delay. \n" + 
+"\n" + 
+"/logLevel:[0-31] \n" + 
+"	Level of detail for log file: \n" + 
+"	use the following values: \n" + 
+"	Log level is defined as a bitmask. Just sum up the values of each log \n" + 
+"	severity you would like to include within the log file and add this value \n" + 
+"	to your config.xml or specify it at /logLevel:<#>. \n" + 
+"	Specify 0 to disable logging. \n" + 
+"	  1: log errors only \n" + 
+"	  2: log warnings \n" + 
+"	  4: log information \n" + 
+"	  8: log audit success \n" + 
+"	 16: log audit failure \n" + 
+"	Example: \n" + 
+"	 31 log everything (1+2+4+8+16=31) \n" + 
+"	 13 log errors, information and audit success (1+4+8=13) \n" + 
+"	  3 log errors and warnings only (1+2=3) \n" + 
+"	Default is 0 which will suppress all messages printed before log level is \n" + 
+"	properly initialized by config.xml or by /logLevel:<#> parameter. \n" + 
+"\n" + 
+"/log_file_path:<path> \n" + 
+"	Path where the log files will be stored. Also allows specifying an UNC \n" + 
+"	path (e.g. '\\server\share\directory'). Make sure the path exists and \n" + 
+"	that the executing user has write access to it. \n" + 
+"	NOTE: If you set this parameter within config.xml please note that you \n" + 
+"			need to escape backslashes: \n" + 
+"			e.g. '\\\\server\\share\\directory'. \n" + 
+"\n" + 
+"/noforcedremove \n" + 
+"	Do not remove packages from local package database if remove fails even \n" + 
+"	if the package does not exist in the package database on the server and \n" + 
+"	is not referenced within the profile. \n" + 
+"	By default packages which have been removed from the server package \n" + 
+"	database and the profile will be uninstalled and then removed \n" + 
+"	from the local package database even if uninstall failed. \n" + 
+"	This has been introduced to prevent a package whose uninstall script \n" + 
+"	fails to repeat its uninstall procedure on each execution without the \n" + 
+"	possibility to fix the problem since the package (including its \n" + 
+"	uninstall string) is available on the local machine only. \n" + 
+"	HINT: If you like the package to stay in the local database (including \n" + 
+"	uninstall-retry on next boot) just remove it from the profile but do not \n" + 
+"	completely delete it from the package database. \n" + 
+"\n" + 
+"/noremove \n" + 
+"	Disable the removal of all packages. If used in conjunction with the \n" + 
+"	/synchronize parameter it will just add packages but never remove them. \n" + 
+"	Instead of removing a list of packages which would have been removed \n" + 
+"	during that session is printed on exit. Packages are not removed from \n" + 
+"	the local settings database (wpkg.xml). Therefore it will contain a list \n" + 
+"	of all packages ever installed. \n" + 
+"	Note that each package which is requested to be removed (manually or by \n" + 
+"	a synchronization request) will be checked for its state by executing its \n" + 
+"	included package checks. If the package has been removed manually it will \n" + 
+"	also be removed from the settings database. Due to the fact that packages \n" + 
+"	whithout checks always return 'false' for during the install-status check \n" + 
+"	these packages will disappear from the local wpkg.xml. \n" + 
+"\n" + 
+"/norunningstate \n" + 
+"	Do not export the running state to the registry. \n" + 
+"\n" + 
+"/profile:<profile> \n" + 
+"	Force the name of the profile to use. If not specified, the profile to use \n" + 
+"	is looked up in hosts.xml. \n" + 
+"\n" + 
+"/rebootcmd:<option> \n" + 
+"	Use the specified boot command, either with full path or \n" + 
+"	relative to the location of wpkg.js \n" + 
+"	Specifying 'special' as option uses tools\psshutdown.exe \n" + 
+"	from www.sysinternals.com - if it exists - and a notification loop \n";
 
 	alert(message);
 }
@@ -604,15 +603,17 @@ function appendProfileDependencies(profileArray, profileNode) {
 	for (var i=0; i < profileNodes.length; i++) {
 		var currentNode = profileNodes[i];
 		if(!searchArray(profileArray, currentNode)) {
-			dinfo("Adding profile dependencies for profile '" +
+			dinfo("Adding profile dependencies of profile '" +
+					getProfileID(profileNode) + "': '" +
 					getProfileID(currentNode) + "'");
 			profileArray.push(currentNode);
 
 			// add dependencies of these profiles as well
 			appendProfileDependencies(profileArray, currentNode);
 		} else {
-			dinfo("No more dependencies for profile '" +
-					getProfileID(currentNode) + "'");
+			dinfo("Profile '" +
+					getProfileID(currentNode) + "' " +
+					"already exists in profile dependency tree. Skipping.");
 		}
 	}
 }
@@ -658,7 +659,6 @@ function checkCondition(checkNode) {
 				dinfo("The registry path '" + checkPath + "' does not exist: the check failed");
 				return false;
 			}
-			break;
 		case "equals":
 			// read registry value and convert it to string in order to compare to supplied
 			// string within the 'value' attribute
@@ -671,47 +671,44 @@ function checkCondition(checkNode) {
 			}
 
 			// try treating the value as array
-			var val = "";
+			var registyValue = "";
 			try {
 				var readArray = readValue.toArray();
 				dinfo("The registry value received is an array, concatenating values for comparison.");
-				for (var i=0; i<readArray.length; i++) {
-					val = val + readArray[i] + "";
-					if ( (i+1) < readArray.length) {
-						val += "\n";
+				for (var iRegKey=0; iRegKey<readArray.length; iRegKey++) {
+					registyValue = registyValue + readArray[iRegKey] + "";
+					if ( (iRegKey+1) < readArray.length) {
+						registyValue += "\n";
 					}
 				}
 			} catch(notAnArray) {
 				dinfo("The registry value received is a scalar value");
-				val = readValue + "";
+				registyValue = readValue + "";
 			}
 
-			if (val == checkValue) {
+			if (registyValue == checkValue) {
 				// Some debugging information.
 				dinfo("The registry path '" + checkPath + "' contained the correct value: '" +
 						checkValue + "'. The check was successful");
 				return true;
 			} else {
 				// try if expanded value matches (case-insensitive)
-				var shell = new ActiveXObject("WScript.Shell");
-				expandedCheckValue = shell.ExpandEnvironmentStrings(checkValue);
-				if (val.toLowerCase() == expandedCheckValue.toLowerCase()) {
+				var registryCompareShell = new ActiveXObject("WScript.Shell");
+				expandedCheckValue = registryCompareShell.ExpandEnvironmentStrings(checkValue);
+				if (registyValue.toLowerCase() == expandedCheckValue.toLowerCase()) {
 					dinfo("The registry path '" + checkPath + "' contained the expanded value: '" +
 						  expandedCheckValue + "'. The check was successful");
 					  return true;
 				} else {
 					info("The registry path '" + checkPath + "' did not contain the value: '" +
-							 checkValue + "'. Instead it contained '" + val + "'. the check failed");
+							 checkValue + "'. Instead it contained '" + registyValue + "'. the check failed");
 					return false;
 				}
 			}
-			break;
 		default:
 			throw new Error("Check condition " + checkCond + " unknown " +
 							"for type registry.");
-			break;
 		}
-		break;
 
 	// check type: file
 	case "file":
@@ -723,8 +720,11 @@ function checkCondition(checkNode) {
 							"condition='"+checkCond+"', path='"+checkPath+"', value='"+checkValue+"'");
 		}
 
-		var shell = new ActiveXObject("WScript.Shell");
-		checkPath=shell.ExpandEnvironmentStrings(checkPath);
+		// expand environment variables
+		// TODO: Use this type of shell everywhere?
+		var fileCompareShell = WScript.CreateObject("WScript.Shell");
+		checkPath = fileCompareShell.ExpandEnvironmentStrings(checkPath);
+		
 		if (checkCond == "exists") {
 			var fso = new ActiveXObject("Scripting.FileSystemObject");
 			if (fso.FileExists(checkPath)) {
@@ -764,55 +764,55 @@ function checkCondition(checkNode) {
 								"', value='" + checkValue + "'");
 			} // if checkValue == null
 
-			var versionValue = getFileVersion(checkPath);
+			var fileVersion = getFileVersion(checkPath);
 
 			var CheckValFromFileSystem = getFileVersion(checkPath);
-			if (versionValue == null || versionValue == "") {
+			if (fileVersion == null || fileVersion == "") {
 				 // no file version could be obtained
 				 dinfo("Unable to find the file version for " + checkPath);
 				 return false;
 			}
 
-			var versionResult = versionCompare(CheckValFromFileSystem, checkValue);
+			var fileVersionCompare = versionCompare(CheckValFromFileSystem, checkValue);
 			dinfo ("Checking file version " + CheckValFromFileSystem + " is " + checkCond +
-					 " (than) " + checkValue + " - got result " + versionResult);
+					 " (than) " + checkValue + " - got result " + fileVersionCompare);
 
-			var returnValue = false;
+			var fileVersionCompResult = false;
 			switch (checkCond) {
 				case "versionsmallerthan":
-					if (versionResult < 0) {
-						returnValue = true;
+					if (fileVersionCompare < 0) {
+						fileVersionCompResult = true;
 					}
 					break;
 				case "versionlessorequal":
-					if (versionResult <= 0) {
-						returnValue = true;
+					if (fileVersionCompare <= 0) {
+						fileVersionCompResult = true;
 					}
 					break;
 				case "versionequalto":
-					if (versionResult == 0) {
-						returnValue = true;
+					if (fileVersionCompare == 0) {
+						fileVersionCompResult = true;
 					}
 					break;
 				case "versiongreaterorequal":
-					if (versionResult >= 0) {
-						returnValue = true;
+					if (fileVersionCompare >= 0) {
+						fileVersionCompResult = true;
 					}
 					break;
 				case "versiongreaterthan":
-					if (versionResult > 0) {
-						returnValue = true;
+					if (fileVersionCompare > 0) {
+						fileVersionCompResult = true;
 					}
 					break;
 				default:
 					error("Unknown operation on file versions : " + checkCond);
-					returnValue = false;
+					fileVersionCompResult = false;
 					break;
 			}
 
 			dinfo("File version check for file '" + checkPath + "' returned " +
-				returnValue + " for operation type " + checkCond);
-			return returnValue;
+				fileVersionCompResult + " for operation type " + checkCond);
+			return fileVersionCompResult;
 
 
 		} else {
@@ -849,64 +849,64 @@ function checkCondition(checkNode) {
 						"'value' is defined. Please add a 'value=<version>' sttribute.");
 			}
 
-			for (var i=0; i < uninstallLocations.length; i++) {
-				var versionValue = getRegistryValue(uninstallLocations[i] + "\\DisplayVersion");
+			for (var iUninstKey=0; iUninstKey < uninstallLocations.length; iUninstKey++) {
+				var uninstallValue = getRegistryValue(uninstallLocations[iUninstKey] + "\\DisplayVersion");
 
-				dinfo("Found version of '" + checkPath + "' at " + uninstallLocations[i] +
-					": " + versionValue + "\n" + "Comparing to expected version: " + checkValue);
+				dinfo("Found version of '" + checkPath + "' at " + uninstallLocations[iUninstKey] +
+					": " + uninstallValue + "\n" + "Comparing to expected version: " + checkValue);
 
 				// check if valid version value was returned
-				if (versionValue == null || versionValue == "") {
+				if (uninstallValue == null || uninstallValue == "") {
 					error("Check condition '" + checkCond + "' cannot be executed" +
 						" since no version information is available for '" + checkPath + "'" +
-						" at " + uninstallLocations[i]);
+						" at " + uninstallLocations[iUninstKey]);
 					return false;
 				}
 
-				var versionResult = versionCompare(versionValue, checkValue);
-				dinfo ("Comparing uninstall version '" + versionValue + "' to expected version '" +
-					checkValue + "' using condition '" + checkCond  + "' returned " + versionResult);
+				var uninstallVersionCompare = versionCompare(uninstallValue, checkValue);
+				dinfo ("Comparing uninstall version '" + uninstallValue + "' to expected version '" +
+					checkValue + "' using condition '" + checkCond  + "' returned " + uninstallVersionCompare);
 
-				var returnValue = false;
+				var uninstallVersionCompResult = false;
 				switch (checkCond) {
 					case "versionsmallerthan":
-						if (versionValue < 0) {
-							returnValue = true;
+						if (uninstallValue < 0) {
+							uninstallVersionCompResult = true;
 						}
 						break;
 					case "versionlessorequal":
-						if (versionResult <= 0) {
-							returnValue = true;
+						if (uninstallVersionCompare <= 0) {
+							uninstallVersionCompResult = true;
 						}
 						break;
 					 case "versionequalto":
-						if (versionResult == 0) {
-							returnValue = true;
+						if (uninstallVersionCompare == 0) {
+							uninstallVersionCompResult = true;
 						}
 						break;
 					case "versiongreaterorequal":
-						if (versionResult >= 0) {
-							returnValue = true;
+						if (uninstallVersionCompare >= 0) {
+							uninstallVersionCompResult = true;
 						}
 						break;
 					 case "versiongreaterthan":
-						if (versionResult > 0) {
-							returnValue = true;
+						if (uninstallVersionCompare > 0) {
+							uninstallVersionCompResult = true;
 						}
 						break;
 					default:
 						error("Unknown operation on uninstall version check: " + checkCond);
-						returnValue = false;
+						uninstallVersionCompResult = false;
 						break;
 				}
 
 				dinfo("Uninstall version check for package '" + checkPath + "' returned " +
-					returnValue + " for operation type " + checkCond);
+					uninstallVersionCompResult + " for operation type " + checkCond);
 
 				// in case the current entry does not match the condition, immediately return
 				// else the next uninstall entry might be checked
-				if (returnValue == false) {
-					return returnValue;
+				if (uninstallVersionCompResult == false) {
+					return uninstallVersionCompResult;
 				}
 			}
 
@@ -916,7 +916,6 @@ function checkCondition(checkNode) {
 			throw new Error("Check condition " + checkCond + " unknown for " +
 							"type uninstall.");
 		}
-		break;
 
 	// check type: execution
 	case "execute":
@@ -935,50 +934,49 @@ function checkCondition(checkNode) {
 		checkPath=shell.ExpandEnvironmentStrings(checkPath);
 		var exitCode = exec(checkPath, 3600, null);
 
-		var returnValue = false;
+		var executeResult = false;
 		switch (checkCond) {
 			case "exitcodesmallerthan":
 				if (exitCode < checkValue) {
-					returnValue = true;
+					executeResult = true;
 				}
 				break;
 			case "exitcodelessorequal":
 				if (exitCode <= checkValue) {
-					returnValue = true;
+					executeResult = true;
 				}
 				break;
 			 case "exitcodeequalto":
 				if (exitCode == checkValue) {
-					returnValue = true;
+					executeResult = true;
 				}
 				break;
 			case "exitcodegreaterorequal":
 				if (exitCode >= checkValue) {
-					returnValue = true;
+					executeResult = true;
 				}
 				break;
 			 case "exitcodegreaterthan":
 				if (exitCode > checkValue) {
-					returnValue = true;
+					executeResult = true;
 				}
 				break;
 			default:
 				dinfo("No execute condition specified, assuming exit code of 0 to be" +
 					" successful, everything else to be unsuccessful");
 				if (exitCode == 0) {
-					returnValue = true;
+					executeResult = true;
 				} else {
-					returnValue = false;
+					executeResult = false;
 				}
 				break;
 		}
 
 		dinfo("Execute check for program '" + checkPath + "' returned '" +
 				exitCode + "'. Evaluating condition '" + checkCond +
-				"' revealed " + returnValue + " when comparing to expected" +
+				"' revealed " + executeResult + " when comparing to expected" +
 				" value of '" + checkValue + "'");
-		return returnValue;
-		break;
+		return executeResult;
 
 	// check type: logical
 	case "logical":
@@ -1000,57 +998,53 @@ function checkCondition(checkNode) {
 				throw new Error("Check condition 'not' requires one and only " +
 						 "one child check condition. Instead " + checkNodes.length + " childs have been found");
 			}
-			break;
 		case "and":
-			for (var i = 0; i < subcheckNodes.length; i++) {
+			for (var iAndNodes = 0; iAndNodes < subcheckNodes.length; iAndNodes++) {
 				// check if one of the subchecks return false
-				if (!checkCondition(subcheckNodes[i])) {
+				if (!checkCondition(subcheckNodes[iAndNodes])) {
 					dinfo("Result of logical 'AND' check is false");
 					return false;
 				}
 			}
 			dinfo("Result of logical 'AND' check is true");
 			return true;
-			break;
 		case "or":
 			// check if one of the sub-checks returns true
-			for (var i = 0; i < subcheckNodes.length; i++) {
-				if (checkCondition(subcheckNodes[i])) {
+			for (var iOrNodes = 0; iOrNodes < subcheckNodes.length; iOrNodes++) {
+				if (checkCondition(subcheckNodes[iOrNodes])) {
 					dinfo("Result of logical 'OR' check is true");
 					return true;
 				}
 			}
 			dinfo("Result of logical 'OR' check is false");
 			return false;
-			break;
 		case "atleast":
 			if (checkValue == null) {
 				throw new Error("Check condition logical 'atleast' requires a value ");
 			}
 
 			// count number of checks which return true
-			var count=0;
-			for (var i = 0; i < subcheckNodes.length; i++) {
-				if (checkCondition(subcheckNodes[i])) {
-					count++;
+			var numAtLeastNodes=0;
+			for (var iAtLeastNodes = 0; iAtLeastNodes < subcheckNodes.length; iAtLeastNodes++) {
+				if (checkCondition(subcheckNodes[iAtLeastNodes])) {
+					numAtLeastNodes++;
 				}
 				// check if at least x checks revealed true
-				if (count >= checkValue) {
+				if (numAtLeastNodes >= checkValue) {
 					dinfo("Result of logical 'AT LEAST' check is true");
 					return true;
 				}
 			}
 			dinfo("Result of logical 'AT LEAST' check is false");
 			return false;
-			break;
 		case "atmost":
 			// check if maximum x checks return true
-			var count=0;
-			for (var i = 0; i < subcheckNodes.length; i++) {
-				if (checkCondition(subcheckNodes[i])) {
-					count++;
+			var numAtMostNodes = 0;
+			for (var iAtMostNodes = 0; iAtMostNodes < subcheckNodes.length; iAtMostNodes++) {
+				if (checkCondition(subcheckNodes[iAtMostNodes])) {
+					numAtMostNodes++;
 				}
-				if (count > checkValue) {
+				if (numAtMostNodes > checkValue) {
 					dinfo("Result of logical 'AT MOST' check is false");
 					return false;
 				}
@@ -1058,18 +1052,14 @@ function checkCondition(checkNode) {
 			// Result will be true now.
 			dinfo("Result of logical 'AT MOST' check is true");
 			return true;
-			break;
 		default:
 			throw new Error("Check condition " + checkCond + " unknown for " +
 			"type logical.");
-			break;
 		}
-		break;
 
 	// no such check type
 	default:
 		throw new Error("Check condition type " + checkType + " unknown.");
-		break;
 	}
 
 	return false;
@@ -1435,7 +1425,6 @@ function getConfig() {
 		} else {
 			// if config_file_name (config.xml) exists, use it
 			var fullScriptPATH = WScript.ScriptFullName;
-			var fso = new ActiveXObject("Scripting.FileSystemObject");
 			var base = fso.GetParentFolderName(fullScriptPATH);
 			config_file = fso.BuildPath(base, config_file_name);
 			// config is optional in this case
@@ -1448,7 +1437,6 @@ function getConfig() {
 				config = loadXml(config_file, null);
 				if (config == null) {
 					throw new Error("Unable to parse config file!");
-					exit(99);
 				}
 			} catch (e) {
 				// There was an error proccessing the config.xml file.  Alert the user
@@ -1635,17 +1623,17 @@ function getHostNode() {
 		var hostNodes = getHostNodes();
 
 		// try non-regular-expression matching
-		for (var i=0; i < hostNodes.length; i++) {
-			var hostNode = hostNodes[i];
+		for (var iHosts=0; iHosts < hostNodes.length; iHosts++) {
+			var hostNodeDirectMatch = hostNodes[iHosts];
 
-			if (hostNode != null) {
-				var attrName = getHostNameAttribute(hostNode);
+			if (hostNodeDirectMatch != null) {
+				var hostNameAttribute = getHostNameAttribute(hostNodeDirectMatch);
 
-				if (attrName != null) {
+				if (hostNameAttribute != null) {
 
-					if (hostName.toUpperCase() == attrName.toUpperCase()) {
-						applyingHostNode = hostNode;
-						return hostNode;
+					if (hostName.toUpperCase() == hostNameAttribute.toUpperCase()) {
+						applyingHostNode = hostNodeDirectMatch;
+						return hostNodeDirectMatch;
 					}
 				}
 			}
@@ -1658,12 +1646,12 @@ function getHostNode() {
 
 			// check for each address if a host node matches
 			// try non-regular-expression matching
-			for (var i=0; i < ipAddresses.length; i++) {
-				var ipAddress = ipAddresses[i];
+			for (var iIPAdresses=0; iIPAdresses < ipAddresses.length; iIPAdresses++) {
+				var ipAddress = ipAddresses[iIPAdresses];
 
 				// check if any of the patterns within the hosts definition matches
-				for (var j=0; j < hostNodes.length; j++) {
-					var hostNode = hostNodes[j];
+				for (var iHostMatch=0; iHostMatch < hostNodes.length; iHostMatch++) {
+					var hostNode = hostNodes[iHostMatch];
 
 					if (hostNode != null) {
 						var matchPattern = getHostNameAttribute(hostNode);
@@ -1729,10 +1717,10 @@ function getHostNode() {
 			hostNode = hostNodes[i];
 
 			if (hostNode != null) {
-				var attrName = getHostNameAttribute(hostNode);
+				var hostNameAttrExpr = getHostNameAttribute(hostNode);
 
-				if (attrName != null) {
-					var reg = new RegExp("^" + attrName + "$", "i");
+				if (hostNameAttrExpr != null) {
+					var reg = new RegExp("^" + hostNameAttrExpr + "$", "i");
 
 					if (reg.test(hostName)) {
 						applyingHostNode = hostNode;
@@ -1786,8 +1774,8 @@ function getHostProfiles(hostNode) {
 
 	var profileNodes = hostNode.selectNodes("profile");
 	if (profileNodes != null) {
-		for (var i=0; i<profileNodes.length; i++) {
-			var profileNode = profileNodes[i];
+		for (var iProfile=0; iProfile<profileNodes.length; iProfile++) {
+			var profileNode = profileNodes[iProfile];
 			// get id attribute
 			var profileId = profileNode.getAttribute("id");
 
@@ -1802,8 +1790,8 @@ function getHostProfiles(hostNode) {
 
 	if (profileList.length > 0) {
 		var message = "Profiles applying to the current host:\n";
-		for (var i=0; i<profileList.length; i++) {
-			message += profileList[i] + "\n";
+		for (var iProfileIndex=0; iProfileIndex<profileList.length; iProfileIndex++) {
+			message += profileList[iProfileIndex] + "\n";
 		}
 		dinfo(message);
 	} else {
@@ -1835,12 +1823,17 @@ function getHosts() {
  */
 function getHostVariables(dictionary) {
 	dinfo("Reading variables from host " + getHostNameAttribute(getHostNode()));
-	// a new empty array of variables
+	// make sure variables is either assigned or created
+	var variables;
 	if (dictionary == null) {
-		dictionary = WScript.CreateObject("Scripting.Dictionary");
+		variables = new ActiveXObject("Scripting.Dictionary"); 
+	} else {
+		variables = dictionary;
 	}
-	dictionary = getVariables(getHostNode(), dictionary);
-	return dictionary;
+
+	// read variables from host XML node
+	variables = getVariables(getHostNode(), variables);
+	return variables;
 }
 
 /**
@@ -2038,6 +2031,7 @@ function getPackageDependencies(packageNode, packageList) {
 			}
 		}
 	}
+fasdj = new Array();
 
 	return packageList;
 }
@@ -2058,12 +2052,8 @@ function getPackageExecute(packageNode) {
 
 /**
  * Returns the package ID string from the given package XML node.
- * The returned value is converted to lower-case since package IDs should
- * be handled case-independently.
  *
- * @param packageNode Package XML node
- *
- * @return package ID converted to lowercase
+ * @return package ID
  */
 function getPackageID(packageNode) {
 	return packageNode.getAttribute("id");
@@ -2200,22 +2190,22 @@ function getPackageNodeFromAnywhere(packageID) {
 
 		// if no package definition has been found jet the package is not installed
 		if(packageSettingsNode != null) {
-			var message = "Database inconsistency: Package with package ID '" +
+			var messageLocalOnly = "Database inconsistency: Package with package ID '" +
 							packageID + "' missing in package database. Package information " +
 							"found on local installation:\n" +
 							"Package ID: " + getPackageID(packageSettingsNode) + "\n" +
 							"Package Name: " + getPackageName(packageSettingsNode) + "\n" +
 							"Package Revision: " + getPackageRevision(packageSettingsNode) + "\n";
-			warning(message);
+			warning(messageLocalOnly);
 			packageNode = packageSettingsNode;
 		} else {
-			var message = "Database inconsistency: Package with ID '" + packageID +
+			var messageNotFound = "Database inconsistency: Package with ID '" + packageID +
 					"' is does not exist within the package database or the local settings file. " +
 					"Please contact your system administrator!";
 			if (isQuitOnError()) {
-				throw new Error(message);
+				throw new Error(messageNotFound);
 			} else {
-				error(message);
+				error(messageNotFound);
 			}
 		}
 	}
@@ -2470,9 +2460,9 @@ function getProfileDependencies(profileNode) {
 			}
 
 			// get the profile node
-			var profileNode = getProfileNode(dependencyId);
-			if (profileNode != null) {
-				dependencyNodes.push(profileNode);
+			var dependencyNode = getProfileNode(dependencyId);
+			if (dependencyNode != null) {
+				dependencyNodes.push(dependencyNode);
 			} else {
 				error("Profile '" + dependencyId + "' referenced but not " +
 						"found. Ignoring profile.");
@@ -2595,8 +2585,8 @@ function getProfilePackageIDs() {
 			var packageNode = packageNodes[j];
 			var packageId = packageNode.getAttribute("package-id");
 			// use package methods for profile package node because the attribute it the same
-			var installDate = getPackageInstallDate(packageNode);
-			var uninstallDate = getPackageUninstallDate(packageNode);
+			var installDate = getProfilePackageInstallDate(packageNode);
+			var uninstallDate = getProfilePackageUninstallDate(packageNode);
 			var includePackage = true;
 
 			// check if the package should be included
@@ -2643,6 +2633,20 @@ function getProfilePackageIDs() {
 }
 
 /**
+ * Returns date object reflecting installation date defined in given node
+ * @param packageNode the package definition node as specified within the profile definition
+ * @return date object representing installation date
+ */
+function getProfilePackageInstallDate(packageNode) {
+	var installDate = null;
+	var packageInstallDate = packageNode.getAttribute("installdate");
+	if (packageInstallDate != null) {
+		installDate = parseISODate(packageInstallDate, false);
+	}
+	return installDate;
+}
+
+/**
  * Returns an array of package nodes that should be applied to the current
  * profile. This function returns full package nodes.
  * NOTE: Since the profile just contains the package IDs packages referenced
@@ -2685,6 +2689,24 @@ function getProfilePackageNodes() {
 		}
 	}
 	return profilePackageNodes;
+}
+
+/**
+ * Returns Date representation of 'uninstalldate' attribute from the given
+ * package definition as specified within the profile.
+ * 
+ * @param packageNode the package node to read the 'uinstalldate'
+ *        attribute from
+ * @return Date object representing uninstall date of the given package.
+ *         Returns null in case the 'uninstalldate' attribute is not set.
+ */
+function getProfilePackageUninstallDate(packageNode) {
+	var uninstallDate = null;
+	var packageUninstallDate = packageNode.getAttribute("uinstalldate");
+	if (packageUninstallDate != null) {
+		uninstallDate = parseISODate(packageUninstallDate, true);
+	}
+	return uninstallDate;
 }
 
 /**
@@ -2775,9 +2797,12 @@ function getProfileVariables(dictionary) {
 	var profileArray = getProfilesApplying();
 	dinfo(profileArray.length + " profiles apply to this host.");
 
-	// a new empty array of variables
+	var variables;
+	// make sure variables is either assigned or created
 	if (dictionary == null) {
-		dictionary = WScript.CreateObject("Scripting.Dictionary");
+		variables = new ActiveXObject("Scripting.Dictionary");
+	} else {
+		variables = dictionary;
 	}
 
 	/* add each profile's variables to the array in reverse order
@@ -2788,10 +2813,10 @@ function getProfileVariables(dictionary) {
 		var profileNode = profileArray[i];
 		dinfo("Reading variables from profile " + getProfileID(profileNode));
 
-		getVariables(profileNode, dictionary);
+		variables = getVariables(profileNode, variables);
 	}
 
-	return dictionary;
+	return variables;
 }
 
 /**
@@ -2857,8 +2882,13 @@ function getSkippedRemoveNodes() {
  */
 function getVariables(XMLNode, dictionary) {
 	// a new empty array of variables
+	var variables;
+
+	// make sure variables is either created or assigned
 	if(dictionary == null) {
-		dictionary = WScript.CreateObject("Scripting.Dictionary");
+		variables = new ActiveXObject("Scripting.Dictionary");
+	} else {
+		variables = dictionary;
 	}
 
 	var variableNodes = XMLNode.selectNodes("variable");
@@ -2866,10 +2896,10 @@ function getVariables(XMLNode, dictionary) {
 		var variableName = variableNodes[i].getAttribute("name");
 		var variableValue = variableNodes[i].getAttribute("value");
 		dinfo("Got variable '" + variableName + "' of value '" + variableValue + "'");
-		dictionary.Item(variableName)=variableValue;
+		variables.Add(variableName, variableValue);
 	}
 
-	return dictionary;
+	return variables;
 }
 
 /**
@@ -2975,8 +3005,8 @@ function installPackage(packageNode) {
 					addSettingsNode(packageNode);
 
 					// install all dependencies
-					var success = installPackageDependencies(packageNode);
-					if (success) {
+					var depSuccess = installPackageDependencies(packageNode);
+					if (depSuccess) {
 						info(packageMessage +
 							 "Package and all dependencies are already installed. Skipping.");
 
@@ -3117,25 +3147,25 @@ function installPackage(packageNode) {
 			// download files (if any)
 			var downloadNodes = getDownloads(packageNode, null);
 			// append command downloads
-			for (var i=0; i<cmds.length; i++) {
-				var cmdNode = cmds[i];
-				getDownloads(cmdNode, downloadNodes);
+			for (var iCommands = 0; iCommands < cmds.length; iCommands++) {
+				var commandNode = cmds[iCommands ];
+				getDownloads(commandNode, downloadNodes);
 			}
 
 			// download all specified downloads
 			var downloadResult = downloadAll(downloadNodes);
 			if (downloadResult != true) {
-				var message = "Failed to download all files.";
+				var failureMessage = "Failed to download all files.";
 				if (isQuitOnError()) {
-					throw new Error(message);
+					throw new Error(failureMessage);
 				} else {
-					error(message);
+					error(failureMessage);
 				}
 			}
 
 			// execute each command line
-			for (var i = 0; i < cmds.length; i++) {
-				var cmdNode = cmds[i];
+			for (var iCmd = 0; iCmd < cmds.length; iCmd++) {
+				var cmdNode = cmds[iCmd];
 				var cmd = getCommandCmd(cmdNode);
 				var timeout = getCommandTimeout(cmdNode);
 				var workdir = getCommandWorkdir(cmdNode);
@@ -3189,9 +3219,8 @@ function installPackage(packageNode) {
 					continue;
 				} else {
 					// command did not succeed, throw an error
-					var message = "Exit code returned non-successful value (" +
-						result + ") on command '" + cmd + "'";
-					throw new Error(message);
+					throw new Error("Exit code returned non-successful value (" +
+							result + ") on command '" + cmd + "'");
 				}
 			}
 
@@ -3212,12 +3241,12 @@ function installPackage(packageNode) {
 						packageName + ".\nHowever the package schedules a postponed reboot.");
 				} else {
 					// package installation failed
-					var message = "Could not process (" + installType + ") " + packageName + ".\n" +
+					var failMessage = "Could not process (" + installType + ") " + packageName + ".\n" +
 								"Failed checking after installation.";
 					if (isQuitOnError()) {
-						throw new Error(message);
+						throw new Error(failMessage);
 					} else {
-						error(message);
+						error(failMessage);
 					}
 				}
 			} else {
@@ -3239,13 +3268,13 @@ function installPackage(packageNode) {
 			}
 		} catch (err) {
 			success = false;
-			var message = "Could not process (" + installType + ") package '" +
+			var errorMessage = "Could not process (" + installType + ") package '" +
 							 packageName + "' (" + packageID + "):\n" + err.description + ".";
 			if (isQuitOnError()) {
 				loadEnv();
-				throw new Error(message);
+				throw new Error(errorMessage);
 			} else {
-				error(message);
+				error(errorMessage);
 			}
 		} finally {
 			// restore old environment
@@ -3301,18 +3330,18 @@ function installPackageDependencies(packageNode) {
 		}
 	}
 	if (depSuccess) {
-		var message = "Installation of dependencies for '" +
+		var successMessage = "Installation of dependencies for '" +
 						 getPackageName(packageNode) + "' (" +
 						 getPackageID(packageNode) + ") successfully finished.";
-		dinfo(message);
+		dinfo(successMessage);
 	} else {
-		var message = "Installation of dependencies for '" +
+		var failMessage = "Installation of dependencies for '" +
 						 getPackageName(packageNode) + "' (" +
 						 getPackageID(packageNode) + ") failed. " + problemDesc;
 		if (isQuitOnError()) {
-			throw new Error(message);
+			throw new Error(failMessage);
 		} else {
-			error(message);
+			error(failMessage);
 		}
 	}
 
@@ -3449,6 +3478,8 @@ function isInstalled(packageNode) {
 		return false;
 	}
 
+	// save current environment
+	saveEnv();
 	// load package specific environment
 	loadPackageEnv(packageNode);
 
@@ -3589,18 +3620,15 @@ function isZombie(packageNode) {
 
 	// print message for zombie packages
 	if (zombie) {
+		var errorMessage = "Error while synchronizing package " + packageName +
+		"\nZombie found: package installed but not in packages database.";
 		if (isQuitOnError()) {
-			var errormessage = "Error while synchronizing package " + packageName +
-			", synchronization aborting.\nZombie found: package installed but" +
-			"not in packages database.";
-			error(errormessage);
-			throw new Error(errormessage);
+			errorMessage += " Aborting synchronization.";
+			error(errorMessage);
+			throw new Error(errorMessage);
 		} else {
-			var errormessage = "Error while synchronizing package " + packageName +
-				"\nZombie found: package installed but not in packages database. " +
-				"Removing.";
-			error(errormessage);
-			// err_summary += errormessage;
+			errorMessage += " Removing package.";
+			error(errorMessage);
 		}
 	}
 
@@ -3680,13 +3708,10 @@ function queryPackage(packageNode) {
  */
 function queryUninstalledPackages() {
 	// create a string to append package descriptions to
-	var message = new String();
+	var message = "Packages not installed:\n";
 
 	// get list of all available packages from package database
 	var packageNodes = getPackageNodes();
-
-	// output message
-	var message = "Packages not installed:\n";
 
 	// check for each package if it is installed
 	for (var i = 0; i < packageNodes.length; i++) {
@@ -3706,7 +3731,7 @@ function queryUpgradablePackages() {
 	var availableNodes = getPackageNodes();
 
 	// Create a string to append package descriptions to.
-	var message = new String();
+	var message = "";
 
 	for (var i = 0; i < installedNodes.length; i++) {
 		var installedNode       = installedNodes[i];
@@ -3778,7 +3803,7 @@ function removePackage(packageNode) {
 		var allSuccess = removePackagesDependent(packageNode);
 		if (!allSuccess && !isForce()) {
 			// removing of at least one dependent package failed
-			var errorMessage = "Failed to remove package which depends on '"
+			var failedRemove = "Failed to remove package which depends on '"
 					+ packageName + " (" + packageID + "), skipping removal.\n"
 					+ "You might use the /force flag to force removal but "
 					+ "remember that the package depending on this one might "
@@ -3786,9 +3811,9 @@ function removePackage(packageNode) {
 			success = false;
 
 			if (isQuitOnError()) {
-				throw new Error(0, errorMessage);
+				throw new Error(0, failedRemove);
 			} else {
-				error(errorMessage);
+				error(failedRemove);
 			}
 		} else {
 
@@ -3804,8 +3829,8 @@ function removePackage(packageNode) {
 			var rebootPostponed = false;
 
 			// execute all remove commands
-			for (var i=0; i < cmds.length; i++) {
-				var cmdNode = cmds[i];
+			for (var iCommand = 0; iCommand  < cmds.length; iCommand++) {
+				var cmdNode = cmds[iCommand ];
 				var cmd = getCommandCmd(cmdNode);
 				var timeout = getCommandTimeout(cmdNode);
 				var workdir = getCommandWorkdir(cmdNode);
@@ -3831,17 +3856,17 @@ function removePackage(packageNode) {
 
 						if(isZombie(packageNode)) {
 							// check if still referenced within the profile
-							var packageArray = getProfilePackageNodes();
-							var referenced = false;
-							for (var i=0; i < packageArray.length; i++) {
-								if (packageID == getPackageID(packageArray[i])) {
-									referenced = true;
+							var profilePackageArray = getProfilePackageNodes();
+							var referenceFound = false;
+							for (var iPackage = 0; iPackage < profilePackageArray.length; iPackage++) {
+								if (packageID == getPackageID(profilePackageArray[iPackage])) {
+									referenceFound = true;
 									break;
 								}
 							}
 							// if package is a zombie and not referenced within the profile
 							// remove the settings entry
-							if(!referenced && !isNoForcedRemove()) {
+							if(!referenceFound && !isNoForcedRemove()) {
 								removeSetingsNode(packageNode);
 								info("Removed '" + packageName + "' ("
 									+ packageID + ") from local settings.\n" +
@@ -3882,15 +3907,15 @@ function removePackage(packageNode) {
 					continue;
 				} else {
 					// command did not succeed, log error
-					var errorMessage = "Exit code returned non-successful value: " +
+					var failedCmd = "Exit code returned non-successful value: " +
 						result + "\nPackage: " + packageName + ".\nCommand:\n" + cmd;
 					// error occured during remove
 					success = false;
 
 					if (isQuitOnError()) {
-						throw new Error(0, errorMessage);
+						throw new Error(0, failedCmd);
 					} else {
-						error(errorMessage);
+						error(failedCmd);
 					}
 				}
 			}
@@ -3991,12 +4016,12 @@ function removePackagesDependent(packageNode) {
 	// search for all packages which depend on the one to be removed
 	var dependencies = new Array();
 	var installedPackages = getSettingNodes();
-	for (var i=0; i<installedPackages.length; i++) {
+	for (var iInstPkg = 0; iInstPkg<installedPackages.length; iInstPkg++) {
 		// get dependencies of this package
-		var pkgDeps = getPackageDependencies(installedPackages[i]);
+		var pkgDeps = getPackageDependencies(installedPackages[iInstPkg]);
 		for (var j=0; j<pkgDeps.length; j++) {
 			if (pkgDeps[j] == packageID) {
-				dependencies.push(installedPackages[i]);
+				dependencies.push(installedPackages[iInstPkg]);
 				break;
 			}
 		}
@@ -4006,9 +4031,8 @@ function removePackagesDependent(packageNode) {
 			"' (" + packageID + ").");
 	}
 	var depSuccess = true;
-	for (var i=0; i < dependencies.length; i++) {
-		var dependingPackage = dependencies[i];
-		var success = true;
+	for (var iDependencies = 0; iDependencies < dependencies.length; iDependencies++) {
+		var dependingPackage = dependencies[iDependencies];
 		// install this package
 		var success = removePackage(dependingPackage);
 		if (!success) {
@@ -4022,18 +4046,17 @@ function removePackagesDependent(packageNode) {
 	}
 
 	if (depSuccess) {
-		var message = "Removal of depending packages for '" +
-						 packageName + "' (" +
-						 packageID + ") successfully finished.";
-		dinfo(message);
+		dinfo("Removal of depending packages for '" +
+				 packageName + "' (" +
+				 packageID + ") successfully finished.");
 	} else {
-		var message = "Removal of depending packages for '" +
+		var failMessage = "Removal of depending packages for '" +
 						 packageName + "' (" +
 						packageID + ") failed. " + problemDesc;
 		if (isQuitOnError()) {
-			throw new Error(message);
+			throw new Error(failMessage);
 		} else {
-			error(message);
+			error(failMessage);
 		}
 	}
 
@@ -4326,12 +4349,12 @@ function setSkipEventLog(newValue) {
 function sortPackageNodes(packageNodes, sortBy, sortOrder) {
 	// create array to do the sorting on
 	var sortedPackages = new Array();
-	for (var i=0; i < packageNodes.length; i++) {
-		sortedPackages.push(packageNodes[i]);
+	for (var iPkgNodes = 0; iPkgNodes < packageNodes.length; iPkgNodes++) {
+		sortedPackages.push(packageNodes[iPkgNodes]);
 	}
 	// Classic bubble-sort algorithm on selected attribute
-	for (var i=0; i < sortedPackages.length - 1; i++) {
-		for (var j=0; j < sortedPackages.length - 1 - i; j++) {
+	for (var iSortedPkg = 0; iSortedPkg < sortedPackages.length - 1; iSortedPkg++) {
+		for (var j=0; j < sortedPackages.length - 1 - iSortedPkg; j++) {
 			var prio1;
 			var prio2;
 			var priVal1 = null;
@@ -4434,8 +4457,8 @@ function synchronizeProfile() {
 	var removablesArray = new Array();
 
 	// Loop over each installed package and check whether it still applies.
-	for (var i = 0; i < installedPackages.length; i++) {
-		var installedPackageNode = installedPackages[i];
+	for (var iInstalledPkg = 0; iInstalledPkg < installedPackages.length; iInstalledPkg++) {
+		var installedPackageNode = installedPackages[iInstalledPkg];
 		dinfo("Found installed package '" + getPackageName(installedPackageNode) + "' (" +
 				getPackageID(installedPackageNode) + ").");
 
@@ -4478,12 +4501,12 @@ function synchronizeProfile() {
 	 */
 	// sort packages to upgrade the ones with highest priority first
 	var sortedUpgradeList = sortPackageNodes(removablesArray, "PRIORITY", 2);
-	for (var i=0; i < sortedUpgradeList.length; i++) {
-		var packageNode = sortedUpgradeList[i];
+	for (var iSortedPkg = 0; iSortedPkg < sortedUpgradeList.length; iSortedPkg++) {
+		var upgradePkgNode = sortedUpgradeList[iSortedPkg];
 		// upgrade package if package is available on server database
-		var serverPackage = getPackageNode(getPackageID(packageNode));
+		var serverPackage = getPackageNode(getPackageID(upgradePkgNode));
 		logStatus("Remove: Checking status of '" + getPackageName(serverPackage) +
-				"' (" + (i+1) + "/" + sortedUpgradeList.length + ")");
+				"' (" + (iSortedPkg+1) + "/" + sortedUpgradeList.length + ")");
 		if (serverPackage != null) {
 			// start upgrade first
 			installPackage(serverPackage);
@@ -4494,14 +4517,14 @@ function synchronizeProfile() {
 	// to the profile
 	// reverse-sort packages to remove the one with lowest priority first
 	var sortedRemovablesArray = sortPackageNodes(removablesArray, "PRIORITY", 1);
-	for (var i=0; i < sortedRemovablesArray.length; i++) {
-		var packageNode = sortedRemovablesArray[i];
+	for (var iRomovables = 0; iRomovables < sortedRemovablesArray.length; iRomovables++) {
+		var removePkgNode = sortedRemovablesArray[iRomovables];
 		// remove package from system
 		// the settings node might have  been changed during update before
 		// reload it.
-		logStatus("Remove: Removing package '" + getPackageName(packageNode) +
-				"' (" + (i+1) + "/" + sortedRemovablesArray.length + ")");
-		removePackage(getSettingNode(getPackageID(packageNode)));
+		logStatus("Remove: Removing package '" + getPackageName(removePkgNode) +
+				"' (" + (iRomovables+1) + "/" + sortedRemovablesArray.length + ")");
+		removePackage(getSettingNode(getPackageID(removePkgNode)));
 	}
 
 	// create array to do the sorting on
@@ -4581,17 +4604,17 @@ function loadXml(xmlPath, xmlDirectory, rootNode) {
 
 		// check if there was an error when loading XML
 		if (source.parseError.errorCode != 0) {
-			var myErr = source.parseError;
-			var message = "Error parsing xml '" + xmlPath + "': " + myErr.reason + "\n" +
+			var loadError = source.parseError;
+			var errorMessage = "Error parsing xml '" + xmlPath + "': " + loadError.reason + "\n" +
 							"File      " + xmlPath + "\n" +
-							"Line      " + myErr.line + "\n" +
-							"Linepos   " + myErr.linepos + "\n" +
-							"Filepos   " + myErr.filepos + "\n" +
-							"srcText   " + myErr.srcText + "\n";
+							"Line      " + loadError.line + "\n" +
+							"Linepos   " + loadError.linepos + "\n" +
+							"Filepos   " + loadError.filepos + "\n" +
+							"srcText   " + loadError.srcText + "\n";
 			if (isQuitOnError()) {
-				throw new Error(message);
+				throw new Error(errorMessage);
 			} else {
-				error(message);
+				error(errorMessage);
 			}
 		} else {
 			dinfo("Successfully loaded XML file: " + xmlPath);
@@ -4605,7 +4628,6 @@ function loadXml(xmlPath, xmlDirectory, rootNode) {
 		var fso = new ActiveXObject("Scripting.FileSystemObject");
 		if( fso.folderExists( xmlDirectory ) ) {
 			var folder = fso.GetFolder(xmlDirectory);
-			var filePath = "";
 			var e = new Enumerator(folder.files);
 			var root = rootNode;
 			if (root == null) {
@@ -4649,17 +4671,17 @@ function loadXml(xmlPath, xmlDirectory, rootNode) {
 
 					// check if load was successful
 					if (xsl.parseError.errorCode != 0) {
-						var myErr = xsl.parseError;
-						var message = "Error parsing xml '" + filePath + "': " + myErr.reason + "\n" +
+						var loadErr = xsl.parseError;
+						var errMsg = "Error parsing xml '" + filePath + "': " + loadErr.reason + "\n" +
 										"File      " + file.name + "\n" +
-										"Line      " + myErr.line + "\n" +
-										"Linepos   " + myErr.linepos + "\n" +
-										"Filepos   " + myErr.filepos + "\n" +
-										"srcText   " + myErr.srcText + "\n";
+										"Line      " + loadErr.line + "\n" +
+										"Linepos   " + loadErr.linepos + "\n" +
+										"Filepos   " + loadErr.filepos + "\n" +
+										"srcText   " + loadErr.srcText + "\n";
 						if (isQuitOnError()) {
-							throw new Error(message);
+							throw new Error(errMsg);
 						} else {
-							error(message);
+							error(errMsg);
 						}
 					} else {
 						// try to add to root element
@@ -4814,6 +4836,7 @@ function initialize() {
 
 	var isWeb = false;
 	var base = "";
+
 	if (argn("base") != null) {
 		base = argn("base");
 		if(httpregex.test(base)) {
@@ -4836,15 +4859,19 @@ function initialize() {
 	dinfo("Base directory is '" + base + "'.");
 	dinfo("Log level is " + getLogLevel());
 
+	var packages_file;
+	var profiles_file;
+	var hosts_file;
+	var nodes;
 	if (!isWeb) {
 		// Append the settings file names to the end of the base path.
-		var packages_file = fso.BuildPath(base, packages_file_name);
+		packages_file = fso.BuildPath(base, packages_file_name);
 		var packages_folder = fso.BuildPath(base, "packages");
-		var profiles_file = fso.BuildPath(base, profiles_file_name);
+		profiles_file = fso.BuildPath(base, profiles_file_name);
 		var profiles_folder = fso.BuildPath(base, "profiles");
-		var hosts_file = fso.BuildPath(base, hosts_file_name);
+		hosts_file = fso.BuildPath(base, hosts_file_name);
 		var hosts_folder = fso.BuildPath(base, "hosts");
-		var nodes = loadXml(profiles_file, profiles_folder, "profiles");
+		nodes = loadXml(profiles_file, profiles_folder, "profiles");
 		if (nodes == null) {
 			// connot continue without profiles (probably network error occurred)
 			throw new Error(10, "No profiles found. Aborting");
@@ -4859,10 +4886,10 @@ function initialize() {
 		// load packages
 		setPackages(loadXml(packages_file, packages_folder, "packages"));
 	} else {
-		var packages_file = base + "/" + web_packages_file_name;
-		var profiles_file = base + "/" + web_profiles_file_name;
-		var hosts_file = base + "/" + web_hosts_file_name;
-		var nodes = loadXml( profiles_file, null, null );
+		packages_file = base + "/" + web_packages_file_name;
+		profiles_file = base + "/" + web_profiles_file_name;
+		hosts_file = base + "/" + web_hosts_file_name;
+		nodes = loadXml( profiles_file, null, null );
 		if (nodes == null) {
 			// connot continue without profiles (probably network error occurred)
 			throw new Error(10, "No profiles found. Aborting");
@@ -4919,47 +4946,47 @@ function initialize() {
 		}
 	}
 
+	var message;
 	if(isDebug()) {
-		var message = "";
 		var hst = getHostNodes();
 		message = "Hosts file contains " + hst.length + " hosts:";
-		for (var i=0; i < hst.length; i++ ) {
-			message += "\n" + getHostNameAttribute(hst[i]);
+		for (var iHost = 0; iHost < hst.length; iHost++ ) {
+			message += "\n" + getHostNameAttribute(hst[iHost]);
 		}
 		dinfo(message);
 
-		var packs = getSettingNodes();
-		message = "Settings file contains " + packs.length + " packages:";
-		for (var i=0; i < packs.length; i++) {
-			if (packs[i] != null) {
-				 message += "\n" + getPackageID(packs[i]);
+		var settingsPkg = getSettingNodes();
+		message = "Settings file contains " + settingsPkg.length + " packages:";
+		for (var iSettings = 0; iSettings < settingsPkg.length; iSettings++) {
+			if (settingsPkg[iSettings] != null) {
+				 message += "\n" + getPackageID(settingsPkg[iSettings]);
 			}
 		}
 		dinfo(message);
 
-		var packs = getPackageNodes();
-		message = "Packages file contains " + packs.length + " packages:";
-		for (var i=0; i < packs.length; i++) {
-			if (packs[i] != null) {
-				 message += "\n" + getPackageID(packs[i]);
+		var packageNodes = getPackageNodes();
+		message = "Packages file contains " + packageNodes.length + " packages:";
+		for (var iPackage = 0; iPackage < packageNodes.length; iPackage++) {
+			if (packageNodes[iPackage] != null) {
+				 message += "\n" + getPackageID(packageNodes[iPackage]);
 			}
 		}
 		dinfo(message);
 
 		var profileNodes = getProfileNodes();
 		message = "Profile file contains " + profileNodes.length + " profiles:";
-		for (var i=0; i < profileNodes.length; i++) {
-			if (profileNodes[i] != null) {
-				 message += "\n" + getProfileID(profileNodes[i]);
+		for (var iProfile = 0; iProfile < profileNodes.length; iProfile++) {
+			if (profileNodes[iProfile] != null) {
+				 message += "\n" + getProfileID(profileNodes[iProfile]);
 			}
 		}
 		dinfo(message);
 
 		// get profile list
-		var profileList = getProfileList();
-		var message = "Using profile(s):\n";
-		for (var i=0; i<profileList.length; i++) {
-			message += profileList[i] + "\n";
+		var profiles = getProfileList();
+		message = "Using profile(s):\n";
+		for (var i=0; i<profiles.length; i++) {
+			message += profiles[i] + "\n";
 		}
 		dinfo(message);
 	}
@@ -4967,13 +4994,13 @@ function initialize() {
 	// check if all referenced profiles are available
 	var profileList = getProfileList();
 	var error = false;
-	var message = "Could not locate referenced profile(s):\n";
-	for (var i=0; i<profileList.length; i++) {
-		var currentProfile = getProfileNode(profileList[i]);
+	message = "Could not locate referenced profile(s):\n";
+	for (var iProf = 0; iProf<profileList.length; iProf++) {
+		var currentProfile = getProfileNode(profileList[iProf]);
 		if (currentProfile == null) {
 
 			error = true;
-			message += profileList[i] + "\n";
+			message += profileList[iProf] + "\n";
 		}
 	}
 	if (error) {
@@ -5510,11 +5537,11 @@ function notify(message) {
 		try {
 			exec(cmd, 0, null);
 		} catch (e) {
-			var message = "Notification failed. " + e.description;
+			var errorMessage = "Notification failed. " + e.description;
 			if (isQuitOnError()) {
-				throw new Error(0, message);
+				throw new Error(0, errorMessage);
 			} else {
-				error(message);
+				error(errorMessage);
 			}
 		}
 	} else {
@@ -5645,12 +5672,12 @@ function concatenateList(list1, list2) {
 	// Create a new array the size of the sum of both original lists.
 	var list = new Array();
 
-	for (var i = 0; i < list1.length; i++) {
-		list.push(list1[i]);
+	for (var iList1 = 0; iList1 < list1.length; iList1++) {
+		list.push(list1[iList1]);
 	}
 
-	for (var i = 0; i < list2.length; i++) {
-		list.push(list2[i]);
+	for (var iList2 = 0; iList2 < list2.length; iList2++) {
+		list.push(list2[iList2]);
 	}
 
 	return list;
@@ -5662,7 +5689,7 @@ function concatenateList(list1, list2) {
  * specified number of seconds.
  *
  * @param cmd the command line to be executed
- * @param timeout timeout value in seconds
+ * @param timeout timeout value in seconds (use value <= 0 for default timeout)
  * @param workdir working directory (optional). If set to null uses the current
  *                working directory of the script.
  * @return command exit code (or -1 in case of timeout)
@@ -5676,7 +5703,7 @@ function exec(cmd, timeout, workdir) {
 		var shell = new ActiveXObject("WScript.Shell");
 
 		// Timeout after an hour by default.
-		if (timeout == 0) {
+		if (timeout <= 0) {
 			timeout = 3600;
 		}
 
@@ -6211,19 +6238,19 @@ function psreboot() {
 		var shutdown=rebootCmd + " -r ";
 
 		cleanup();
-		for (var i=60; i!=0; i=i-1) {
+		for (var iCountdown1 = 60; iCountdown1 != 0; iCountdown1 = iCountdown1-1) {
 			// This could be cancelled.
-			var cmd=shutdown+" -c -m \"" +msg+ "\" -t "+ i;
-			info("Running a shutdown command: "+ cmd);
-			exec(cmd, 0, null);
-			WScript.Sleep(i * 1000);
+			var cmd1 = shutdown + " -c -m \"" + msg + "\" -t " + iCountdown1;
+			info("Running a shutdown command: "+ cmd1);
+			exec(cmd1, 0, null);
+			WScript.Sleep(iCountdown1 * 1000);
 		}
 		// Hmm. We're still alive. Let's get more annoying.
-		for (var i=60; i!=0; i=i-3) {
-			var cmd=shutdown+" -m \"" + msg + "\" -t "+ i;
-			info("Running a shutdown command: " + cmd);
-			exec(cmd, 0, null);
-			WScript.Sleep(i * 1000);
+		for (var iCountdown2 = 60; iCountdown2 != 0; iCountdown2 = iCountdown2 - 3) {
+			var cmd2 = shutdown + " -m \"" + msg + "\" -t "+ iCountdown2;
+			info("Running a shutdown command: " + cmd2);
+			exec(cmd2, 0, null);
+			WScript.Sleep(iCountdown2 * 1000);
 		}
 		// And if we're here, there's problem.
 		notify("This machine needs to reboot.");
@@ -6293,25 +6320,25 @@ function reboot() {
 	exit(3010 << 8);
 }
 
-/**
- * To save the current environment in order to allow later restore. See
- * loadEnv() method.
- */
-function saveEnv() {
-	var procEnv=new ActiveXObject("WScript.Shell").Environment("Process");
-	for(e=new Enumerator(procEnv); !e.atEnd(); e.moveNext()) {
-		var env=e.item(e);
-		var RetVal = env.split("=", 1);
-		var key = RetVal[0];
-		if (key != null && key != "") {
-			if (oldEnv.Exists(key)) {
-				oldEnv.Remove(key);
-			}
-			var valueStartOffset = key.length + 1;
-			oldEnv.add(RetVal[0], env.substr(valueStartOffset));
-		}
-	}
-}
+ /**
+  * To save the current environment in order to allow later restore. See
+  * loadEnv() method.
+  */
+ function saveEnv() {
+ 	var procEnv=new ActiveXObject("WScript.Shell").Environment("Process");
+ 	for(e=new Enumerator(procEnv); !e.atEnd(); e.moveNext()) {
+ 		var env=e.item(e);
+ 		var RetVal = env.split("=", 1);
+ 		var key = RetVal[0];
+ 		if (key != null && key != "") {
+ 			if (oldEnv.Exists(key)) {
+ 				oldEnv.Remove(key);
+ 			}
+ 			var valueStartOffset = key.length + 1;
+ 			oldEnv.add(RetVal[0], env.substr(valueStartOffset));
+ 		}
+ 	}
+ }
 
 /**
  * Scans uninstall list for given name.

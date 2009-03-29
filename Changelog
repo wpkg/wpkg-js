@@ -1,6 +1,12 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-03-29, v1.1.0-M12 by Rainer Meier <r.meier (at) wpkg.org>
+MOD: Updated source to be readable by Eclipse JSDT. This will be my primary
+     development environment now.
+     The change already helped me to identify a bunch of unused code and to
+     improve code quality in general.
+
 Changes 2009-03-29, v1.1.0-M11 by Rainer Meier <r.meier (at) wpkg.org>
 
 MOD: Changed behavior of wpkg.js again in case reboot is overridden.
