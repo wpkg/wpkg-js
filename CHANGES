@@ -4,37 +4,59 @@
 
 Change notes
 ============
-WPKG Version: 1.1.0-M10
+WPKG Version: 1.1.0-M11
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-02-15
+Date        : 2009-03-29
 Status      : Not released yet
 
 Changes/fixes visible to the user:
 
 Summary:
+- Show useage if executed without parameter.
 - Unnecessary null-reference check removed from getPackageChecks() method.
 - Updated help and config.xml (grammar and consistency fixes). Fixes Bug 116.
 - Updated XSD to support installdate & uninstalldate package attributes.
-- Returns 3010 if reboot is scheduled but overrridden. Fixes Bug 132.
+- Changed exit behavior in case of overridden reboot (exits with 3010 << 8).
+- Fixed invalid env-splitting.
+- Fixed environment setup.
+- Fixed package ID reading bug wen reading profile.
+- Fixed recursive dependency tree build.
+- Fixed crash when profile did not havree any packages assigned.
+- Show usage when no parameter is given
+- improved documentation
 
+NEW: Shows usage if executed without parameter (instead of just throwing an
+     error and exiting).
 FIX: In case a command is executed which does not exist (WScript.Shell.exec()
      throws exception) WPKG does not immediately terminate.
-
 FIX: Removed unnecessary check for undefined checks in getPackageChecks()
      method. It seems that selectNodes(String) never returns null but instead
      returns empty collection.
-
 FIX: Updated help and config.xml with grammar and consistency fixes as proposed
      by Jens Geile. Thanks Jens. Fixes Bug 116.
-
 FIX: Updated XSD to suppport installdate and uninstalldate package attributes.
      The attributes have been missing from the XSD definition.
-
-FIX: If a reboot is initiated but overridden WPKG was returning exit code 0.
-     This behavior has been changed to return code 3010 in this case which
-     allows external tools to detect that a reboot should be executed.
-     Fixes Bug 132.
-
+MOD: Changed behavior of wpkg.js again in case reboot is overridden.
+     Previously it was exiting with exit code 3010 but this caused WPKG client
+     to initiate a reboot immediately after wpkg.js terminated.
+     Now WPKG returns code 3010 << 8 (3010 bit-shifted by 8 bits to the left)
+     which evaluates to a decimal value of 770560. This allows an external
+     tool to verify if a reboot was initiated but overridden.
+     If you would like WPKG to exit with code 3010 without issuing a reboot
+     consider to specify a reboot command within the configuration
+     (see rebootCmd in config.xml or /rebootcmd: switch) which points to a
+     script which does not do anything. In this case WPKG executes the script
+     (e.g. reboot.cmd) and then exits with code 3010.
+     This was discussed in Bug 132.
+FIX: Fixed invalid env-splitting introduced in earlier pre-release version.
+FIX: Fixed environment setup for package install/remove/upgrade.
+FIX: Package IDs wrongly read from profile.
+FIX: Fixed recursive dependency tree build introduced in previous milestone
+     checkin.
+FIX: Fixed error if profile does not have any packages assigned.
+NEW: Shows usage if executed without parameter (instead of just throwing an
+     error and exiting).
+MOD: Improved documentation.
 
 
 Change notes

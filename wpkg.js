@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M10";
+var WPKG_VERSION = "1.1.0-M11";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -15,7 +15,7 @@ var WPKG_VERSION = "1.1.0-M10";
  * Displays command usage.
  */
 function showUsage() {
-	var message = "\
+	var message = " + \
 If you cannot read this since it is displayed within a dialog-window please \n\
 execute 'cscript wpkg.js /help' on the command line. This will print all \n\
 messages to the console. \n\n\
@@ -494,6 +494,9 @@ function main() {
 	}
 	initialize();
 
+	// Save a snapshot of the current environment
+	saveEnv();
+	
 	// Process command line arguments to determine course of action.
 	// Get special purpose argument lists.
 	var argv = getArgv();
@@ -527,6 +530,7 @@ function main() {
 	} else if (isArgSet(argv, "/synchronize")) {
 		synchronizeProfile();
 	} else {
+		showUsage();
 		throw new Error("No action specified.");
 	}
 	exit(0);
@@ -2057,6 +2061,8 @@ function getPackageExecute(packageNode) {
  * The returned value is converted to lower-case since package IDs should
  * be handled case-independently.
  *
+ * @param packageNode Package XML node
+ *
  * @return package ID converted to lowercase
  */
 function getPackageID(packageNode) {
@@ -2372,7 +2378,7 @@ function getPackageReferences(packageNode, packageArray) {
 				packageArray.push(currentNode);
 
 				// add dependencies of these package as well
-				appendLinkedPackages(currentNode, packageArray);
+				getPackageReferences(currentNode, packageArray);
 			} else {
 				dinfo("Referenced package '"  + getPackageName(currentNode) + "' (" +
 						getPackageID(currentNode) + ") for package '" +
@@ -2562,6 +2568,8 @@ function getProfileNodes() {
  * If you like to get a list of full package nodes have a look at
  * getProfilePackageNodes() but note that it cannot return full nodes for
  * packages referenced within profiles.xml but missing in the package database.
+ *
+ * @return array of package IDs applying to this profile (empty array if no packages are assigned).
  */
 function getProfilePackageIDs() {
 	// Get array of all profiles that apply to the base profile.
@@ -2585,7 +2593,8 @@ function getProfilePackageIDs() {
 		for (var j = 0; j < packageNodes.length; j++) {
 			// get package ID
 			var packageNode = packageNodes[j];
-			var packageId = getPackageID(packageNode);
+			var packageId = packageNode.getAttribute("package-id");
+			// use package methods for profile package node because the attribute it the same
 			var installDate = getPackageInstallDate(packageNode);
 			var uninstallDate = getPackageUninstallDate(packageNode);
 			var includePackage = true;
@@ -2658,7 +2667,8 @@ function getProfilePackageNodes() {
 		var packageIDs = getProfilePackageIDs();
 
 		// get package definitions and all dependencies
-		for (var i=0; i < packageIDs.length; i++) {
+		var i=0;
+		while (i < packageIDs.length) {
 			var packageID = packageIDs[i];
 			dinfo("Adding package with ID '" + packageID + "' to profile packages.");
 			var packageNode = getPackageNodeFromAnywhere(packageID);
@@ -2671,6 +2681,7 @@ function getProfilePackageNodes() {
 					profilePackageNodes.push(packageNode);
 				}
 			}
+			i++;
 		}
 	}
 	return profilePackageNodes;
@@ -3083,9 +3094,6 @@ function installPackage(packageNode) {
 
 			// Generate the correct environment.
 
-			// Access current environment.
-			saveEnv();
-
 			// set package specific environment
 			loadPackageEnv(packageNode);
 
@@ -3234,6 +3242,7 @@ function installPackage(packageNode) {
 			var message = "Could not process (" + installType + ") package '" +
 							 packageName + "' (" + packageID + "):\n" + err.description + ".";
 			if (isQuitOnError()) {
+				loadEnv();
 				throw new Error(message);
 			} else {
 				error(message);
@@ -3440,8 +3449,6 @@ function isInstalled(packageNode) {
 		return false;
 	}
 
-	// save current environment
-	saveEnv();
 	// load package specific environment
 	loadPackageEnv(packageNode);
 
@@ -4803,7 +4810,7 @@ function initialize() {
 	// will be used for file operations
 	var fso = new ActiveXObject("Scripting.FileSystemObject");
 
-	var httpregex = "/^http/";
+	var httpregex = new RegExp("^http");
 
 	var isWeb = false;
 	var base = "";
@@ -5972,9 +5979,7 @@ function isArgSet(argv, arg) {
  */
 function loadPackageEnv(packageNode) {
 		// Package variables first...
-		dinfo("Reading variables from package");
 		var variables = getPackageVariables(packageNode, null);
-		dinfo("Stored "+ variables.Count + " variables from package");
 
 		// ...then profile variables...
 		getProfileVariables(variables);
@@ -6282,27 +6287,28 @@ function reboot() {
 		info("System reboot was initiated but overridden.");
 	}
 
-	exit(3010);
+	// exit with code "3010 << 8" (770560) which means 3010 shifted by 8 bits.
+	// exiting with code 3010 will make WPKG client to initiate a reboot
+	// which is unlikely to be expected because reboot command is overridden.
+	exit(3010 << 8);
 }
 
 /**
- * To save the environment.
+ * To save the current environment in order to allow later restore. See
+ * loadEnv() method.
  */
 function saveEnv() {
 	var procEnv=new ActiveXObject("WScript.Shell").Environment("Process");
 	for(e=new Enumerator(procEnv); !e.atEnd(); e.moveNext()) {
 		var env=e.item(e);
-		var RetVal = env.split("=");
-		if (RetVal[0] != "") {
-			RetVal[0].length
-			// This has a bug: what about a='b=c': that will split into three parts...
-			// TODO: Fix splitting bug
-			if (oldEnv.Exists(RetVal[0])) {
-				oldEnv.Remove(RetVal[0]);
+		var RetVal = env.split("=", 1);
+		var key = RetVal[0];
+		if (key != null && key != "") {
+			if (oldEnv.Exists(key)) {
+				oldEnv.Remove(key);
 			}
-			// TODO: Test!
-			// oldEnv.add(RetVal[0], RetVal[1]);
-			oldEnv.add(RetVal[0], env.substr(RetVal[0].lenght + 1, env.length));
+			var valueStartOffset = key.length + 1;
+			oldEnv.add(RetVal[0], env.substr(valueStartOffset));
 		}
 	}
 }

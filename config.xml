@@ -201,6 +201,8 @@
 		* to the location of wpkg.js.
 		* Setting rebootCmd to "special" will use tools\psshutdown.exe from
 		* from www.sysinternals.com - if it exists
+		* Any other value will make WPKG to try executing the command specified as
+		* <command> and then exit with code 3010.
 		*
 		* Default value      : "standard"
 		* Command-line switch: /rebootcmd:<command>
