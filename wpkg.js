@@ -4914,7 +4914,7 @@ function getIPAddresses() {
 					// try reading fixed IP
 					dinfo("Reading fixed IP address(es).");
 
-					var fixedIPs = getRegistryValue(regBase, "IPAddress").toArray();
+					var fixedIPs = getRegistryValue(regBase + "IPAddress").toArray();
 					if (fixedIPs != null) {
 						for (var j=0; j < fixedIPs.length; j++) {
 							if (fixedIPs[j] != null &&

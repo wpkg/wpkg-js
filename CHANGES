@@ -4,6 +4,27 @@
 
 Change notes
 ============
+WPKG Version: 1.0.5-RC1
+Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
+Date        : 2009-03-29
+Status      : Not released yet
+
+Changes/fixes visible to the user:
+
+Summary:
+- Fixed typo when reading fixed IP addresses from registry
+
+MOD: Fixed typo when reading fixed IP adresses from registry. It looks like
+     it did not have any effect on the functionality.
+     Changed
+     var fixedIPs = getRegistryValue(regBase, "IPAddress").toArray();
+     to
+     var fixedIPs = getRegistryValue(regBase + "IPAddress").toArray();
+     Thanks to Alan for reporting it.
+
+
+Change notes
+============
 WPKG Version: 1.0.4
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2009-03-29
