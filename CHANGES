@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.0-M13
+WPKG Version: 1.1.0-M14
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-03-29
+Date        : 2009-04-07
 Status      : Not released yet
 
 Changes/fixes visible to the user:
@@ -27,6 +27,7 @@ Summary:
 - Migrated code to work with Eclipse JSDT
 - Fixed typo when reading fixed IP addresses from registry
 - Added possibility for package chaining
+- Fixed removal of dependent packages. Fixes Bug 150.
 
 NEW: Shows usage if executed without parameter (instead of just throwing an
      error and exiting).
@@ -80,6 +81,10 @@ NEW: Added possiblity to chain packages. Use the following synatx:
 	 Personally I prefer to set a dependency on the "chained" package to assure
 	 that the "chaining" package is installed _before_ the package which
 	 depends on it.
+FIX: Fixed removal of package dependencies by fixing up removePackage() return
+     value. Anyway by definition it should return the success state according
+     to the documentation which was not the case yet.
+     Fixes Bug 150. Thanks to Jason Oster.
 
 
 Change notes

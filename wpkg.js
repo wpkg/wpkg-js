@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M13";
+var WPKG_VERSION = "1.1.0-M14";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -4019,6 +4019,8 @@ function removePackage(packageNode) {
 			}
 		}
 	}
+	// return status
+	return success;
 }
 
 /**
