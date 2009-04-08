@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M14";
+var WPKG_VERSION = "1.1.0-M15";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -4076,7 +4076,7 @@ function removePackagesDependent(packageNode) {
 		// install this package
 		var success = removePackage(dependingPackage);
 		if (!success) {
-			problemDesc += "Removal of depending package package '"
+			problemDesc += "Removal of depending package '"
 				+ getPackageName(dependingPackage) + "' ("
 				+ getPackageID(dependingPackage) + ") failed";
 			depSuccess = false;

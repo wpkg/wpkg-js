@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.0-M14
+WPKG Version: 1.1.0-M15
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-04-07
+Date        : 2009-04-08
 Status      : Not released yet
 
 Changes/fixes visible to the user:
@@ -28,6 +28,8 @@ Summary:
 - Fixed typo when reading fixed IP addresses from registry
 - Added possibility for package chaining
 - Fixed removal of dependent packages. Fixes Bug 150.
+- Fixed typo in removal message. Fixes Bug 151.
+
 
 NEW: Shows usage if executed without parameter (instead of just throwing an
      error and exiting).
@@ -85,6 +87,11 @@ FIX: Fixed removal of package dependencies by fixing up removePackage() return
      value. Anyway by definition it should return the success state according
      to the documentation which was not the case yet.
      Fixes Bug 150. Thanks to Jason Oster.
+MOD: Modified message when removing depending package from
+     Removal of depending package package '<package-id'> ...
+     to
+     Removal of depending package '<package-id'> ...
+     Fixes Bug 151.. Thanks to Jason Oster.
 
 
 Change notes

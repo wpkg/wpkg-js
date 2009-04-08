@@ -1,6 +1,13 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-04-08, v1.1.0-M15 by Rainer Meier <r.meier (at) wpkg.org>
+MOD: Modified message when removing depending package from
+     Removal of depending package package '<package-id'> ...
+     to
+     Removal of depending package '<package-id'> ...
+     Fixes Bug 151.. Thanks to Jason Oster.
+
 Changes 2009-04-07, v1.1.0-M14 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed removal of package dependencies by fixing up removePackage() return
      value. Anyway by definition it should return the success state according
