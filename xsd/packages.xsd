@@ -299,7 +299,7 @@
 				</xsd:annotation>
 			</xsd:element>
 		</xsd:sequence>
-		<xsd:attribute name="TYPE" type="xsd:string" use="required">
+		<xsd:attribute name="type" type="xsd:string" use="required">
 			<xsd:annotation>
 				<xsd:documentation>
 					Type of check, valid values are: - file - registry -
