@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.0-M15
+WPKG Version: 1.1.0-M16
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-04-08
+Date        : 2009-04-10
 Status      : Not released yet
 
 Changes/fixes visible to the user:
@@ -29,6 +29,7 @@ Summary:
 - Added possibility for package chaining
 - Fixed removal of dependent packages. Fixes Bug 150.
 - Fixed typo in removal message. Fixes Bug 151.
+- Fixed more typos in output messages. Fixes Bug 152.
 
 
 NEW: Shows usage if executed without parameter (instead of just throwing an
@@ -92,6 +93,9 @@ MOD: Modified message when removing depending package from
      to
      Removal of depending package '<package-id'> ...
      Fixes Bug 151.. Thanks to Jason Oster.
+MOD: Changed misspelled word "referemces" to "references"
+     Changed quoting in "Removal of <package> successful." message.
+     Fixes Bug 152. Thanks to Jason Oster.
 
 
 Change notes

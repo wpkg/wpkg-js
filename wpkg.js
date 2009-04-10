@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M15";
+var WPKG_VERSION = "1.1.0-M16";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -3342,7 +3342,7 @@ function installPackage(packageNode) {
 		break;
 	}
  	if (references.length > 0) {
- 		info("Installing referemces (" + type + ") of '" +
+ 		info("Installing references (" + type + ") of '" +
  				getPackageName(packageNode) +
  				"' (" + getPackageID(packageNode) + ").");
  	}
@@ -3976,7 +3976,7 @@ function removePackage(packageNode) {
 			} else if (rebootPostponed || rebootAttr == "postponed") {
 				info("Removal of " + packageName + " successful, postponed reboot scheduled.");
 			} else {
-				info("Removal of '" + packageName + " successful.");
+				info("Removal of " + packageName + " successful.");
 			}
 		} else {
 			// check if package is a zombie
