@@ -267,7 +267,7 @@
 			</xsd:documentation>
 		</xsd:annotation>
 	</xsd:element>
-	<xsd:element name="check" type="xsd:string">
+	<xsd:element name="check" type="check">
 		<xsd:annotation>
 			<xsd:documentation>
 				Defines a check to determine if the package is installed
@@ -936,7 +936,7 @@
 		</xsd:annotation>
 	</xsd:element>
 
-	<xsd:element name="depends" type="xsd:string">
+	<xsd:element name="depends" type="packageReference">
 		<xsd:annotation>
 			<xsd:documentation>
 				Specify package dependencies.
@@ -994,7 +994,7 @@
 
 
 
-	<xsd:element name="include" type="xsd:string">
+	<xsd:element name="include" type="packageReference">
 		<xsd:annotation>
 			<xsd:documentation>
 				Specifies a package which is included. An included
@@ -1010,7 +1010,7 @@
 		</xsd:annotation>
 	</xsd:element>
 
-	<xsd:element name="chain" type="xsd:string"></xsd:element>
+	<xsd:element name="chain" type="packageReference"></xsd:element>
 
 
 
