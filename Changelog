@@ -1,6 +1,12 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-04-10, v1.1.0-M17 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed loading of package-specific environment for remove commands.
+     Previously environment variables set for a package have been unavailable
+     to remove commands.
+     Fixes Bug 146. Thanks to Jason Oster.
+
 Changes 2009-04-10, v1.1.0-M16 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Changed misspelled word "referemces" to "references"
      Changed quoting in "Removal of <package> successful." message.

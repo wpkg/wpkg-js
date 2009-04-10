@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M16";
+var WPKG_VERSION = "1.1.0-M17";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -3292,18 +3292,18 @@ function installPackage(packageNode) {
 			var errorMessage = "Could not process (" + installType + ") package '" +
 							 packageName + "' (" + packageID + "):\n" + err.description + ".";
 			if (isQuitOnError()) {
-				loadEnv();
 				throw new Error(errorMessage);
 			} else {
 				error(errorMessage);
 			}
 		} finally {
-			// restore old environment
-			dinfo("Restoring previous environment.");
-
+			// cleaning up temparary downloaded files
+			dinfo("Cleaning up temporary downloaded files");
 			// clean downloads
 			downloadsClean(downloadNodes);
-
+			
+			// restore old environment
+			dinfo("Restoring previous environment.");
 			// restore previous environment
 			loadEnv();
 		}
@@ -3854,108 +3854,127 @@ function removePackage(packageNode) {
 				error(failedRemove);
 			}
 		} else {
-
-			info("Removing " + packageName + " (" + packageID + ")...");
-
-			// select command lines to remove
-			var cmds = getPackageCmdRemove(packageNode);
-
-			// stores if the package needs a reboot after removing
-			var rebootRequired = false;
-
-			// stores if a postponed reboot should be scheduled
-			var rebootPostponed = false;
-
-			// execute all remove commands
-			for (var iCommand = 0; iCommand  < cmds.length; iCommand++) {
-				var cmdNode = cmds[iCommand ];
-				var cmd = getCommandCmd(cmdNode);
-				var timeout = getCommandTimeout(cmdNode);
-				var workdir = getCommandWorkdir(cmdNode);
-
-				notifyUserStart();
-
-				dinfo("Executing command: " + cmd);
-
-				var result = exec(cmd, timeout, workdir);
-
-				dinfo("Command returned result: " + result);
-
-				// check if there is an exit code defined
-				var exitAction = getCommandExitCodeAction(cmdNode, result);
-
-				// Check for special exit codes.
-				if (exitAction != null) {
-					if (exitAction == "reboot") {
-						// This exit code forces a reboot.
-						info("Command in removal of " + packageName + " returned " +
-							"exit code [" + result + "]. This exit code " +
-							"requires an immediate reboot.");
-
-						if(isZombie(packageNode)) {
-							// check if still referenced within the profile
-							var profilePackageArray = getProfilePackageNodes();
-							var referenceFound = false;
-							for (var iPackage = 0; iPackage < profilePackageArray.length; iPackage++) {
-								if (packageID == getPackageID(profilePackageArray[iPackage])) {
-									referenceFound = true;
-									break;
+			try {
+				info("Removing " + packageName + " (" + packageID + ")...");
+	
+				// select command lines to remove
+				var cmds = getPackageCmdRemove(packageNode);
+	
+				// stores if the package needs a reboot after removing
+				var rebootRequired = false;
+	
+				// stores if a postponed reboot should be scheduled
+				var rebootPostponed = false;
+	
+				// set package specific environment
+				loadPackageEnv(packageNode);
+	
+				// execute all remove commands
+				for (var iCommand = 0; iCommand  < cmds.length; iCommand++) {
+					var cmdNode = cmds[iCommand ];
+					var cmd = getCommandCmd(cmdNode);
+					var timeout = getCommandTimeout(cmdNode);
+					var workdir = getCommandWorkdir(cmdNode);
+	
+					notifyUserStart();
+	
+					dinfo("Executing command: " + cmd);
+	
+					var result = exec(cmd, timeout, workdir);
+	
+					dinfo("Command returned result: " + result);
+	
+					// check if there is an exit code defined
+					var exitAction = getCommandExitCodeAction(cmdNode, result);
+	
+					// Check for special exit codes.
+					if (exitAction != null) {
+						if (exitAction == "reboot") {
+							// This exit code forces a reboot.
+							info("Command in removal of " + packageName + " returned " +
+								"exit code [" + result + "]. This exit code " +
+								"requires an immediate reboot.");
+	
+							if(isZombie(packageNode)) {
+								// check if still referenced within the profile
+								var profilePackageArray = getProfilePackageNodes();
+								var referenceFound = false;
+								for (var iPackage = 0; iPackage < profilePackageArray.length; iPackage++) {
+									if (packageID == getPackageID(profilePackageArray[iPackage])) {
+										referenceFound = true;
+										break;
+									}
+								}
+								// if package is a zombie and not referenced within the profile
+								// remove the settings entry
+								if(!referenceFound && !isNoForcedRemove()) {
+									removeSetingsNode(packageNode);
+									info("Removed '" + packageName + "' ("
+										+ packageID + ") from local settings.\n" +
+											"Package initiated immediate reboot and is a zombie.");
 								}
 							}
-							// if package is a zombie and not referenced within the profile
-							// remove the settings entry
-							if(!referenceFound && !isNoForcedRemove()) {
-								removeSetingsNode(packageNode);
-								info("Removed '" + packageName + "' ("
-									+ packageID + ") from local settings.\n" +
-										"Package initiated immediate reboot and is a zombie.");
-							}
+	
+							reboot();
+						} else if(exitAction == "delayedReboot") {
+							// This exit code schedules a reboot
+									info("Command in removal of " + packageName +
+										" returned exit code [" + result + "]. This " +
+										"exit code schedules a reboot.");
+							// schedule reboot
+							rebootRequired = true;
+							// execute next command
+							continue;
+						} else if(exitAction == "postponedReboot") {
+							info("Command in removal of " + packageName +
+								" returned exit code [" + result + "]. This " +
+								"exit code schedules a postponed reboot.");
+							rebootPostponed = true;
+							setPostponedReboot(rebootPostponed);
+							// execute next command
+							continue;
+						} else {
+							// This exit code is successful.
+							info("Command in removal of " + packageName + " returned " +
+								" exit code [" + result + "]. This exit code " +
+								"indicates success.");
+							continue;
 						}
-
-						reboot();
-					} else if(exitAction == "delayedReboot") {
-						// This exit code schedules a reboot
-								info("Command in removal of " + packageName +
-									" returned exit code [" + result + "]. This " +
-									"exit code schedules a reboot.");
-						// schedule reboot
-						rebootRequired = true;
+					} else if(result == 0) {
+						// if exit code is 0, return success
 						// execute next command
-						continue;
-					} else if(exitAction == "postponedReboot") {
-						info("Command in removal of " + packageName +
-							" returned exit code [" + result + "]. This " +
-							"exit code schedules a postponed reboot.");
-						rebootPostponed = true;
-						setPostponedReboot(rebootPostponed);
-						// execute next command
+						dinfo("Command in removal of " + packageName +
+							" returned exit code [" + result + "]. Success.");
 						continue;
 					} else {
-						// This exit code is successful.
-						info("Command in removal of " + packageName + " returned " +
-							" exit code [" + result + "]. This exit code " +
-							"indicates success.");
-						continue;
-					}
-				} else if(result == 0) {
-					// if exit code is 0, return success
-					// execute next command
-					dinfo("Command in removal of " + packageName +
-						" returned exit code [" + result + "]. Success.");
-					continue;
-				} else {
-					// command did not succeed, log error
-					var failedCmd = "Exit code returned non-successful value: " +
-						result + "\nPackage: " + packageName + ".\nCommand:\n" + cmd;
-					// error occured during remove
-					success = false;
-
-					if (isQuitOnError()) {
-						throw new Error(0, failedCmd);
-					} else {
-						error(failedCmd);
+						// command did not succeed, log error
+						var failedCmd = "Exit code returned non-successful value: " +
+							result + "\nPackage: " + packageName + ".\nCommand:\n" + cmd;
+						// error occured during remove
+						success = false;
+	
+						if (isQuitOnError()) {
+							throw new Error(0, failedCmd);
+						} else {
+							error(failedCmd);
+						}
 					}
 				}
+			} catch (err) {
+				success = false;
+				var errorMessage = "Could not process (remove) package '" +
+				 					packageName + "' (" + packageID + "):\n" + err.description + ".";
+				if (isQuitOnError()) {
+					throw new Error(errorMessage);
+				} else {
+					error(errorMessage);
+				}
+			} finally {
+				// restore old environment
+				dinfo("Restoring previous environment.");
+
+				// restore previous environment
+				loadEnv();
 			}
 		}
 

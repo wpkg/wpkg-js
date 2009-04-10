@@ -4,7 +4,7 @@
 
 Change notes
 ============
-WPKG Version: 1.1.0-M16
+WPKG Version: 1.1.0-M17
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2009-04-10
 Status      : Not released yet
@@ -30,6 +30,7 @@ Summary:
 - Fixed removal of dependent packages. Fixes Bug 150.
 - Fixed typo in removal message. Fixes Bug 151.
 - Fixed more typos in output messages. Fixes Bug 152.
+- Fixed environment setup for remove commands. Fixes Bug 146.
 
 
 NEW: Shows usage if executed without parameter (instead of just throwing an
@@ -96,6 +97,10 @@ MOD: Modified message when removing depending package from
 MOD: Changed misspelled word "referemces" to "references"
      Changed quoting in "Removal of <package> successful." message.
      Fixes Bug 152. Thanks to Jason Oster.
+FIX: Fixed loading of package-specific environment for remove commands.
+     Previously environment variables set for a package have been unavailable
+     to remove commands.
+     Fixes Bug 146. Thanks to Jason Oster.
 
 
 Change notes
