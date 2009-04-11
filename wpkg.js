@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M17";
+var WPKG_VERSION = "1.1.0-M18";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -387,12 +387,18 @@ var logfilePath = null;
 /** stores if the user was notified about start of actions */
 var was_notified = false;
 
-/* holds a list of packages which have been installed during this execution
+/** holds a list of packages which have been installed during this execution
  * this is used to prevent dependency packages without checks and always
  * execution to be executed several times as well as preventing infinite-
  * loops on recursive package installation.
  */
 var packagesProcessed = new Array();
+
+/** holds a list of packages which have been removed during this execution
+ * This is used to prevent removing packages multiple times during a session
+ * because they are referenced as dependencies by multiple other packages.
+ */
+var packagesRemoved = new Array();
 
 /** hostname used within script */
 var hostname = null;
@@ -3815,229 +3821,269 @@ function removePackage(packageNode) {
 	var packageID = getPackageID(packageNode);
 
 	var success = true;
+	var bypass = false;
 
-	if (isNoRemove()) {
-		var message = "Package removal disabled: ";
-		// check if the package is still installed
-		if (isInstalled(packageNode)) {
-			// the package is installed - keep it and add to skipped nodes
-			dinfo(message + "Package " + packageName +  " (" + packageID +
-				") will not be removed.");
-			addSkippedRemoveNodes(packageNode);
+	// string to print in events which identifies the package
+	var packageMessage = "Package '" + packageName + "' (" + packageID + ")" +
+						": ";
+	
+	// check if package has been processed already
+	if(searchArray(packagesRemoved, packageNode)) {
+		// package has been removed during this session already
+		dinfo(packageMessage +
+				"Already removed once during this session.\n" +
+				"Checking if package has been removed properly.");
+		bypass=true;
 
-			// package is not effectively removed
-			success = false;
-		} else {
-			// package not installed - remove from local settings file
-			dinfo(message + "Package " + packageName +  " (" + packageID +
-				") will be removed from local settings because it is not installed.");
-			removeSetingsNode(packageNode);
+		// check if installation of package node was successful
+		var installedPackage = getSettingNode(packageID);
+		if (installedPackage == null) {
+			// package successfully removed
+			dinfo(packageMessage + "Verified; " +
+				"package successfully removed during this session.");
 
-			// package seems to be removed
 			success = true;
+
+		} else {
+			dinfo(packageMessage +
+				"Package removal failed during this session.");
+			// package removal must have failed
+
+			success = false;
 		}
 	} else {
-		// remove dependent packages first
-		var allSuccess = removePackagesDependent(packageNode);
-		if (!allSuccess && !isForce()) {
-			// removing of at least one dependent package failed
-			var failedRemove = "Failed to remove package which depends on '"
-					+ packageName + " (" + packageID + "), skipping removal.\n"
-					+ "You might use the /force flag to force removal but "
-					+ "remember that the package depending on this one might "
-					+ "stop working.";
-			success = false;
+		dinfo(packageMessage + "Not yet processed during this session.")
+	}
 
-			if (isQuitOnError()) {
-				throw new Error(0, failedRemove);
+	
+	if (!bypass) {
+		// set package as processed in order to prevent processing multiple times
+		packagesRemoved.push(packageNode);
+
+		if (isNoRemove()) {
+			var message = "Package removal disabled: ";
+			// check if the package is still installed
+			if (isInstalled(packageNode)) {
+				// the package is installed - keep it and add to skipped nodes
+				dinfo(message + "Package " + packageName +  " (" + packageID +
+					") will not be removed.");
+				addSkippedRemoveNodes(packageNode);
+	
+				// package is not effectively removed
+				success = false;
 			} else {
-				error(failedRemove);
+				// package not installed - remove from local settings file
+				dinfo(message + "Package " + packageName +  " (" + packageID +
+					") will be removed from local settings because it is not installed.");
+				removeSetingsNode(packageNode);
+	
+				// package seems to be removed
+				success = true;
 			}
 		} else {
-			try {
-				info("Removing " + packageName + " (" + packageID + ")...");
+			// remove dependent packages first
+			var allSuccess = removePackagesDependent(packageNode);
+			if (!allSuccess && !isForce()) {
+				// removing of at least one dependent package failed
+				var failedRemove = "Failed to remove package which depends on '"
+						+ packageName + " (" + packageID + "), skipping removal.\n"
+						+ "You might use the /force flag to force removal but "
+						+ "remember that the package depending on this one might "
+						+ "stop working.";
+				success = false;
 	
-				// select command lines to remove
-				var cmds = getPackageCmdRemove(packageNode);
-	
-				// stores if the package needs a reboot after removing
-				var rebootRequired = false;
-	
-				// stores if a postponed reboot should be scheduled
-				var rebootPostponed = false;
-	
-				// set package specific environment
-				loadPackageEnv(packageNode);
-	
-				// execute all remove commands
-				for (var iCommand = 0; iCommand  < cmds.length; iCommand++) {
-					var cmdNode = cmds[iCommand ];
-					var cmd = getCommandCmd(cmdNode);
-					var timeout = getCommandTimeout(cmdNode);
-					var workdir = getCommandWorkdir(cmdNode);
-	
-					notifyUserStart();
-	
-					dinfo("Executing command: " + cmd);
-	
-					var result = exec(cmd, timeout, workdir);
-	
-					dinfo("Command returned result: " + result);
-	
-					// check if there is an exit code defined
-					var exitAction = getCommandExitCodeAction(cmdNode, result);
-	
-					// Check for special exit codes.
-					if (exitAction != null) {
-						if (exitAction == "reboot") {
-							// This exit code forces a reboot.
-							info("Command in removal of " + packageName + " returned " +
-								"exit code [" + result + "]. This exit code " +
-								"requires an immediate reboot.");
-	
-							if(isZombie(packageNode)) {
-								// check if still referenced within the profile
-								var profilePackageArray = getProfilePackageNodes();
-								var referenceFound = false;
-								for (var iPackage = 0; iPackage < profilePackageArray.length; iPackage++) {
-									if (packageID == getPackageID(profilePackageArray[iPackage])) {
-										referenceFound = true;
-										break;
+				if (isQuitOnError()) {
+					throw new Error(0, failedRemove);
+				} else {
+					error(failedRemove);
+				}
+			} else {
+				try {
+					info("Removing " + packageName + " (" + packageID + ")...");
+		
+					// select command lines to remove
+					var cmds = getPackageCmdRemove(packageNode);
+		
+					// stores if the package needs a reboot after removing
+					var rebootRequired = false;
+		
+					// stores if a postponed reboot should be scheduled
+					var rebootPostponed = false;
+		
+					// set package specific environment
+					loadPackageEnv(packageNode);
+		
+					// execute all remove commands
+					for (var iCommand = 0; iCommand  < cmds.length; iCommand++) {
+						var cmdNode = cmds[iCommand ];
+						var cmd = getCommandCmd(cmdNode);
+						var timeout = getCommandTimeout(cmdNode);
+						var workdir = getCommandWorkdir(cmdNode);
+		
+						notifyUserStart();
+		
+						dinfo("Executing command: " + cmd);
+		
+						var result = exec(cmd, timeout, workdir);
+		
+						dinfo("Command returned result: " + result);
+		
+						// check if there is an exit code defined
+						var exitAction = getCommandExitCodeAction(cmdNode, result);
+		
+						// Check for special exit codes.
+						if (exitAction != null) {
+							if (exitAction == "reboot") {
+								// This exit code forces a reboot.
+								info("Command in removal of " + packageName + " returned " +
+									"exit code [" + result + "]. This exit code " +
+									"requires an immediate reboot.");
+		
+								if(isZombie(packageNode)) {
+									// check if still referenced within the profile
+									var profilePackageArray = getProfilePackageNodes();
+									var referenceFound = false;
+									for (var iPackage = 0; iPackage < profilePackageArray.length; iPackage++) {
+										if (packageID == getPackageID(profilePackageArray[iPackage])) {
+											referenceFound = true;
+											break;
+										}
+									}
+									// if package is a zombie and not referenced within the profile
+									// remove the settings entry
+									if(!referenceFound && !isNoForcedRemove()) {
+										removeSetingsNode(packageNode);
+										info("Removed '" + packageName + "' ("
+											+ packageID + ") from local settings.\n" +
+												"Package initiated immediate reboot and is a zombie.");
 									}
 								}
-								// if package is a zombie and not referenced within the profile
-								// remove the settings entry
-								if(!referenceFound && !isNoForcedRemove()) {
-									removeSetingsNode(packageNode);
-									info("Removed '" + packageName + "' ("
-										+ packageID + ") from local settings.\n" +
-											"Package initiated immediate reboot and is a zombie.");
-								}
+		
+								reboot();
+							} else if(exitAction == "delayedReboot") {
+								// This exit code schedules a reboot
+										info("Command in removal of " + packageName +
+											" returned exit code [" + result + "]. This " +
+											"exit code schedules a reboot.");
+								// schedule reboot
+								rebootRequired = true;
+								// execute next command
+								continue;
+							} else if(exitAction == "postponedReboot") {
+								info("Command in removal of " + packageName +
+									" returned exit code [" + result + "]. This " +
+									"exit code schedules a postponed reboot.");
+								rebootPostponed = true;
+								setPostponedReboot(rebootPostponed);
+								// execute next command
+								continue;
+							} else {
+								// This exit code is successful.
+								info("Command in removal of " + packageName + " returned " +
+									" exit code [" + result + "]. This exit code " +
+									"indicates success.");
+								continue;
 							}
-	
-							reboot();
-						} else if(exitAction == "delayedReboot") {
-							// This exit code schedules a reboot
-									info("Command in removal of " + packageName +
-										" returned exit code [" + result + "]. This " +
-										"exit code schedules a reboot.");
-							// schedule reboot
-							rebootRequired = true;
+						} else if(result == 0) {
+							// if exit code is 0, return success
 							// execute next command
-							continue;
-						} else if(exitAction == "postponedReboot") {
-							info("Command in removal of " + packageName +
-								" returned exit code [" + result + "]. This " +
-								"exit code schedules a postponed reboot.");
-							rebootPostponed = true;
-							setPostponedReboot(rebootPostponed);
-							// execute next command
+							dinfo("Command in removal of " + packageName +
+								" returned exit code [" + result + "]. Success.");
 							continue;
 						} else {
-							// This exit code is successful.
-							info("Command in removal of " + packageName + " returned " +
-								" exit code [" + result + "]. This exit code " +
-								"indicates success.");
-							continue;
+							// command did not succeed, log error
+							var failedCmd = "Exit code returned non-successful value: " +
+								result + "\nPackage: " + packageName + ".\nCommand:\n" + cmd;
+							// error occured during remove
+							success = false;
+		
+							if (isQuitOnError()) {
+								throw new Error(0, failedCmd);
+							} else {
+								error(failedCmd);
+							}
 						}
-					} else if(result == 0) {
-						// if exit code is 0, return success
-						// execute next command
-						dinfo("Command in removal of " + packageName +
-							" returned exit code [" + result + "]. Success.");
-						continue;
+					}
+				} catch (err) {
+					success = false;
+					var errorMessage = "Could not process (remove) package '" +
+					 					packageName + "' (" + packageID + "):\n" + err.description + ".";
+					if (isQuitOnError()) {
+						throw new Error(errorMessage);
 					} else {
-						// command did not succeed, log error
-						var failedCmd = "Exit code returned non-successful value: " +
-							result + "\nPackage: " + packageName + ".\nCommand:\n" + cmd;
-						// error occured during remove
-						success = false;
+						error(errorMessage);
+					}
+				} finally {
+					// restore old environment
+					dinfo("Restoring previous environment.");
 	
-						if (isQuitOnError()) {
-							throw new Error(0, failedCmd);
-						} else {
-							error(failedCmd);
+					// restore previous environment
+					loadEnv();
+				}
+			}
+	
+			// read reboot attribute
+			var rebootAttr = getPackageReboot(packageNode);
+	
+			// Use package checks to prove if package has been removed.
+			// Zombies are removed in any case (even if uninstall failed) except if the
+			// "/noforcedremoval" parameter was set
+			if (!isInstalled(packageNode)) {
+				// Remove package node from local xml.
+				removeSetingsNode(packageNode);
+	
+				if (rebootRequired || rebootAttr == "true") {
+					info("Removal of " + packageName + " successful, system " +
+						"rebooting.");
+					reboot();
+				} else if (rebootPostponed || rebootAttr == "postponed") {
+					info("Removal of " + packageName + " successful, postponed reboot scheduled.");
+				} else {
+					info("Removal of " + packageName + " successful.");
+				}
+			} else {
+				// check if package is a zombie
+				if(isZombie(packageNode)) {
+					// check if still referenced within the profile
+					var packageArray = getProfilePackageNodes();
+					var referenced = false;
+					for (var i=0; i < packageArray.length; i++) {
+						if (packageID == getPackageID(packageArray[i])) {
+							referenced = true;
+							break;
 						}
 					}
-				}
-			} catch (err) {
-				success = false;
-				var errorMessage = "Could not process (remove) package '" +
-				 					packageName + "' (" + packageID + "):\n" + err.description + ".";
-				if (isQuitOnError()) {
-					throw new Error(errorMessage);
-				} else {
-					error(errorMessage);
-				}
-			} finally {
-				// restore old environment
-				dinfo("Restoring previous environment.");
-
-				// restore previous environment
-				loadEnv();
-			}
-		}
-
-		// read reboot attribute
-		var rebootAttr = getPackageReboot(packageNode);
-
-		// Use package checks to prove if package has been removed.
-		// Zombies are removed in any case (even if uninstall failed) except if the
-		// "/noforcedremoval" parameter was set
-		if (!isInstalled(packageNode)) {
-			// Remove package node from local xml.
-			removeSetingsNode(packageNode);
-
-			if (rebootRequired || rebootAttr == "true") {
-				info("Removal of " + packageName + " successful, system " +
-					"rebooting.");
-				reboot();
-			} else if (rebootPostponed || rebootAttr == "postponed") {
-				info("Removal of " + packageName + " successful, postponed reboot scheduled.");
-			} else {
-				info("Removal of " + packageName + " successful.");
-			}
-		} else {
-			// check if package is a zombie
-			if(isZombie(packageNode)) {
-				// check if still referenced within the profile
-				var packageArray = getProfilePackageNodes();
-				var referenced = false;
-				for (var i=0; i < packageArray.length; i++) {
-					if (packageID == getPackageID(packageArray[i])) {
-						referenced = true;
-						break;
+					// if package is a zombie and not referenced within the profile
+					// remove the settings entry
+					if(!referenced && !isNoForcedRemove()) {
+						removeSetingsNode(packageNode);
+						warning("Errors occurred while removing '" + packageName + "' ("
+							+ packageID + ").\nPackage has been removed anyway because it was a zombie " +
+							"and not referenced within the profile.");
 					}
-				}
-				// if package is a zombie and not referenced within the profile
-				// remove the settings entry
-				if(!referenced && !isNoForcedRemove()) {
-					removeSetingsNode(packageNode);
-					warning("Errors occurred while removing '" + packageName + "' ("
-						+ packageID + ").\nPackage has been removed anyway because it was a zombie " +
-						"and not referenced within the profile.");
-				}
-			} else if (rebootRequired || rebootAttr == "true") {
-				warning("Package processing (remove) failed for package " +
-					packageName + ".\nHowever the package requires a reboot to complete. Rebooting.");
-				// reboot system without adding to local settings yet
-				reboot();
-			} else if (rebootPostponed || rebootAttr == "postponed") {
-				warning("Package processing (remove) failed for package " +
-					packageName + ".\nHowever the package schedules a postponed reboot.");
-			} else {
-				// package installation failed
-				success = false;
-				message = "Could not process (remove) " + packageName + ".\n" +
-							"Package still installed.";
-				if (isQuitOnError()) {
-					throw new Error(message);
+				} else if (rebootRequired || rebootAttr == "true") {
+					warning("Package processing (remove) failed for package " +
+						packageName + ".\nHowever the package requires a reboot to complete. Rebooting.");
+					// reboot system without adding to local settings yet
+					reboot();
+				} else if (rebootPostponed || rebootAttr == "postponed") {
+					warning("Package processing (remove) failed for package " +
+						packageName + ".\nHowever the package schedules a postponed reboot.");
 				} else {
-					error(message);
+					// package installation failed
+					success = false;
+					message = "Could not process (remove) " + packageName + ".\n" +
+								"Package still installed.";
+					if (isQuitOnError()) {
+						throw new Error(message);
+					} else {
+						error(message);
+					}
 				}
 			}
 		}
 	}
+
 	// return status
 	return success;
 }
@@ -4086,7 +4132,7 @@ function removePackagesDependent(packageNode) {
 		}
 	}
 	if (dependencies.length > 0) {
-		info("Removing packages depending on'" + packageName +
+		info("Removing packages depending on '" + packageName +
 			"' (" + packageID + ").");
 	}
 	var depSuccess = true;

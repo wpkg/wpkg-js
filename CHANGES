@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.0-M17
+WPKG Version: 1.1.0-M18
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-04-10
+Date        : 2009-04-11
 Status      : Not released yet
 
 Changes/fixes visible to the user:
@@ -31,6 +31,8 @@ Summary:
 - Fixed typo in removal message. Fixes Bug 151.
 - Fixed more typos in output messages. Fixes Bug 152.
 - Fixed environment setup for remove commands. Fixes Bug 146.
+- XSD fixes
+- Fixed multi-dependency removal. Fixes Bug 153.
 
 
 NEW: Shows usage if executed without parameter (instead of just throwing an
@@ -101,6 +103,14 @@ FIX: Fixed loading of package-specific environment for remove commands.
      Previously environment variables set for a package have been unavailable
      to remove commands.
      Fixes Bug 146. Thanks to Jason Oster.
+FIX: Fixed packages.xsd - type of some elements was wrongly set to String.
+     Now correctly refers to packageReference where appropriate
+     (chain, depends, include).
+     Fixed 'type' attribute of 'check' element to be specified in lower case.
+FIX: Fixed possible errors when a package is removed twice during the same
+     session. This could happen if a package depends on multiple other
+     packages which are removed during a WPKG session.
+     Fixes Bug 153. Thanks to Jason Oster.
 
 
 Change notes
