@@ -1,6 +1,12 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-04-11, v1.1.0-M20 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Writing log events to event log with null value might fail due to the
+     fact that WshShell.logEvent() method does not accept null values
+     directly. Now the string "null" will be logged in such case.
+     Fixes Bug 135.
+
 Changes 2009-04-11, v1.1.0-M19 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Added flushing of STDOUT and STDERR during exec(). Due to strange
      behavior of WSH a command might block if the buffer for STDOUT/STDERR

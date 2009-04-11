@@ -34,6 +34,7 @@ Summary:
 - XSD fixes
 - Fixed multi-dependency removal. Fixes Bug 153.
 - Added flushing of STDOUT and STDERR during exec(). Fixes Bug 123.
+- Fix writing null value to system log fails. Fix for Bug 135. 
 
 
 NEW: Shows usage if executed without parameter (instead of just throwing an
@@ -117,6 +118,10 @@ MOD: Added flushing of STDOUT and STDERR during exec(). Due to strange
      is full. Now WPKG flushes this buffer every second and prints its
      contents to the debug log. This also allows you to see the console
      output of the executed command if any.
+FIX: Writing log events to event log with null value might fail due to the
+     fact that WshShell.logEvent() method does not accept null values
+     directly. Now the string "null" will be logged in such case.
+     Fixes Bug 135.
 
 
 Change notes

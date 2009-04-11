@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M18";
+var WPKG_VERSION = "1.1.0-M20";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -5571,7 +5571,7 @@ function log(type, description) {
 		if(isQuiet() && !isSkipEventLog()) {
 			try {
 				WshShell = WScript.CreateObject("WScript.Shell");
-				WshShell.logEvent(type, description);
+				WshShell.logEvent(type, "" + description);
 			} catch (e) {
 				// skip future event log entries and log an error
 				setSkipEventLog(true);
