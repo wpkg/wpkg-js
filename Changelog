@@ -1,6 +1,13 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-04-11, v1.1.0-M19 by Rainer Meier <r.meier (at) wpkg.org>
+MOD: Added flushing of STDOUT and STDERR during exec(). Due to strange
+     behavior of WSH a command might block if the buffer for STDOUT/STDERR
+     is full. Now WPKG flushes this buffer every second and prints its
+     contents to the debug log. This also allows you to see the console
+     output of the executed command if any.
+
 Changes 2009-04-11, v1.1.0-M18 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed possible errors when a package is removed twice during the same
      session. This could happen if a package depends on multiple other

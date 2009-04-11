@@ -5826,6 +5826,14 @@ function exec(cmd, timeout, workdir) {
 			WScript.sleep(1000);
 			count++;
 
+			// Read and discard the output buffers to prevent process blocking
+		    if (!shellExec.StdOut.AtEndOfStream) {
+		    	dinfo("STDOUT: " + shellExec.StdOut.ReadAll());
+		    }
+		    if (!shellExec.StdErr.AtEndOfStream) {
+		    	dinfo("STDERR: " + shellExec.StdErr.ReadAll());
+		    }
+
 			if (count >= timeout) {
 				return -1;
 			}

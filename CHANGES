@@ -4,7 +4,7 @@
 
 Change notes
 ============
-WPKG Version: 1.1.0-M18
+WPKG Version: 1.1.0-M19
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2009-04-11
 Status      : Not released yet
@@ -33,6 +33,7 @@ Summary:
 - Fixed environment setup for remove commands. Fixes Bug 146.
 - XSD fixes
 - Fixed multi-dependency removal. Fixes Bug 153.
+- Added flushing of STDOUT and STDERR during exec(). Fixes Bug 123.
 
 
 NEW: Shows usage if executed without parameter (instead of just throwing an
@@ -111,6 +112,11 @@ FIX: Fixed possible errors when a package is removed twice during the same
      session. This could happen if a package depends on multiple other
      packages which are removed during a WPKG session.
      Fixes Bug 153. Thanks to Jason Oster.
+MOD: Added flushing of STDOUT and STDERR during exec(). Due to strange
+     behavior of WSH a command might block if the buffer for STDOUT/STDERR
+     is full. Now WPKG flushes this buffer every second and prints its
+     contents to the debug log. This also allows you to see the console
+     output of the executed command if any.
 
 
 Change notes
