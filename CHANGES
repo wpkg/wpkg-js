@@ -4,7 +4,7 @@
 
 Change notes
 ============
-WPKG Version: 1.1.0-M19
+WPKG Version: 1.1.0-M21
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2009-04-11
 Status      : Not released yet
@@ -34,7 +34,8 @@ Summary:
 - XSD fixes
 - Fixed multi-dependency removal. Fixes Bug 153.
 - Added flushing of STDOUT and STDERR during exec(). Fixes Bug 123.
-- Fix writing null value to system log fails. Fix for Bug 135. 
+- Fix writing null value to system log fails. Fix for Bug 135.
+- Removed unused varialble. Fix for Bug 154.
 
 
 NEW: Shows usage if executed without parameter (instead of just throwing an
@@ -122,6 +123,9 @@ FIX: Writing log events to event log with null value might fail due to the
      fact that WshShell.logEvent() method does not accept null values
      directly. Now the string "null" will be logged in such case.
      Fixes Bug 135.
+FIX: Unused Array removed from getPackageDependencies() function. Seems to be
+     some left-over from a testing session.
+     Fixes Bug 154. Thanks to Jason Oster.
 
 
 Change notes

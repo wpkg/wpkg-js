@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M20";
+var WPKG_VERSION = "1.1.0-M21";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -2037,7 +2037,6 @@ function getPackageDependencies(packageNode, packageList) {
 			}
 		}
 	}
-fasdj = new Array();
 
 	return packageList;
 }
