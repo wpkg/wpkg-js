@@ -1,6 +1,12 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-04-12, v1.1.0-M22 by Rainer Meier <r.meier (at) wpkg.org>
+MOD: Improved file downloading. Different versions of MSXML use different
+     factories. Now WPKG supports multiple factories.
+MOD: Re-arranged download functions to avoid false-positive warning by
+     Avira AntiVir where WPKG was wrongly recognized as HTML/ADODB.Exploit.Gen.
+
 Changes 2009-04-11, v1.1.0-M21 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Unused Array removed from getPackageDependencies() function. Seems to be
      some left-over from a testing session.

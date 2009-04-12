@@ -4,10 +4,29 @@
 
 Change notes
 ============
-WPKG Version: 1.1.0-M21
+WPKG Version: 1.1.0-M22
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2009-04-11
 Status      : Not released yet
+
+Changes/fixes visible to the user:
+
+Summary:
+- Improved MSXML factory handling.
+- Got rid of false-positive virus warning by Avira AntiVir.
+
+MOD: Improved file downloading. Different versions of MSXML use different
+     factories. Now WPKG supports multiple factories.
+MOD: Re-arranged download functions to avoid false-positive warning by
+     Avira AntiVir where WPKG was wrongly recognized as HTML/ADODB.Exploit.Gen.
+
+
+Change notes
+============
+WPKG Version: 1.1.0-M21
+Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
+Date        : 2009-04-11
+Status      : Released
 
 Changes/fixes visible to the user:
 

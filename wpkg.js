@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M21";
+var WPKG_VERSION = "1.1.0-M22";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -1181,99 +1181,6 @@ function downloadClean(downloadNode) {
 	}
 }
 
-/**
- * Downloads a file by url, target directory and timeout
- *
- * @param url full file URL to download (http://www.server.tld/path/file.msi)
- * @param target target directory do download to. This is specified relative
- *               to the downloadUrl path as specified within config.xml
- * @param timeoutValue timeout in seconds
- * @return true in case of successful download, false in case of error
- */
-function downloadFile(url, target, timeoutValue) {
-	if (url == null || url == "") {
-		error("No URL specified for download!");
-		return false;
-	}
-	try {
-		// evaluate target directory
-		if (target == null || target == "") {
-			error("Invalid download target specified: " + target);
-			return false;
-		} else {
-			target = downloadDir + "\\" + target;
-		}
-		target = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(target);
-
-		// evaluate timeout
-		var timeout = downloadTimeout;
-		if (timeoutValue != null && timeoutValue == "") {
-			timeout = parseInt(timeoutValue);
-		}
-		var fso = new ActiveXObject("Scripting.FileSystemObject");
-		var stream = new ActiveXObject("ADODB.Stream");
-		var xmlHttp = new ActiveXObject("Microsoft.XMLHttp");
-
-		dinfo("Downloading '" + url + "' to '" + target + "'");
-
-		// open HTTP connection
-		xmlHttp.Open("GET", url, true);
-		xmlHttp.Send();
-
-		for (var t = 0; t < timeout; t++) {
-			if (xmlHttp.ReadyState == 4) {
-				break;
-			}
-			WScript.sleep(1000);
-		}
-
-		// abort download if not finished yet
-		if (xmlHttp.ReadyState != 4) {
-			xmlHttp.abort();
-			error("HTTP Timeout after " + timeout + " seconds.");
-		}
-
-		// check if download has been completed
-		if (xmlHttp.status != 200) {
-			error("HTTP Error: " + xmlHttp.status + ", " + xmlHttp.StatusText);
-		}
-
-		stream.open();
-		stream.type = 1;
-
-		stream.write(xmlHttp.responseBody);
-		stream.position = 0;
-
-		// delete temporary file if it already exists
-		if (fso.fileExists(target)) {
-			fso.deleteFile(target);
-		}
-
-		// check if target folder exists, crate if required
-		var path = "a\\a\\b\\file.txt";
-		var folder = fso.getParentFolderName(target);
-		var folderStructure = new Array();
-
-		while (!fso.FolderExists(folder)) {
-			folderStructure.push(folder);
-			folder = fso.getParentFolderName(folder);
-		}
-		// create folders
-		for (var i=folderStructure.length-1; i>=0; i--) {
-			fso.createFolder(folderStructure[i]);
-		}
-
-		// write file
-		stream.saveToFile(target);
-		stream.close();
-
-	} catch (e) {
-		error("Download failed: " + e.description);
-		return false;
-	}
-
-	return true;
-}
 
 /**
  * Cleans all temporary files belonging to the download XML nodes within
@@ -1288,6 +1195,7 @@ function downloadsClean(downloadNodes) {
 		}
 	}
 }
+
 
 /**
  * Builds settings document tree containing actually installed packages.
@@ -5786,6 +5694,129 @@ function concatenateList(list1, list2) {
 
 	return list;
 }
+
+
+/**
+ * Downloads a file by url, target directory and timeout
+ *
+ * @param url full file URL to download (http://www.server.tld/path/file.msi)
+ * @param target target directory do download to. This is specified relative
+ *               to the downloadUrl path as specified within config.xml
+ * @param timeoutValue timeout in seconds
+ * @return true in case of successful download, false in case of error
+ */
+function downloadFile(url, target, timeoutValue) {
+	if (url == null || url == "") {
+		error("No URL specified for download!");
+		return false;
+	}
+	try {
+		// evaluate target directory
+		if (target == null || target == "") {
+			error("Invalid download target specified: " + target);
+			return false;
+		} else {
+			target = downloadDir + "\\" + target;
+		}
+		target = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(target);
+
+		// evaluate timeout
+		var timeout = downloadTimeout;
+		if (timeoutValue != null && timeoutValue == "") {
+			timeout = parseInt(timeoutValue);
+		}
+		var fso = new ActiveXObject("Scripting.FileSystemObject");
+		var stream = new ActiveXObject("ADODB.Stream");
+		var xmlHttp = new createXmlHttp();
+
+		dinfo("Downloading '" + url + "' to '" + target + "'");
+
+		// open HTTP connection
+		xmlHttp.open("GET", url, true);
+		xmlHttp.setRequestHeader("User-Agent", "XMLHTTP/1.0");
+		xmlHttp.send();
+
+		for (var t=0; t < timeout; t++) {
+			if (xmlHttp.ReadyState == 4) {
+				break;
+			}
+			WScript.sleep(1000);
+		}
+
+		// abort download if not finished yet
+		if (xmlHttp.ReadyState != 4) {
+			xmlHttp.abort();
+			error("HTTP Timeout after " + timeout + " seconds.");
+		}
+
+		// check if download has been completed
+		if (xmlHttp.status != 200) {
+			error("HTTP Error: " + xmlHttp.status + ", " + xmlHttp.StatusText);
+		}
+
+		stream.open();
+		stream.type = 1;
+
+		stream.write(xmlHttp.responseBody);
+		stream.position = 0;
+
+		// delete temporary file if it already exists
+		if (fso.fileExists(target)) {
+			fso.deleteFile(target);
+		}
+
+		// check if target folder exists, crate if required
+		var folder = fso.getParentFolderName(target);
+		var folderStructure = new Array();
+
+		while (!fso.FolderExists(folder)) {
+			folderStructure.push(folder);
+			folder = fso.getParentFolderName(folder);
+		}
+		// create folders
+		for (var i=folderStructure.length-1; i>=0; i--) {
+			fso.createFolder(folderStructure[i]);
+		}
+
+		// write file
+		stream.saveToFile(target);
+		stream.close();
+
+	} catch (e) {
+		error("Download failed: " + e.description);
+		return false;
+	}
+
+	return true;
+}
+
+/**
+ * This method is used to return an XMLHTTP object. Depending on the MSXML
+ * version used the factory is different.
+ * 
+ * @return XMLHTTP object
+ */
+function createXmlHttp() {
+	var xmlHttpFactories = [
+		function () {return new XMLHttpRequest();},
+		function () {return new ActiveXObject("Msxml2.XMLHTTP");},
+		function () {return new ActiveXObject("Msxml3.XMLHTTP");},
+		function () {return new ActiveXObject("Microsoft.XMLHTTP");}
+	];
+
+	var xmlHttp = null;
+	for (var i=0; i < xmlHttpFactories.length; i++) {
+		try {
+			xmlHttp = xmlHttpFactories[i]();
+		} catch (e) {
+			continue;
+		}
+		break;
+	}
+	return xmlHttp;
+}
+
+
 
 /**
  * Executes a shell command and blocks until it is completed, returns the
