@@ -1,6 +1,10 @@
 ===============================================================================
 = CHANGES FOR 1.0 release
 ===============================================================================
+Changes 2009-04-22, v1.0.5-RC2 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: Italian LCIDs added to configuration (config.xml).
+     Thanks to Marco Gaiarin.
+
 Changes 2009-03-29, v1.0.5-RC1 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Fixed typo when reading fixed IP adresses from registry. It looks like
      it did not have any effect on the functionality.
