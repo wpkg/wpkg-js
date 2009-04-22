@@ -1,6 +1,10 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-04-22, v1.1.0-M23 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: Italian LCIDs added to configuration (config.xml).
+     Thanks to Marco Gaiarin.
+
 Changes 2009-04-12, v1.1.0-M22 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Improved file downloading. Different versions of MSXML use different
      factories. Now WPKG supports multiple factories.
