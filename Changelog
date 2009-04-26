@@ -1,6 +1,16 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-04-27, v1.1.0-M25 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed a problem where removing the same package multiple times during one
+     session ended in a null pointer exception. This could have happened if
+     packages with dependencies are removed and therefore the packages which
+     depend on the removed package is removed too.
+     In case a package is removed two times now WPKG will detect it. In case
+     the package has been removed successfully during this session the remove
+     function returns successful state.
+     Fixes Bug 137 and 145 I hope.
+
 Changes 2009-04-26, v1.1.0-M24 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Added work-around for STDOUT/STDERR flushing problem. Unfortunately
      reading from output streams is terribly broken in WSH. Reading output from

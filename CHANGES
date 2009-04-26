@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.0-M24
+WPKG Version: 1.1.0-M25
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-04-22
+Date        : 2009-04-27
 Status      : Not released yet
 
 Changes/fixes visible to the user:
@@ -16,6 +16,7 @@ Summary:
 - Got rid of false-positive virus warning by Avira AntiVir.
 - Added italian LCIDs and messages.
 - Added work-around for STDOUT/STDERR flushing problem. Fixes Bug 155.
+- Fixed multiple dependency removal. Fixes Bug 145 and Bug 137.
 
 MOD: Improved file downloading. Different versions of MSXML use different
      factories. Now WPKG supports multiple factories.
@@ -39,6 +40,14 @@ FIX: Added work-around for STDOUT/STDERR flushing problem. Unfortunately
      However this is the same behavior as all WPKG versions (except 1.1.0-M21)
      had. So no big loss. 
      Fixes Bug 155.
+FIX: Fixed a problem where removing the same package multiple times during one
+     session ended in a null pointer exception. This could have happened if
+     packages with dependencies are removed and therefore the packages which
+     depend on the removed package is removed too.
+     In case a package is removed two times now WPKG will detect it. In case
+     the package has been removed successfully during this session the remove
+     function returns successful state.
+     Fixes Bug 137 and 145 I hope.
 
 
 Change notes

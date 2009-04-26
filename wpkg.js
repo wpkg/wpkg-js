@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M24";
+var WPKG_VERSION = "1.1.0-M25";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -3998,16 +3998,40 @@ function removePackage(packageNode) {
 /**
  * Removes a package by name.
  * @param name name of the package to be removed (package ID).
+ * @return True in case of successful remove of package and all packages depending on it.
+ *         False in case of failed package uninstall of failed uninstall of package depending on it.
  */
 function removePackageName(name) {
 	// Query the package node.
 	var node = getSettingNode(name);
 
+	// return code
+	var success = false;
+	
+	dinfo("Removing package '" + name + "'.");
+	
 	if (node == null) {
-		info("Package " + name + " not currently installed.");
+		
+		// check if the package has been removed during this session
+		var alreadyRemoved = false;
+		for (var iRemovedPkg = 0; iRemovedPkg < packagesRemoved.length; iRemovedPkg++) {
+			var removedPackage = packagesRemoved[iRemovedPkg];
+			if (name == getPackageName(removedPackage)) {
+				alreadyRemoved = true;
+				break;
+			}
+		}
+		if (alreadyRemoved) {
+			dinfo("Package '" + name + "' already removed during this session.");
+			success = true;
+		} else {
+			info("Package '" + name + "' currently not installed.");
+			success = false;
+		}
 	} else {
-		removePackage(node);
+		success = removePackage(node);
 	}
+	return success;
 }
 
 /**
@@ -4537,6 +4561,7 @@ function synchronizeProfile() {
 		logStatus("Remove: Removing package '" + getPackageName(removePkgNode) +
 				"' (" + (iRomovables+1) + "/" + sortedRemovablesArray.length + ")");
 		removePackage(getSettingNode(getPackageID(removePkgNode)));
+		removePackageName(getPackageID(removePkgNode));
 	}
 
 	// create array to do the sorting on
