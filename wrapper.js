@@ -111,6 +111,7 @@ WScript.Quit(exitCode);
  * @return command exit code (or -1 in case of timeout)
  */
 function exec(cmd, timeout, workdir) {
+	var exitCode = 0;
 	try {
 		var shell = new ActiveXObject("WScript.Shell");
 
@@ -151,10 +152,11 @@ function exec(cmd, timeout, workdir) {
 		// if script terminated, flush remaining log
 		// WScript.StdErr.Write(shellExec.StdOut.ReadAll());
 		WScript.StdOut.Write(shellExec.StdOut.ReadAll());
-		return shellExec.exitCode;
+		exitCode = shellExec.exitCode;
 	} catch (e) {
 		// handle execution exception
 		var message = "Command '" + cmd + "\" was not successful.\n" + e.description;
 		WScript.Echo(message);
 	}
+	return exitCode;
 }

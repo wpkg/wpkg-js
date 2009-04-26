@@ -1,6 +1,24 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-04-26, v1.1.0-M24 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Added work-around for STDOUT/STDERR flushing problem. Unfortunately
+     reading from output streams is terribly broken in WSH. Reading output from
+     the streams blocks if the process does not write to the stream.
+     Even reading the "AtEndOfStream" property blocks which makes it impossible
+     to read from a stream which receives data without blocking the application.
+     As a work-around WPKG now makes sure STDOUT/STDERR is redirected to NUL
+     to discard them completely. Well, if your command includes the strings
+     " >" or " 2>" WPKG will not replace them by NUL redirects. This means you
+     can still redirect the output manually to files (or redirect to NUL by
+     yourself). The code just makes sure that output which would be discarded
+     anyway is not even sent to the buffers.
+     The drawback of this work-around is that it is not possible to capture the
+     output from within WPKG and therefore it will not appear within the logs.
+     However this is the same behavior as all WPKG versions (except 1.1.0-M21)
+     had. So no big loss. 
+     Fixes Bug 155.
+
 Changes 2009-04-22, v1.1.0-M23 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: Italian LCIDs added to configuration (config.xml).
      Thanks to Marco Gaiarin.

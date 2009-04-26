@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M22";
+var WPKG_VERSION = "1.1.0-M24";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -5849,6 +5849,30 @@ function exec(cmd, timeout, workdir) {
 			shell.CurrentDirectory = workdir;
 		}
 
+		/*
+		 * This code has been added to make sure STDOUT & STDERR is redirected
+		 * to NUL. This is due to a bug in WSH which causes executed processes
+		 * to "hang" if they write more than 4k of output to STDOUT/STDERR.
+		 * It is currently not possible to flush these buffers without blocking
+		 * WPKG itself. So the work-around currently is to make sure the output
+		 * is redirected to NUL.
+		 */
+		// check if STDOUT needs to be redirected
+		var stdOutReg = new RegExp(" [1]{0,1}>", "i");
+		if (!stdOutReg.test(cmd)) {
+			cmd += " >NUL";
+		} else {
+			WScript.Echo("stdout already included");
+		}
+
+		// check if STDERR needs to be redirected
+		var stdErrReg = new RegExp(" 2>", "i");
+		if (!stdErrReg.test(cmd)) {
+			cmd += " 2>&1";
+		} else {
+			WScript.Echo("stderr already included");
+		}
+		
 		var shellExec = shell.exec(cmd);
 
 		var count = 0;
@@ -5856,25 +5880,44 @@ function exec(cmd, timeout, workdir) {
 			WScript.sleep(1000);
 			count++;
 
+			/*
+			 * Unfortunately WSH is terribly broken when handling I/O streams
+			 * from processes. AtEndOfStream blocks as well as ReadAll(),
+			 * Read(x) and ReadLine(). So it's impossible to fetch STDOUT/
+			 * STDERR without blocking the main WPKG program.
+			 * So either you can fetch the output or wait for the program to
+			 * terminate, but not both.
+			 * For WPKG it's more important to handle a timeout in order to
+			 * handle programs which do not terminate properly or interactively
+			 * ask for input.
+			 * Unfortunately sub-processes seem to be blocked if they write
+			 * more than 4k of data to STDOUT and/or STDERR buffer. So make
+			 * sure your commands do not print too much on the console.
+			 * If in doubt you might redirect STDOUT/STDERR to a file.
+			 * For example by adding "> %TEMP%\myprog-out.txt 2>&1" to the
+			 * command line.
+			 * See <http://www.tech-archive.net/Archive/Scripting/microsoft.public.scripting.wsh/2004-10/0204.html>
+			 * for a discussion on this topic.
+			 */
 			// Read and discard the output buffers to prevent process blocking
+			/*
 		    if (!shellExec.StdOut.AtEndOfStream) {
 		    	dinfo("STDOUT: " + shellExec.StdOut.ReadAll());
 		    }
 		    if (!shellExec.StdErr.AtEndOfStream) {
 		    	dinfo("STDERR: " + shellExec.StdErr.ReadAll());
 		    }
+		    */
 
 			if (count >= timeout) {
 				return -1;
 			}
 		}
 
-		WScript.sleep(1000);
-
 		return shellExec.exitCode;
 	} catch (e) {
 		// handle execution exception
-		var message = "Command '" + cmd + "\" was not successful.\n" + e.description;
+		var message = "Command '" + cmd + "\" was unsuccessful.\n" + e.description;
 		if(isQuitOnError()) {
 			throw new Error(message);
 		} else {
