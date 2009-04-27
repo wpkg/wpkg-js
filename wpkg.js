@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M25";
+var WPKG_VERSION = "1.1.0-M26";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -2967,7 +2967,7 @@ function installPackage(packageNode) {
 				success = false;
 				installType = typeUpgrade;
 
-			// skip in case of exechte=once, otherwise check.
+			// downgrade
 			} else if (versionCompare(packageRev, getPackageRevision(installedPackage)) < 0) {
 				// ONE-TIME INSTALL PACKAGE, DOWNGRADE
 				info(packageMessage +
@@ -2981,6 +2981,7 @@ function installPackage(packageNode) {
 				success = false;
 				installType = typeDowngrade;
 
+			// skip in case of execute=once, otherwise check.
 			} else {
 				// ONE-TIME INSTALL PACKAGE, ALREADY INSTALLED
 
@@ -3092,8 +3093,6 @@ function installPackage(packageNode) {
 				var cmd = getCommandCmd(cmdNode);
 				var timeout = getCommandTimeout(cmdNode);
 				var workdir = getCommandWorkdir(cmdNode);
-
-				dinfo("Executing command : " + cmd);
 
 				var result = 0;
 				result = exec(cmd, timeout, workdir);
@@ -3828,8 +3827,6 @@ function removePackage(packageNode) {
 						var workdir = getCommandWorkdir(cmdNode);
 		
 						notifyUserStart();
-		
-						dinfo("Executing command: " + cmd);
 		
 						var result = exec(cmd, timeout, workdir);
 		
@@ -5884,19 +5881,27 @@ function exec(cmd, timeout, workdir) {
 		 */
 		// check if STDOUT needs to be redirected
 		var stdOutReg = new RegExp(" [1]{0,1}>", "i");
+		var useCmd = false;
 		if (!stdOutReg.test(cmd)) {
 			cmd += " >NUL";
-		} else {
-			WScript.Echo("stdout already included");
+			useCmd = true;
 		}
 
 		// check if STDERR needs to be redirected
 		var stdErrReg = new RegExp(" 2>", "i");
 		if (!stdErrReg.test(cmd)) {
 			cmd += " 2>&1";
-		} else {
-			WScript.Echo("stderr already included");
+			useCmd = true;
 		}
+		
+		/* prepend %COMSPEC% to make sure STDOUT can be redirected
+		 * Unfortunately on Windows the commands have to take care by themself
+		 * about handling this parameter.
+		 */
+		if (useCmd) {
+			cmd = "%COMSPEC% /c " + cmd;
+		}
+		dinfo("Executing command: " + cmd);
 		
 		var shellExec = shell.exec(cmd);
 

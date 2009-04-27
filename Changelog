@@ -1,6 +1,15 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-04-28, v1.1.0-M26 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: STDOUT/STDERR flushing code did not work for non-cmd/%COMSPEC% based
+     installer scripts. Unfortunately on Windows it looks like the I/O re-
+     director parameters ">" or "2>" need to be handled by the application
+     and not by the shell/OS. As a result appending ">NUL" caused invalid/
+     unknown arguments to be passed to some commands (like msiexec). As a
+     work-around WPKG is now executing all commands within a %COMSPEC% shell
+     unless they already use STDOUT & STDERR redirectors.
+
 Changes 2009-04-27, v1.1.0-M25 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed a problem where removing the same package multiple times during one
      session ended in a null pointer exception. This could have happened if

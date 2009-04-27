@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.0-M25
+WPKG Version: 1.1.0-M26
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-04-27
+Date        : 2009-04-28
 Status      : Not released yet
 
 Changes/fixes visible to the user:
@@ -17,6 +17,8 @@ Summary:
 - Added italian LCIDs and messages.
 - Added work-around for STDOUT/STDERR flushing problem. Fixes Bug 155.
 - Fixed multiple dependency removal. Fixes Bug 145 and Bug 137.
+- Fixed another problem with STDOUT/STDERR flushing code.
+
 
 MOD: Improved file downloading. Different versions of MSXML use different
      factories. Now WPKG supports multiple factories.
@@ -48,6 +50,13 @@ FIX: Fixed a problem where removing the same package multiple times during one
      the package has been removed successfully during this session the remove
      function returns successful state.
      Fixes Bug 137 and 145 I hope.
+FIX: STDOUT/STDERR flushing code did not work for non-cmd/%COMSPEC% based
+     installer scripts. Unfortunately on Windows it looks like the I/O re-
+     director parameters ">" or "2>" need to be handled by the application
+     and not by the shell/OS. As a result appending ">NUL" caused invalid/
+     unknown arguments to be passed to some commands (like msiexec). As a
+     work-around WPKG is now executing all commands within a %COMSPEC% shell
+     unless they already use STDOUT & STDERR redirectors.
 
 
 Change notes
