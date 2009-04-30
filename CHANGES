@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.0-M26
+WPKG Version: 1.1.0-M27
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-04-28
+Date        : 2009-04-30
 Status      : Not released yet
 
 Changes/fixes visible to the user:
@@ -18,6 +18,7 @@ Summary:
 - Added work-around for STDOUT/STDERR flushing problem. Fixes Bug 155.
 - Fixed multiple dependency removal. Fixes Bug 145 and Bug 137.
 - Fixed another problem with STDOUT/STDERR flushing code.
+- Fixed WPKG ignoring /log_file_path:<path> parameter. Fixes Bug 157.
 
 
 MOD: Improved file downloading. Different versions of MSXML use different
@@ -57,6 +58,10 @@ FIX: STDOUT/STDERR flushing code did not work for non-cmd/%COMSPEC% based
      unknown arguments to be passed to some commands (like msiexec). As a
      work-around WPKG is now executing all commands within a %COMSPEC% shell
      unless they already use STDOUT & STDERR redirectors.
+FIX: WPKG was ignoring the command-line parameter /log_file_path:<path>.
+     This bug was not affecting log_file_path property set in config.xml.
+     Fixes Bug 157.
+     Thanks to Luca Manganelli.
 
 
 Change notes

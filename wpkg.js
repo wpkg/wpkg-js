@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M26";
+var WPKG_VERSION = "1.1.0-M27";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -5274,9 +5274,9 @@ function parseArguments(argv) {
 		logfilePattern = argn("logfilePattern");
 	}
 
-	// Process log file pattern
-	if (argn("logfilePattern") != null) {
-		var log_file_path = argn("log_file_path");
+	// Process path to log file
+	if (argn("log_file_path") != null) {
+		log_file_path = argn("log_file_path");
 	}
 
 	// Process property named arguments that set values.

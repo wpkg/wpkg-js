@@ -370,7 +370,7 @@
 		*     <param name='log_file_path' value='\\\\server\\share\\dir' />
 		*
 		* Default value      : "%TEMP%"
-		* Command-line switch: -
+		* Command-line switch: /log_file_path:<path>
 		****************************************************************************
 	-->
 	<!--
