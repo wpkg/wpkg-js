@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<profiles>
+  <profile id="test">
+	<package package-id="test" />
+  </profile>
+  <profile id="test1">
+	<depends profile-id="test2" />
+  </profile>
+  <profile id="test2">
+	<depends profile-id="test" />
+  </profile>
+</profiles>

@@ -1,0 +1,13 @@
+Check installation via cmd - innosetup made "Wpkg Test 1.0" is used
+
+1 - install and test uninstall string with Inno Setup exe
+2 - update without upgrade command, test uninstall string with Inno Setup exe
+3 - update and test uninstall string with Inno Setup exe
+10 - completely remove all packages
+
+11 - install and test uninstall string with Inno Setup exe using file versionequalto
+12 - update without upgrade command, test uninstall string with Inno Setup exe,
+     file version, logical not, logical and
+13 - update and test uninstall string with Inno Setup exe
+
+99 - completely remove all packages

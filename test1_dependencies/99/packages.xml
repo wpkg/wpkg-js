@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<packages>
+
+<package
+	id="test1"
+	name="Test1"
+	revision="22"
+	reboot="false"
+	priority="3">
+	<depends package-id="test0"/>
+	<check type="logical" condition="and">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\test1a.txt" />
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\test1.txt" />
+	</check>
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo test1 >"%TEMP%\wpkgtest\test1.txt"'>
+	  <exit code="0" />
+	</install>
+	<install cmd='cmd /c echo test1a >"%TEMP%\wpkgtest\test1a.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\test1*.*"' />
+</package>
+	
+<package
+	id="test0"
+	name="Test0"
+	revision="23"
+	reboot="false"
+	priority="2">
+	<check type="logical" condition="or">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\test0a.txt" />
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\test0.txt" />
+	</check>
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo test0 >"%TEMP%\wpkgtest\test0.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\test0*.*"' />
+</package>
+
+<package
+	id="test"
+	name="Test"
+	revision="99"
+	reboot="false"
+	priority="99">
+	<check type="logical" condition="or">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\testaa.txt" />
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\testa.txt" />
+	</check>
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo test >"%TEMP%\wpkgtest\testa.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\testa*.*"' />
+</package>
+<package
+	id="test3"
+	name="Test3"
+	revision="22"
+	reboot="false"
+	priority="3">
+	<depends package-id="test0"/>
+	<check type="logical" condition="and">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\test3a.txt" />
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\test3.txt" />
+	</check>
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo test3 >"%TEMP%\wpkgtest\test3.txt"'>
+	  <exit code="0" />
+	</install>
+	<install cmd='cmd /c echo test3a >"%TEMP%\wpkgtest\test3a.txt"'>
+	  <exit code="0" />
+	</install>
+	<upgrade cmd='cmd /c del /q "%TEMP%\wpkgtest\test3*.*"' />
+	<upgrade cmd='cmd /c echo test3 >"%TEMP%\wpkgtest\test3.txt"'>
+	  <exit code="0" />
+	</upgrade>
+	<upgrade cmd='cmd /c echo test3a >"%TEMP%\wpkgtest\test3a.txt"'>
+	  <exit code="0" />
+	</upgrade>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\test3*.*"' />
+</package>
+<package
+	id="test4"
+	name="Test4"
+	revision="22"
+	reboot="false"
+	priority="3">
+	<depends package-id="test0"/>
+	<check type="logical" condition="and">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\test4a.txt" />
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\test4.txt" />
+	</check>
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo test4 >"%TEMP%\wpkgtest\test4.txt"'>
+	  <exit code="0" />
+	</install>
+	<install cmd='cmd /c echo test4a >"%TEMP%\wpkgtest\test4a.txt"'>
+	  <exit code="0" />
+	</install>
+	<upgrade cmd='cmd /c del /q "%TEMP%\wpkgtest\test4*.*"' />
+	<upgrade cmd='cmd /c echo test4 >"%TEMP%\wpkgtest\test4.txt"'>
+	  <exit code="0" />
+	</upgrade>
+	<upgrade cmd='cmd /c echo test4a >"%TEMP%\wpkgtest\test4a.txt"'>
+	  <exit code="0" />
+	</upgrade>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\test4*.*"' />
+</package>
+</packages>

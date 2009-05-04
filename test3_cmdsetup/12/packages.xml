@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<packages>
+
+        <package
+
+       		id="exetest1"
+       		name="Wpkg Test 2.0"
+       		revision="2"
+       		reboot="false"
+       		priority="1">
+	<check type="logical" condition="and">
+		<check type="logical" condition="not">
+       			<check type="uninstall" condition="exists" path="Wpkg Test 1.0" />
+		</check>
+      		<check type='file' condition='versiongreaterorequal' path='c:\wpkgtest-inno\unins000.exe' value='51.49.0.0' />
+	</check>
+
+       	<install cmd="packages/testsetup2.exe /silent" />
+
+	<remove cmd='"c:\wpkgtest-inno\unins000.exe" /SILENT'/>
+	</package>
+
+
+
+</packages>

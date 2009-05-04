@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<packages>
+
+        <package
+
+       		id="exetest1"
+       		name="Wpkg Test 1.0"
+       		revision="1"
+       		reboot="false"
+       		priority="1">
+       	<check type="uninstall" condition="exists" path="Wpkg Test 1.0" />
+       	<install cmd="testsetup.exe /verysilent" />
+
+	<remove cmd='"c:\wpkgtest-inno\unins000.exe" /SILENT'/>
+	</package>
+
+
+
+</packages>

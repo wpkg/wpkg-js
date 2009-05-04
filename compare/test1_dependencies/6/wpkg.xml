@@ -1,0 +1,18 @@
+<wpkg><package id="test" name="Test" revision="100" reboot="false" priority="99">
+		<check type="logical" condition="or">
+			<check type="file" condition="exists" path="%TEMP%\wpkgtest\testaa.txt"/>
+			<check type="file" condition="exists" path="%TEMP%\wpkgtest\testa.txt"/>
+		</check>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo test &gt;&quot;%TEMP%\wpkgtest\testa.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<upgrade cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\testa*.*&quot;"/>
+		<upgrade cmd="cmd /c echo testa &gt;&quot;%TEMP%\wpkgtest\testaa.txt&quot;">
+			<exit code="0"/>
+		</upgrade>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\testa*.*&quot;"/>
+	</package>
+</wpkg>

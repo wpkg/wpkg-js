@@ -1,0 +1,103 @@
+<wpkg><package id="test" name="Test" revision="100" reboot="false" priority="99">
+		<check type="logical" condition="or">
+			<check type="file" condition="exists" path="%TEMP%\wpkgtest\testaa.txt"/>
+			<check type="file" condition="exists" path="%TEMP%\wpkgtest\testa.txt"/>
+		</check>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo test &gt;&quot;%TEMP%\wpkgtest\testa.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<upgrade cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\testa*.*&quot;"/>
+		<upgrade cmd="cmd /c echo testa &gt;&quot;%TEMP%\wpkgtest\testaa.txt&quot;">
+			<exit code="0"/>
+		</upgrade>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\testa*.*&quot;"/>
+	</package>
+	<package id="test0" name="Test0" revision="23" reboot="false" priority="2">
+		<check type="logical" condition="or">
+			<check type="file" condition="exists" path="%TEMP%\wpkgtest\test0a.txt"/>
+			<check type="file" condition="exists" path="%TEMP%\wpkgtest\test0.txt"/>
+		</check>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo test0 &gt;&quot;%TEMP%\wpkgtest\test0.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\test0*.*&quot;"/>
+	</package>
+	<package id="test1" name="Test1" revision="22" reboot="false" priority="3">
+		<depends package-id="test0"/>
+		<check type="logical" condition="and">
+			<check type="file" condition="exists" path="%TEMP%\wpkgtest\test1a.txt"/>
+			<check type="file" condition="exists" path="%TEMP%\wpkgtest\test1.txt"/>
+		</check>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo test1 &gt;&quot;%TEMP%\wpkgtest\test1.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<install cmd="cmd /c echo test1a &gt;&quot;%TEMP%\wpkgtest\test1a.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<upgrade cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\test1*.*&quot;"/>
+		<upgrade cmd="cmd /c echo test1 &gt;&quot;%TEMP%\wpkgtest\test1.txt&quot;">
+			<exit code="0"/>
+		</upgrade>
+		<upgrade cmd="cmd /c echo test1a &gt;&quot;%TEMP%\wpkgtest\test1a.txt&quot;">
+			<exit code="0"/>
+		</upgrade>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\test1*.*&quot;"/>
+	</package>
+	<package id="test3" name="Test3" revision="22" reboot="false" priority="3">
+		<depends package-id="test0"/>
+		<check type="logical" condition="and">
+			<check type="file" condition="exists" path="%TEMP%\wpkgtest\test3a.txt"/>
+			<check type="file" condition="exists" path="%TEMP%\wpkgtest\test3.txt"/>
+		</check>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo test3 &gt;&quot;%TEMP%\wpkgtest\test3.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<install cmd="cmd /c echo test3a &gt;&quot;%TEMP%\wpkgtest\test3a.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<upgrade cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\test3*.*&quot;"/>
+		<upgrade cmd="cmd /c echo test3 &gt;&quot;%TEMP%\wpkgtest\test3.txt&quot;">
+			<exit code="0"/>
+		</upgrade>
+		<upgrade cmd="cmd /c echo test3a &gt;&quot;%TEMP%\wpkgtest\test3a.txt&quot;">
+			<exit code="0"/>
+		</upgrade>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\test3*.*&quot;"/>
+	</package>
+	<package id="test4" name="Test4" revision="22" reboot="false" priority="3">
+		<depends package-id="test0"/>
+		<check type="logical" condition="and">
+			<check type="file" condition="exists" path="%TEMP%\wpkgtest\test4a.txt"/>
+			<check type="file" condition="exists" path="%TEMP%\wpkgtest\test4.txt"/>
+		</check>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo test4 &gt;&quot;%TEMP%\wpkgtest\test4.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<install cmd="cmd /c echo test4a &gt;&quot;%TEMP%\wpkgtest\test4a.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<upgrade cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\test4*.*&quot;"/>
+		<upgrade cmd="cmd /c echo test4 &gt;&quot;%TEMP%\wpkgtest\test4.txt&quot;">
+			<exit code="0"/>
+		</upgrade>
+		<upgrade cmd="cmd /c echo test4a &gt;&quot;%TEMP%\wpkgtest\test4a.txt&quot;">
+			<exit code="0"/>
+		</upgrade>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\test4*.*&quot;"/>
+	</package>
+</wpkg>
