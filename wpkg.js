@@ -1,12 +1,12 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M27";
+var WPKG_VERSION = "1.1.0-M28";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
  * Copyright 2003 Jerry Haltom
- * Copyright 2005-2006 Tomasz Chmielewski <tch (at) wpkg . org>
  * Copyright 2005 Aleksander Wysocki <papopypu (at) op . pl>
- * Copyright 2007-2009 Rainer Meier <skybeam (at) users.sourceforge.net>
+ * Copyright 2005-2006 Tomasz Chmielewski <mangoo (at) wpkg . org>
+ * Copyright 2007-2009 Rainer Meier <r.meier (at) wpkg.org>
  *
  * Please report your issues to the list on http://wpkg.org/
  */
@@ -4013,7 +4013,7 @@ function removePackageName(name) {
 		var alreadyRemoved = false;
 		for (var iRemovedPkg = 0; iRemovedPkg < packagesRemoved.length; iRemovedPkg++) {
 			var removedPackage = packagesRemoved[iRemovedPkg];
-			if (name == getPackageName(removedPackage)) {
+			if (name == getPackageID(removedPackage)) {
 				alreadyRemoved = true;
 				break;
 			}
@@ -4557,7 +4557,7 @@ function synchronizeProfile() {
 		// reload it.
 		logStatus("Remove: Removing package '" + getPackageName(removePkgNode) +
 				"' (" + (iRomovables+1) + "/" + sortedRemovablesArray.length + ")");
-		removePackage(getSettingNode(getPackageID(removePkgNode)));
+		// removePackage(getSettingNode(getPackageID(removePkgNode)));
 		removePackageName(getPackageID(removePkgNode));
 	}
 
@@ -5967,7 +5967,7 @@ function getArgv() {
 /**
  * This function retrieves the IP address from the registry.
  *
- * @return array of IP address strings, array can be of lenght 0
+ * @return array of IP address strings, array can be of length 0
  */
 function getIPAddresses() {
 	var addresses = new Array;

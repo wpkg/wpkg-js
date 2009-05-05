@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.0-M27
+WPKG Version: 1.1.0-M28
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-04-30
+Date        : 2009-05-06
 Status      : Not released yet
 
 Changes/fixes visible to the user:
@@ -19,6 +19,7 @@ Summary:
 - Fixed multiple dependency removal. Fixes Bug 145 and Bug 137.
 - Fixed another problem with STDOUT/STDERR flushing code.
 - Fixed WPKG ignoring /log_file_path:<path> parameter. Fixes Bug 157.
+- (Again) fixed dependency removal. Fixes Bug 145 and Bug 137.
 
 
 MOD: Improved file downloading. Different versions of MSXML use different
@@ -62,6 +63,13 @@ FIX: WPKG was ignoring the command-line parameter /log_file_path:<path>.
      This bug was not affecting log_file_path property set in config.xml.
      Fixes Bug 157.
      Thanks to Luca Manganelli.
+FIX: Dependency removal was not fully fixed. Actually the bug has been fixed
+     but the fix contained another issue which caused the same exception.
+     In fact WPKG was comparing the package name with the package ID during
+     the check if the package has been removed already during this session.
+     This of course caused WPKG to belive that it's the first time the package
+     is attempted to be removed and returned a failure code.
+     Fixes Bug 137 and 145.
 
 
 Change notes

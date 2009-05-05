@@ -1,6 +1,15 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-05-06, v1.1.0-M28 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Dependency removal was not fully fixed. Actually the bug has been fixed
+     but the fix contained another issue which caused the same exception.
+     In fact WPKG was comparing the package name with the package ID during
+     the check if the package has been removed already during this session.
+     This of course caused WPKG to belive that it's the first time the package
+     is attempted to be removed and returned a failure code.
+     Fixes Bug 137 and 145.
+
 Changes 2009-04-30, v1.1.0-M27 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: WPKG was ignoring the command-line parameter /log_file_path:<path>.
      This bug was not affecting log_file_path property set in config.xml.
