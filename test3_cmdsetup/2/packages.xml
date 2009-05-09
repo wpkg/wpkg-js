@@ -10,7 +10,7 @@
        		reboot="false"
        		priority="1">
        	<check type="uninstall" condition="exists" path="Wpkg Test 1.0" />
-       	<install cmd="packages/testsetup.exe /silent" />
+       	<install cmd="packages\testsetup.exe /silent" />
 
 	<remove cmd='"c:\wpkgtest-inno\unins000.exe" /SILENT'/>
 	</package>

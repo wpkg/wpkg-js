@@ -16,7 +16,7 @@
       		<check type='file' condition='versiongreaterorequal' path='c:\wpkgtest-inno\unins000.exe' value='51.49.0.0' />
 	</check>
 
-       	<install cmd="packages/testsetup2.exe /silent" />
+       	<install cmd="packages\testsetup2.exe /silent" />
 
 	<remove cmd='"c:\wpkgtest-inno\unins000.exe" /SILENT'/>
 	</package>

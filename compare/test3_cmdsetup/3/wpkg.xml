@@ -1,8 +1,8 @@
 <wpkg><package id="exetest1" name="Wpkg Test 2.0" revision="3" reboot="false" priority="1">
 		<check type="uninstall" condition="exists" path="Wpkg Test 2.0"/>
-		<install cmd="packages/testsetup.exe /silent"/>
+		<install cmd="packages\testsetup.exe /silent"/>
 		<upgrade cmd="&quot;c:\wpkgtest-inno\unins000.exe&quot; /SILENT"/>
-		<upgrade cmd="packages/testsetup2.exe /silent"/>
+		<upgrade cmd="packages\testsetup2.exe /silent"/>
 		<remove cmd="&quot;c:\wpkgtest-inno\unins000.exe&quot; /SILENT"/>
 	</package>
 </wpkg>

@@ -13,7 +13,7 @@
        	<check type="uninstall" condition="exists" path="Wpkg Test 1.0" />
       	<check type='file' condition='versionequalto' path='c:\wpkgtest-inno\unins000.exe' value='51.49.0.0' />
 
-       	<install cmd="packages/testsetup.exe /verysilent" />
+       	<install cmd="packages\testsetup.exe /verysilent" />
 
 	<remove cmd='"c:\wpkgtest-inno\unins000.exe" /SILENT'/>
 	</package>
