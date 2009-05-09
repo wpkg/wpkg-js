@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.0-M28
+WPKG Version: 1.1.0-M29
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-05-06
+Date        : 2009-05-09
 Status      : Not released yet
 
 Changes/fixes visible to the user:
@@ -20,6 +20,8 @@ Summary:
 - Fixed another problem with STDOUT/STDERR flushing code.
 - Fixed WPKG ignoring /log_file_path:<path> parameter. Fixes Bug 157.
 - (Again) fixed dependency removal. Fixes Bug 145 and Bug 137.
+- Fixed bug which caused null-pointer when removing packages from server.
+- Updated regression-test suite to work with WPKG 1.1.0.
 
 
 MOD: Improved file downloading. Different versions of MSXML use different
@@ -70,6 +72,12 @@ FIX: Dependency removal was not fully fixed. Actually the bug has been fixed
      This of course caused WPKG to belive that it's the first time the package
      is attempted to be removed and returned a failure code.
      Fixes Bug 137 and 145.
+FIX: Fixed bug which caused a null-pointer exception when a package marked for
+     removal (removed from the profile) was removed from the package tree on
+     server side. The bug has been reported in Bug 145.
+FIX: Updated regression-test suite which contained some tests which failed
+     because they used unix path separator "/" instead of windows "\"
+     separator. Problems with this tests have been reported in Bug 145.
 
 
 Change notes

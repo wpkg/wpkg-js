@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M28";
+var WPKG_VERSION = "1.1.0-M29";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -2876,6 +2876,8 @@ function installPackage(packageNode) {
 
 		}
 	} else {
+		// mark package as processed
+		packagesProcessed.push(packageNode);
 
 		dinfo(packageMessage + "Not yet processed during this session.");
 		bypass = false;
@@ -3026,9 +3028,6 @@ function installPackage(packageNode) {
 			notifyUserStart();
 		}
 		try {
-			// mark package as processed
-			packagesProcessed.push(packageNode);
-
 			// install dependencies
 			var depInstallSuccess = installPackageReferences(packageNode, "dependencies");
 
@@ -4538,9 +4537,9 @@ function synchronizeProfile() {
 		var upgradePkgNode = sortedUpgradeList[iSortedPkg];
 		// upgrade package if package is available on server database
 		var serverPackage = getPackageNode(getPackageID(upgradePkgNode));
-		logStatus("Remove: Checking status of '" + getPackageName(serverPackage) +
-				"' (" + (iSortedPkg+1) + "/" + sortedUpgradeList.length + ")");
 		if (serverPackage != null) {
+			logStatus("Remove: Checking status of '" + getPackageName(serverPackage) +
+					"' (" + (iSortedPkg+1) + "/" + sortedUpgradeList.length + ")");
 			// start upgrade first
 			installPackage(serverPackage);
 		}

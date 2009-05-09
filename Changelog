@@ -1,6 +1,14 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-05-09, v1.1.0-M29 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed bug which caused a null-pointer exception when a package marked for
+     removal (removed from the profile) was removed from the package tree on
+     server side. The bug has been reported in Bug 145.
+FIX: Updated regression-test suite which contained some tests which failed
+     because they used unix path separator "/" instead of windows "\"
+     separator. Problems with this tests have been reported in Bug 145.
+
 Changes 2009-05-06, v1.1.0-M28 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Dependency removal was not fully fixed. Actually the bug has been fixed
      but the fix contained another issue which caused the same exception.
