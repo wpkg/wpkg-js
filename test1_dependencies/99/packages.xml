@@ -2,6 +2,33 @@
 <packages>
 
 <package
+	id="test2"
+	name="Test2"
+	revision="2"
+	reboot="false"
+	priority="3">
+	<depends package-id="test1"/>
+	<check type="logical" condition="and">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\test2b.txt" />
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\test2a.txt" />
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\test2.txt" />
+	</check>
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo test2 >"%TEMP%\wpkgtest\test2.txt"'>
+	  <exit code="0" />
+	</install>
+	<install cmd='cmd /c echo test2a >"%TEMP%\wpkgtest\test2a.txt"'>
+	  <exit code="0" />
+	</install>
+	<upgrade cmd='cmd /c echo test2a >"%TEMP%\wpkgtest\test2b.txt"'>
+	  <exit code="0" />
+	</upgrade>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\test2*.*"' />
+</package>
+
+<package
 	id="test1"
 	name="Test1"
 	revision="22"

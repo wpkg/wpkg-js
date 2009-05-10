@@ -1,0 +1,20 @@
+Dependeny Tests:
+1 profile test1 -> depends pr.test2  
+  -> depends package test1 and pr.test -> depends package test1
+  so: packages test and test1 must be installed
+2 upgrade package test1 from rev.1 to 22
+3 upgrade package test from rev.99 to 100
+4 profile test2 additional depends from package test3 which depends
+  from package test0, which already has been installed in Test 1 
+5 dto for test4
+6 change of profiles, so that only packages test is left installed,
+  all others have to be removed (failed because of Bug 145)
+7 nothing to do normally, only if Test 6 failed - next try for removal
+
+10 downgrade package test from 100 to 99, installation of test0,test1,test2
+   according to dependancies
+12 test2 upgraded
+13 test2 removed, test3 installation tried - but with wrong test for file from test2, so test3 installation should fail
+14 test3 checks succeed with right test now
+
+99 all packages should be removed

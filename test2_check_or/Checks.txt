@@ -1,16 +1,19 @@
-10:
+10: installation packages test,test0,test1
 
-20: or mit 1 Datei (bei test1)
+20: or with 1 file (package test1 upgraded)
 
-30: or mit 2 Dateien (bei test1)
+30: or with 2 files (package test1 upgraded)
 
-40: installieren
+40: or with 2 files (package test1 upgraded)
 
-50: löschen
+50: removal of test and test0
 
-60:
+60: installation of test, test0
 
-99:
+70: nothing yet
+
+99: removal of test and test0. Test1 is not existent anymore, too,
+    since the files for test1 have been removed in package test0 removal
 
 
 
