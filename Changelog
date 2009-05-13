@@ -1,6 +1,15 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-05-13, v1.1.0-M30 by Rainer Meier <r.meier (at) wpkg.org>
+MOD: PsTools of Sysinternals have been taken over by Microsoft. The latest
+     version seems to require an additional (undocumented of course) switch
+     "-accepteula" in order to prevent a screen displaying the EULA to pop
+     up which has to be interactively accepted by the user.
+     The work-around for this is to add the "-accepteula" flag to the "special"
+     reboot command by default.
+     Fixes Bug 159.
+
 Changes 2009-05-09, v1.1.0-M29 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed bug which caused a null-pointer exception when a package marked for
      removal (removed from the profile) was removed from the package tree on

@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M29";
+var WPKG_VERSION = "1.1.0-M30";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -6450,7 +6450,7 @@ function psreboot() {
 					throw new Error("Could not locate rebootCmd '" + rebootCmd + "'.");
 				}
 			}
-		var shutdown=rebootCmd + " -r ";
+		var shutdown=rebootCmd + " -r -accepteula ";
 
 		cleanup();
 		for (var iCountdown1 = 60; iCountdown1 != 0; iCountdown1 = iCountdown1-1) {

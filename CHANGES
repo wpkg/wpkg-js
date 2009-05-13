@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.0-M29
+WPKG Version: 1.1.0-M30
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-05-09
+Date        : 2009-05-13
 Status      : Not released yet
 
 Changes/fixes visible to the user:
@@ -22,6 +22,7 @@ Summary:
 - (Again) fixed dependency removal. Fixes Bug 145 and Bug 137.
 - Fixed bug which caused null-pointer when removing packages from server.
 - Updated regression-test suite to work with WPKG 1.1.0.
+- Added "-accepteula" parameter to psshutdown. Fixes Bug 159.
 
 
 MOD: Improved file downloading. Different versions of MSXML use different
@@ -78,6 +79,13 @@ FIX: Fixed bug which caused a null-pointer exception when a package marked for
 FIX: Updated regression-test suite which contained some tests which failed
      because they used unix path separator "/" instead of windows "\"
      separator. Problems with this tests have been reported in Bug 145.
+MOD: PsTools of Sysinternals have been taken over by Microsoft. The latest
+     version seems to require an additional (undocumented of course) switch
+     "-accepteula" in order to prevent a screen displaying the EULA to pop
+     up which has to be interactively accepted by the user.
+     The work-around for this is to add the "-accepteula" flag to the "special"
+     reboot command by default.
+     Fixes Bug 159.
 
 
 Change notes
