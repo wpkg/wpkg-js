@@ -23,6 +23,7 @@ Summary:
 - Fixed bug which caused null-pointer when removing packages from server.
 - Updated regression-test suite to work with WPKG 1.1.0.
 - Added "-accepteula" parameter to psshutdown. Fixes Bug 159.
+- Internal getPackageName() enhancement.
 
 
 MOD: Improved file downloading. Different versions of MSXML use different
@@ -86,6 +87,9 @@ MOD: PsTools of Sysinternals have been taken over by Microsoft. The latest
      The work-around for this is to add the "-accepteula" flag to the "special"
      reboot command by default.
      Fixes Bug 159.
+MOD: Enhanced getPackageName() to prevent null pointer exceptions if the
+     package node passed within the arguments is null. According to the
+     documentation it should not throw an exception but return an empty string.
 
 
 Change notes

@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0-M30";
+var WPKG_VERSION = "1.1.0-M31";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -2031,9 +2031,12 @@ function getPackageInstallDate(packageNode) {
  * @return returns the package name attribute - empty string if no name is defined
  */
 function getPackageName(packageNode) {
-	var packageName = packageNode.getAttribute("name");
-	if (packageName == null) {
-		packageName = "";
+	var packageName = "";
+	if(packageNode != null) {
+		packageName = packageNode.getAttribute("name");
+		if (packageName == null) {
+			packageName = "";
+		}
 	}
 	return packageName;
 }

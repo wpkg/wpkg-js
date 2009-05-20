@@ -1,6 +1,11 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-05-20, v1.1.0-M31 by Rainer Meier <r.meier (at) wpkg.org>
+MOD: Enhanced getPackageName() to prevent null pointer exceptions if the
+     package node passed within the arguments is null. According to the
+     documentation it should not throw an exception but return an empty string.
+
 Changes 2009-05-13, v1.1.0-M30 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: PsTools of Sysinternals have been taken over by Microsoft. The latest
      version seems to require an additional (undocumented of course) switch
