@@ -1,6 +1,16 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-05-23, v1.1.0 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: WPKG 1.1.0 is finally released!
+     WPKG 1.1.0 now becomse the stable branch and WPKG 1.0 releases are marked
+     as end of life. WPKG 1.1.0 is fully backwards compatible and entirely
+     replaces WPKG 1.0. Basically all you need to do in order to upgrade is to
+     replace wpkg.js in your installation. It is recommended to migrate
+     config.xml too because of a few new prameters.
+     Package, host and profile definitions can be kept from previous WPKG
+     versions.
+
 Changes 2009-05-20, v1.1.0-M31 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Enhanced getPackageName() to prevent null pointer exceptions if the
      package node passed within the arguments is null. According to the

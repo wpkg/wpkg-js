@@ -4,10 +4,10 @@
 
 Change notes
 ============
-WPKG Version: 1.1.0-M30
+WPKG Version: 1.1.0
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-05-13
-Status      : Not released yet
+Date        : 2009-05-23
+Status      : released
 
 Changes/fixes visible to the user:
 
@@ -24,6 +24,7 @@ Summary:
 - Updated regression-test suite to work with WPKG 1.1.0.
 - Added "-accepteula" parameter to psshutdown. Fixes Bug 159.
 - Internal getPackageName() enhancement.
+- WPKG 1.1.0 released.
 
 
 MOD: Improved file downloading. Different versions of MSXML use different
@@ -90,6 +91,14 @@ MOD: PsTools of Sysinternals have been taken over by Microsoft. The latest
 MOD: Enhanced getPackageName() to prevent null pointer exceptions if the
      package node passed within the arguments is null. According to the
      documentation it should not throw an exception but return an empty string.
+NEW: WPKG 1.1.0 is finally released!
+     WPKG 1.1.0 now becomse the stable branch and WPKG 1.0 releases are marked
+     as end of life. WPKG 1.1.0 is fully backwards compatible and entirely
+     replaces WPKG 1.0. Basically all you need to do in order to upgrade is to
+     replace wpkg.js in your installation. It is recommended to migrate
+     config.xml too because of a few new prameters.
+     Package, host and profile definitions can be kept from previous WPKG
+     versions.
 
 
 Change notes
