@@ -1,6 +1,18 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-05-28, v1.1.1-RC0 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: Unfortunately the %COMSPEC%-wrapping introduced in WPKG 1.1.0 to allow
+     STDOUT/STDERR flushing (see Bug 155) does not work in any case as
+     expected. Therefore I decided to revert the change and fall back to the
+     default execution behavior of WPKG 1.0. This should solve execution and
+     return code problems for the moment.
+     However the issue that commands which print > 4k to STDOUT/STDERR will
+     block and not finish until the timeout has been reached. So make sure
+     your installers are (quite-) silent on STDOUT/STDERR or to redirect the
+     output to a file or NUL by appending ">NUL 2>&1" to commands which are
+     using verbose printing.
+
 Changes 2009-05-23, v1.1.0 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: WPKG 1.1.0 is finally released!
      WPKG 1.1.0 now becomse the stable branch and WPKG 1.0 releases are marked

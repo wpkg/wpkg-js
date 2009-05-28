@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.0";
+var WPKG_VERSION = "1.1.1-RC0";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -5873,38 +5873,7 @@ function exec(cmd, timeout, workdir) {
 			shell.CurrentDirectory = workdir;
 		}
 
-		/*
-		 * This code has been added to make sure STDOUT & STDERR is redirected
-		 * to NUL. This is due to a bug in WSH which causes executed processes
-		 * to "hang" if they write more than 4k of output to STDOUT/STDERR.
-		 * It is currently not possible to flush these buffers without blocking
-		 * WPKG itself. So the work-around currently is to make sure the output
-		 * is redirected to NUL.
-		 */
-		// check if STDOUT needs to be redirected
-		var stdOutReg = new RegExp(" [1]{0,1}>", "i");
-		var useCmd = false;
-		if (!stdOutReg.test(cmd)) {
-			cmd += " >NUL";
-			useCmd = true;
-		}
-
-		// check if STDERR needs to be redirected
-		var stdErrReg = new RegExp(" 2>", "i");
-		if (!stdErrReg.test(cmd)) {
-			cmd += " 2>&1";
-			useCmd = true;
-		}
-		
-		/* prepend %COMSPEC% to make sure STDOUT can be redirected
-		 * Unfortunately on Windows the commands have to take care by themself
-		 * about handling this parameter.
-		 */
-		if (useCmd) {
-			cmd = "%COMSPEC% /c " + cmd;
-		}
 		dinfo("Executing command: " + cmd);
-		
 		var shellExec = shell.exec(cmd);
 
 		var count = 0;
