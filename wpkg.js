@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.1-RC0";
+var WPKG_VERSION = "1.1.1-RC1";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -2116,7 +2116,7 @@ function getPackageNodeFromAnywhere(packageID) {
 			packageNode = packageSettingsNode;
 		} else {
 			var messageNotFound = "Database inconsistency: Package with ID '" + packageID +
-					"' is does not exist within the package database or the local settings file. " +
+					"' does not exist within the package database or the local settings file. " +
 					"Please contact your system administrator!";
 			if (isQuitOnError()) {
 				throw new Error(messageNotFound);

@@ -4,15 +4,17 @@
 
 Change notes
 ============
-WPKG Version: 1.1.1-RC0
+WPKG Version: 1.1.1-RC1
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-05-28
+Date        : 2009-06-05
 Status      : not released yet
 
 Changes/fixes visible to the user:
 
 Summary:
 - Reverted STDOUT/STDERR handling to WPKG 1.0 algorithm.
+- Updated README.TXT in tools/ folder.
+- Fixed typo in DB inconsistency message.
 
 NEW: Unfortunately the %COMSPEC%-wrapping introduced in WPKG 1.1.0 to allow
      STDOUT/STDERR flushing (see Bug 155) does not work in any case as
@@ -24,6 +26,10 @@ NEW: Unfortunately the %COMSPEC%-wrapping introduced in WPKG 1.1.0 to allow
      your installers are (quite-) silent on STDOUT/STDERR or to redirect the
      output to a file or NUL by appending ">NUL 2>&1" to commands which are
      using verbose printing.
+MOD: Updated README.TXT in tools/ folder to reflect the truth that the tools
+     put into the tools folder are not automatically added to the PATH.
+     Thanks to Chris Allen.
+MOD: Fixed typo in in database-inconsistency message. Thanks to Gerd Ott.
 
 
 Change notes
