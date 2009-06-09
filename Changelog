@@ -1,7 +1,18 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
-Changes 2009-06-05, v1.1.1-RC1 by Rainer Meier <r.meier (at) wpkg.org>
+Changes 2009-06-09, v1.1.1-RC2 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: Added a new switch: /noUpgraeBeforeRemove.
+     This switch allows to disable the upgrade-before-remove feature.
+     Usually WPKG upgrades a package to the latest available version before it
+	 removes the package. This allows administrators to fix bugs in the package
+	 and assure proper removal.
+	 However this feature can lead to (sometimes unexpected) re-execution of
+	 packages. For example if execution=always is used the package will run
+	 once again before it is finally removed.
+	 It's advised to leave this option on default unless you really know what
+	 you're doing.
+	 Thanks to Simon.
 NEW: Unfortunately the %COMSPEC%-wrapping introduced in WPKG 1.1.0 to allow
      STDOUT/STDERR flushing (see Bug 155) does not work in any case as
      expected. Therefore I decided to revert the change and fall back to the
@@ -16,6 +27,11 @@ MOD: Updated README.TXT in tools/ folder to reflect the truth that the tools
      put into the tools folder are not automatically added to the PATH.
      Thanks to Chris Allen.
 MOD: Fixed typo in in database-inconsistency message. Thanks to Gerd Ott.
+MOD: Changed Wording after successful installation of a package.
+     Thanks to Simon.
+MOD: Enhanced variable expansion within <variable /> nodes. If the value
+     contains shell variables they are expanded immediately.
+     Thanks to Chris Allen for reporting and Stefan Pendl for fix suggestion.
 
 Changes 2009-05-23, v1.1.0 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: WPKG 1.1.0 is finally released!

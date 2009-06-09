@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.1-RC1";
+var WPKG_VERSION = "1.1.1-RC2";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -90,6 +90,11 @@ var message = "" +
 "/sendStatus \n" + 
 "	Send status messages on STDOUT which can be parsed by calling programm to \n" + 
 "	display status information to the user. \n" + 
+"\n" + 
+"/noUpgradeBeforeRemove \n" +
+"   Usually WPKG upgrades a package to the latest available version before it \n" +
+"   removes the package. This allows administrators to fix bugs in the package \n" +
+"   and assure proper removal.\n" +
 "\n" + 
 "\n" + 
 "Rarely used parameters (mainly for testing): \n" + 
@@ -317,6 +322,11 @@ var logAppend = false;
  * the status of /debug
  */
 var sendStatus = false;
+
+/**
+ * Set to true to disable upgrade-before-remove feature by default
+ */
+var noUpgradeBeforeRemove = true;
 
 /** use the following values:
  * Log level is defined as a bitmask. Just add sum up the values of each log
@@ -2805,10 +2815,13 @@ function getVariables(XMLNode, dictionary) {
 		variables = dictionary;
 	}
 
+	// create a shell to expand variables immediately
+	var shell = new ActiveXObject("WScript.Shell");
 	var variableNodes = XMLNode.selectNodes("variable");
 	for (var i=0; i < variableNodes.length; i++) {
 		var variableName = variableNodes[i].getAttribute("name");
 		var variableValue = variableNodes[i].getAttribute("value");
+		variableValue = shell.ExpandEnvironmentStrings(variableValue);
 		dinfo("Got variable '" + variableName + "' of value '" + variableValue + "'");
 		variables.Add(variableName, variableValue);
 	}
@@ -3182,7 +3195,7 @@ function installPackage(packageNode) {
 				var chainedStatus = installPackageReferences(packageNode, "chained");
 				if (chainedStatus) {
 					info(packageMessage +
-						 "Package and all chained packages are already installed successfully.");
+						 "Package and all chained packages ininstalled successfully.");
 
 				} else {
 					info(packageMessage +
@@ -3523,6 +3536,15 @@ function isPostponedReboot() {
  */
 function isSendStatus() {
 	return sendStatus;
+}
+
+/**
+ * Returns the current value of the upgrade-before-remove feature flag.
+ * 
+ * @return true in case upgrade-before-remove should be enabled, otherwise returns false.
+ */
+function isUpgradeBeforeRemove() {
+	return !noUpgradeBeforeRemove;
 }
 
 /**
@@ -4535,16 +4557,18 @@ function synchronizeProfile() {
 	 * in order to prevent re-installing already removed dependencies.
 	 */
 	// sort packages to upgrade the ones with highest priority first
-	var sortedUpgradeList = sortPackageNodes(removablesArray, "PRIORITY", 2);
-	for (var iSortedPkg = 0; iSortedPkg < sortedUpgradeList.length; iSortedPkg++) {
-		var upgradePkgNode = sortedUpgradeList[iSortedPkg];
-		// upgrade package if package is available on server database
-		var serverPackage = getPackageNode(getPackageID(upgradePkgNode));
-		if (serverPackage != null) {
-			logStatus("Remove: Checking status of '" + getPackageName(serverPackage) +
-					"' (" + (iSortedPkg+1) + "/" + sortedUpgradeList.length + ")");
-			// start upgrade first
-			installPackage(serverPackage);
+	if (isUpgradeBeforeRemove()) {
+		var sortedUpgradeList = sortPackageNodes(removablesArray, "PRIORITY", 2);
+		for (var iSortedPkg = 0; iSortedPkg < sortedUpgradeList.length; iSortedPkg++) {
+			var upgradePkgNode = sortedUpgradeList[iSortedPkg];
+			// upgrade package if package is available on server database
+			var serverPackage = getPackageNode(getPackageID(upgradePkgNode));
+			if (serverPackage != null) {
+				logStatus("Remove: Checking status of '" + getPackageName(serverPackage) +
+						"' (" + (iSortedPkg+1) + "/" + sortedUpgradeList.length + ")");
+				// start upgrade first
+				installPackage(serverPackage);
+			}
 		}
 	}
 
@@ -5329,6 +5353,11 @@ function parseArguments(argv) {
 		setSendStatus(true);
 	}
 
+	// check if upgrade-before-remove feature should be enabled
+	if (isArgSet(argv, "/noUpgradeBeforeRemove")) {
+		setUpgradeBeforeRemove(false);
+	}
+
 	// Process property named arguments that set values.
 	if (isArgSet(argv, "/forceinstall")) {
 		setForceInstall(true);
@@ -5684,6 +5713,16 @@ function setLogLevel(newLevel) {
  */
 function setNoNotify(newState) {
 	nonotify = newState;
+}
+
+/**
+ * Sets new state for the upgrade-before-remove flag.
+ * 
+ * @param newState set to true if you want to enable the
+ *                 upgraede-before-remove feature. Otherwise set false.
+ */
+function setUpgradeBeforeRemove(newState) {
+	noUpgradeBeforeRemove = !newState;
 }
 
 /**
