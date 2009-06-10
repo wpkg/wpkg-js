@@ -20,7 +20,7 @@ Summary:
 - Changed install success message wording.
 - Enhanced variable expansion within variable definitions.
 
-NEW: Added a new switch: /noUpgraeBeforeRemove.
+NEW: Added a new switch: /noUpgradeBeforeRemove.
      This switch allows to disable the upgrade-before-remove feature.
      Usually WPKG upgrades a package to the latest available version before it
 	 removes the package. This allows administrators to fix bugs in the package

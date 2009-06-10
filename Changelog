@@ -2,7 +2,7 @@
 = CHANGES FOR 1.1 release
 ===============================================================================
 Changes 2009-06-09, v1.1.1-RC2 by Rainer Meier <r.meier (at) wpkg.org>
-NEW: Added a new switch: /noUpgraeBeforeRemove.
+NEW: Added a new switch: /noUpgradeBeforeRemove.
      This switch allows to disable the upgrade-before-remove feature.
      Usually WPKG upgrades a package to the latest available version before it
 	 removes the package. This allows administrators to fix bugs in the package
