@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.1-RC2
+WPKG Version: 1.1.1-RC3
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-06-09
+Date        : 2009-06-14
 Status      : not released yet
 
 Changes/fixes visible to the user:
@@ -19,6 +19,7 @@ Summary:
 - Changed wording in database-inconsistency message.
 - Changed install success message wording.
 - Enhanced variable expansion within variable definitions.
+- Enhanced human-style version comparison.
 
 NEW: Added a new switch: /noUpgradeBeforeRemove.
      This switch allows to disable the upgrade-before-remove feature.
@@ -50,6 +51,26 @@ MOD: Changed Wording after successful installation of a package.
 MOD: Enhanced variable expansion within <variable /> nodes. If the value
      contains shell variables they are expanded immediately.
      Thanks to Chris Allen for reporting and Stefan Pendl for fix suggestion.
+MOD: The comparison of of version strings the same way how a human would read
+     it is quite difficult. Up to now WPKG supported only versions containing a
+     sequence of colon-separated digits. The algorithm has been re-worked to
+     support much more complicated version strings. Some examples include:
+     A        B              Result            
+     "1"      "2"            B is newer        
+     "1"      "15"           B is newer        
+     "1.0"    "1.2.b"        B is newer        
+     "1.35"   "1.35-2"       B is newer        
+     "1.35-2" "1.36"         B is newer        
+     "1.35R3" "1.36"         B is newer        
+     "1"      "1.0.00.0000"  Versions are equal
+     "1"      "1.0"          Versions are equal
+     "1.35"   "1.35-2"       B is newer        
+     "1.35-2" "1.35"         A is newer        
+     "1.35R3" "1.36R4"       B is newer        
+     "1.35-2" "1.35-2.0"     Versions are equal
+     "1.35.1" "1.35.1.0"     Versions are equal
+     Thanks to Jens Geile for asking an improved algorithm.
+
 
 Change notes
 ============

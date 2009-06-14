@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.1-RC2";
+var WPKG_VERSION = "1.1.1-RC3";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -6663,31 +6663,170 @@ function uniqueArray(array) {
 }
 
 /**
- * versionCompare - compare two executable versions.
+ * versionCompare - compare two version strings.
+ * The algorithm is supposed to deliver "human" results. It's not just
+ * comparing numbers but also allows versions with characters. Valid
+ * comparisons include:
+ * A        B              Result
+ * "1"      "2"            B is newer
+ * "1"      "15"           B is newer
+ * "1.0"    "1.2.b"        B is newer
+ * "1.35"   "1.35-2"       B is newer
+ * "1.35-2" "1.36"         B is newer
+ * "1.35R3" "1.36"         B is newer
+ * "1"      "1.0.00.0000"  Versions are equal
+ * "1"      "1.0"          Versions are equal
+ * "1.35"   "1.35-2"       B is newer
+ * "1.35-2" "1.35"         A is newer
+ * "1.35R3" "1.36R4"       B is newer
+ * "1.35-2" "1.35-2.0"     Versions are equal
+ * "1.35.1" "1.35.1.0"     Versions are equal
  * @return  0 if equal,<br>
  *         -1 if a < b,<br>
  *         +1 if a > b
- * NOTE: Version needs to follow the following format:
- * <number>.<number>[.<number>]*
- * Where number is an integer (non alpha-numeric)
  */
 function versionCompare(a, b) {
-	var as = a.split(".");
-	var bs = b.split(".");
-	var length = as.length;
-	var ret = 0;
+	// first split the version into sub-versions separated by dots
+	// eg. "1.00.1b20-R0" => 1, 00, 1b20-R0
+	// constants defining the return values
+	dinfo("Comparing version: '" + a + "' <=> '" + b + "'.");
+	var BNEWER = -1;
+	var ANEWER = 1;
+	var EQUAL = 0;
+	
+	var versionA = a.split(".");
+	var versionB = b.split(".");
+	var length = 0;
+	versionA.length >= versionB.length ? length = versionA.length : length = versionB.length;
+	var result = EQUAL;
 
-	// start on the left side and search for the first number which is different
+	// split by sub-version-numbers
+	// e.g. 1b20-R0" => 1b20, R0
 	for (var i = 0; i < length; i++) {
-		var av = parseInt(as[i]);
-		var bv = parseInt(bs[i]);
-		if (av < bv) {
-			ret = -1;
-			break;
-		} else if (av > bv) {
-			ret = 1;
+		var versionPartsA = new Array();
+		var versionPartsB = new Array();
+		var partsSplitter = new RegExp("[^0-9a-zA-Z]");
+		if( i < versionA.length ) {
+			versionPartsA = versionA[i].split(partsSplitter);
+		} else {
+			// there is no such part on A side
+			// assume 0
+			versionPartsA.push(0);
+		}
+		if( i < versionB.length ) {
+			versionPartsB = versionB[i].split(partsSplitter);
+		} else {
+			// there is no such part on B side
+			// assume 0
+			versionPartsB.push(0);
+		}
+		var versionParts = 0;
+		versionPartsA.length > versionPartsB.length ? versionParts = versionPartsA.length : versionParts = versionPartsB.length;
+
+		// split these parts into char/number fields
+		// e.g "1b20" => 1, b, 20
+		for (var j = 0; j < versionParts; j++) {
+			// get A-side version part
+			var versionPartA;
+			if( j < versionPartsA.length ) {
+				versionPartA = "" + versionPartsA[j];
+			} else {
+				// A does not have such a part, so B seems to be a higher revision
+				result = BNEWER;
+				break;
+			}
+			// get B-side version part
+			var versionPartB;
+			if( j < versionPartsB.length ) {
+				versionPartB = "" + versionPartsB[j];
+			} else {
+				// B does not have such a part, so A seems to be a higher revision
+				result = ANEWER;
+				break;
+			}
+			
+			// both versions have such a part, compare them
+			dinfo("Comparing version fragments: '" + versionPartA + "' <=> '" + versionPartB + "'");
+			
+			// first split the part into number/character parts
+			var numCharSplitter = new RegExp("([0-9]+)|([a-zA-Z]+)", "g");
+			var numCharPartsA = versionPartA.match(numCharSplitter);
+			var numCharPartsB = versionPartB.match(numCharSplitter);
+			var numCharLength = 0;
+			numCharPartsA.length > numCharPartsB.length ? numCharLength = numCharPartsA.length : numCharLength = numCharPartsB.length;
+			// now start comparing the parts
+			for (var k = 0; k < numCharLength; k++) {
+				var numCharPartA;
+				var numCharPartB;
+				// get A-side
+				if( k < numCharPartsA.length ) {
+					numCharPartA = numCharPartsA[k];
+				} else {
+					// A-side does not have such a part, so B seems to be a higher revision
+					result = BNEWER;
+					break;
+				}
+				if( k < numCharPartsB.length ) {
+					numCharPartB = numCharPartsB[k];
+				} else {
+					// B-side does not have such a part, so A seems to be a higher revision
+					result = ANEWER;
+					break;
+				}
+				
+				// both versions have such a part, compare them
+				// strip off leading zeroes first
+				var stripExpression = new RegExp("^[0 \t]*(.+)$")
+				var strippedA = numCharPartA.match(stripExpression);
+				numCharPartA = strippedA[1];
+
+				var strippedB = numCharPartB.match(stripExpression);
+				numCharPartB = strippedB[1];
+
+				var numCharSplitA = numCharPartA.split("");
+				var numCharSplitB = numCharPartB.split("");
+				if (numCharSplitB.length > numCharSplitA.length) {
+					// version B seems to be higher
+					result = BNEWER;
+					break;
+				} else if (numCharSplitA.length > numCharSplitB.length) {
+					// version a seems to be higher
+					result = ANEWER;
+					break;
+				}
+				
+				// both versions seem to have equal length, compare them
+				for (var l = 0; l < numCharSplitA.length; l++) {
+					var characterA = numCharSplitA[l];
+					var characterB = numCharSplitB[l];
+					if (characterB > characterA) {
+						// B seems to be newer
+						result = BNEWER;
+						break;
+					} else if( characterA > characterB) {
+						// A seems to be newer
+						result = ANEWER
+						break;
+					}
+				}
+				
+				// stop evaluating
+				if(result != EQUAL) {
+					break;
+				}
+			}
+			
+			// stop evaluating
+			if(result != EQUAL) {
+				break;
+			}
+		}
+		
+		// stop evaluating
+		if(result != EQUAL) {
 			break;
 		}
 	}
-	return ret;
+
+	return result;
 }

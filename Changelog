@@ -1,6 +1,27 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-06-14, v1.1.1-RC3 by Rainer Meier <r.meier (at) wpkg.org>
+MOD: The comparison of of version strings the same way how a human would read
+     it is quite difficult. Up to now WPKG supported only versions containing a
+     sequence of colon-separated digits. The algorithm has been re-worked to
+     support much more complicated version strings. Some examples include:
+     A        B              Result            
+     "1"      "2"            B is newer        
+     "1"      "15"           B is newer        
+     "1.0"    "1.2.b"        B is newer        
+     "1.35"   "1.35-2"       B is newer        
+     "1.35-2" "1.36"         B is newer        
+     "1.35R3" "1.36"         B is newer        
+     "1"      "1.0.00.0000"  Versions are equal
+     "1"      "1.0"          Versions are equal
+     "1.35"   "1.35-2"       B is newer        
+     "1.35-2" "1.35"         A is newer        
+     "1.35R3" "1.36R4"       B is newer        
+     "1.35-2" "1.35-2.0"     Versions are equal
+     "1.35.1" "1.35.1.0"     Versions are equal
+     Thanks to Jens Geile for asking an improved algorithm.
+
 Changes 2009-06-09, v1.1.1-RC2 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: Added a new switch: /noUpgradeBeforeRemove.
      This switch allows to disable the upgrade-before-remove feature.
