@@ -1,6 +1,12 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-06-15, v1.1.1-RC5 by Rainer Meier <r.meier (at) wpkg.org>
+MOD: Updated the list of volatile release markers (see previous change).
+NEW: Added the possibility to define "volatileReleaseMarker" parameters within
+     config.xml. This allows users to extend the list of volatile release
+     markers on-the-fly.
+
 Changes 2009-06-15, v1.1.1-RC4 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Updated version comparison algorithm to treat some version appendixes as
      "volatile". Volatile means that WPKG would claim that a revision witout

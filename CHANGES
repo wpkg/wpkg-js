@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.1-RC4
+WPKG Version: 1.1.1-RC5
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-06-14
+Date        : 2009-06-15
 Status      : not released yet
 
 Changes/fixes visible to the user:
@@ -21,6 +21,8 @@ Summary:
 - Enhanced variable expansion within variable definitions.
 - Enhanced human-style version comparison.
 - Improved human-style version comparison algorithm.
+- Extended volatile release marker list.
+- Added possibility to define volatile release markres in config.xml.
 
 NEW: Added a new switch: /noUpgradeBeforeRemove.
      This switch allows to disable the upgrade-before-remove feature.
@@ -83,6 +85,10 @@ MOD: Updated version comparison algorithm to treat some version appendixes as
      "1.5"    "1.5M3656"     A is newer (B is an "M"/milestone version)
      but (still)
      "1.5"    "1.5u3656"     B is newer (B is an update version)
+MOD: Updated the list of volatile release markers (see previous change).
+NEW: Added the possibility to define "volatileReleaseMarker" parameters within
+     config.xml. This allows users to extend the list of volatile release
+     markers on-the-fly.
 
 
 Change notes

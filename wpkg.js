@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.1-RC4";
+var WPKG_VERSION = "1.1.1-R5";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -461,6 +461,18 @@ var skipEventLog = false;
 
 /** holds an array of packages which were not removed due to the /noremove flag */
 var skippedRemoveNodes = null;
+
+/**
+ * Marks volatile releases and "inverts" the algorithm that a longer
+ * version number is newer. For example 1.0RC2 would be newer than 1.0 because
+ * it appends characters to the version. Using "rc" as a volatile release
+ * marker the algorithm ignores the appendix and assumes that the string which
+ * omits the marker is newer.
+ * Resulting in 1.0 to be treated as newer than 1.0RC2.
+ * NOTE: The strings are compared as lower-case. So use lower-case
+ * definitions only!
+ */
+var volatileReleaseMarkers = ["rc", "i", "m", "alpha", "beta", "pre", "prerelease"];
 
 /** stores if system is running on a 64-bit OS */
 var x64 = null;
@@ -5077,7 +5089,9 @@ function initializeConfig() {
 
 	// loop through all parameters
 	for (var i=0; i < param.length; i++) {
-		if(param[i].getAttribute("value") === "true" || param[i].getAttribute("value") === "false" ||
+		if (param[i].getAttribute("name") == "volatileReleaseMarker") {
+			volatileReleaseMarkers.push((param[i].getAttribute("value")).toLowerCase());
+		} else if(param[i].getAttribute("value") === "true" || param[i].getAttribute("value") === "false" ||
 			 param[i].getAttribute("value") === "null") {
 			// If value is boolean or null, we don't want " around it.
 			// Otherwise it'll be assigned as a string.
@@ -6665,8 +6679,15 @@ function uniqueArray(array) {
 /**
  * versionCompare - compare two version strings.
  * The algorithm is supposed to deliver "human" results. It's not just
- * comparing numbers but also allows versions with characters. Valid
- * comparisons include:
+ * comparing numbers but also allows versions with characters.
+ * Some version number contain appendices to the version string indicating
+ * "volatile" versions like "pre releases". For example some packages use
+ * versions like "1.0RC1" or "1.0alpha2". Usually a version like "1.0RC1" would
+ * be considered to be newer than "1.0" by the algorithm but in case of "RC"
+ * versions this would be wrong. To handle such cases a number of strings are
+ * defined in order to define such volatile releases.
+ * The list of prefixes is defined in the global volatileReleaseMarker array.
+ * Valid comparisons include:
  * A        B              Result
  * "1"      "2"            B is newer
  * "1"      "15"           B is newer
@@ -6685,7 +6706,7 @@ function uniqueArray(array) {
  * "1.5"    "1.5I3656"     A is newer (B is an "I"/intgration version)
  * "1.5"    "1.5M3656"     A is newer (B is an "M"/milestone version)
  * "1.5"    "1.5u3656"     B is newer (B is an update version)
- * As you can see above 
+ *
  * @return  0 if equal,<br>
  *         -1 if a < b,<br>
  *         +1 if a > b
@@ -6698,19 +6719,12 @@ function versionCompare(a, b) {
 	var BNEWER = -1;
 	var ANEWER = 1;
 	var EQUAL = 0;
-	
-	/*
-	 *  marks volatile releases and "inverts" the algorithm that a longer
-	 *  version number is newer. For example
-	 *  1.0RC2 would be newer than 1.0 because it appends charaters to the
-	 *  version. Using "rc" as a volatile release marker the algorithm ignores
-	 *  the appendix and assumes that the string which omits the marker is
-	 *  newer. Resulting in 1.0 to be treated as newer than 1.0RC2.
-	 *  NOTE: The strings are compared as lower-case. So use lower-case
-	 *  definitions only!
-	 */
-	var volatileReleaseMarker = ["rc", "i", "m"];
-	
+
+	// small optimization, in most cases the strings will be equal.
+	if (a == b) {
+		return EQUAL;
+	}
+
 	var versionA = a.split(".");
 	var versionB = b.split(".");
 	var length = 0;
@@ -6783,11 +6797,11 @@ function versionCompare(a, b) {
 					// a higher revision or appends a volatile version identifier
 					var bSideString = numCharPartsB[k];
 					// check if it matches one from the volatile list
-					for (var vId = 0; vId < volatileReleaseMarker.length; vId++) {
-						if (bSideString.toLowerCase() == volatileReleaseMarker[vId]) {
+					for (var vId = 0; vId < volatileReleaseMarkers.length; vId++) {
+						if (bSideString.toLowerCase() == volatileReleaseMarkers[vId]) {
 							dinfo("Special case: '" + a + "' is newer because '" + b + "' " +
 									"is considered to have a volatile version appendix (" +
-									volatileReleaseMarker[vId] + ").");
+									volatileReleaseMarkers[vId] + ").");
 							result = ANEWER;
 							break;
 						}
@@ -6805,11 +6819,11 @@ function versionCompare(a, b) {
 					// a higher revision or appends a volatile version identifier
 					var aSideString = numCharPartsA[k];
 					// check if it matches one from the volatile list
-					for (var volId = 0; volId < volatileReleaseMarker.length; volId++) {
-						if (aSideString.toLowerCase() == volatileReleaseMarker[volId]) {
+					for (var volId = 0; volId < volatileReleaseMarkers.length; volId++) {
+						if (aSideString.toLowerCase() == volatileReleaseMarkers[volId]) {
 							dinfo("Special case: '" + a + "' is newer because '" + b + "' " +
 									"is considered to have a volatile version appendix (" +
-									volatileReleaseMarker[volId] + ").");
+									volatileReleaseMarkers[volId] + ").");
 							result = BNEWER;
 							break;
 						}

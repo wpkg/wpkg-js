@@ -329,6 +329,36 @@
 
 	<!--
 		****************************************************************************
+		* Marks volatile releases and "inverts" the algorithm that a longer
+		* version number is newer. For example 1.0RC2 would be newer than 1.0 because
+		* it appends characters to the version. Using "rc" as a volatile release
+		* marker the algorithm ignores the appendix and assumes that the string which
+		* omits the marker is newer.
+		* Resulting in 1.0 to be treated as newer than 1.0RC2.
+		* Caution: Be careful defining volatile release markers because it could have
+		* undesired effects. For example specifying "b" would also make 1.0b5 appear
+		* to be older than 1.0 (where "b" is usually a build number appended to the
+		* version).
+		* So please change this parameter only if you really know what you're doing.
+		*
+		* Currently the built-in list contains the following appendices:
+		* "rc", "i", "m", "alpha", "beta", "pre", "prerelease"
+		*
+		* The parameter might be defined as many times as you like. Each entry will
+		* add another entry to the list of volatile version markers.
+		*
+		* Default value      : [built-in]
+		* Command-line switch: -
+		****************************************************************************
+	-->
+	<!--
+		<param name='volatileReleaseMarker' value='gamma' />
+		<param name='volatileReleaseMarker' value='delta' />
+		<param name='volatileReleaseMarker' value='testing' />
+	-->
+
+	<!--
+		****************************************************************************
 		****************************************************************************
 		*
 		*  Logging properties
