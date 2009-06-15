@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.1-RC3";
+var WPKG_VERSION = "1.1.1-RC4";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -6681,6 +6681,11 @@ function uniqueArray(array) {
  * "1.35R3" "1.36R4"       B is newer
  * "1.35-2" "1.35-2.0"     Versions are equal
  * "1.35.1" "1.35.1.0"     Versions are equal
+ * "1.3RC2" "1.3"          B is newer (special case where A is an "RC" version)
+ * "1.5"    "1.5I3656"     A is newer (B is an "I"/intgration version)
+ * "1.5"    "1.5M3656"     A is newer (B is an "M"/milestone version)
+ * "1.5"    "1.5u3656"     B is newer (B is an update version)
+ * As you can see above 
  * @return  0 if equal,<br>
  *         -1 if a < b,<br>
  *         +1 if a > b
@@ -6693,6 +6698,18 @@ function versionCompare(a, b) {
 	var BNEWER = -1;
 	var ANEWER = 1;
 	var EQUAL = 0;
+	
+	/*
+	 *  marks volatile releases and "inverts" the algorithm that a longer
+	 *  version number is newer. For example
+	 *  1.0RC2 would be newer than 1.0 because it appends charaters to the
+	 *  version. Using "rc" as a volatile release marker the algorithm ignores
+	 *  the appendix and assumes that the string which omits the marker is
+	 *  newer. Resulting in 1.0 to be treated as newer than 1.0RC2.
+	 *  NOTE: The strings are compared as lower-case. So use lower-case
+	 *  definitions only!
+	 */
+	var volatileReleaseMarker = ["rc", "i", "m"];
 	
 	var versionA = a.split(".");
 	var versionB = b.split(".");
@@ -6762,15 +6779,44 @@ function versionCompare(a, b) {
 				if( k < numCharPartsA.length ) {
 					numCharPartA = numCharPartsA[k];
 				} else {
-					// A-side does not have such a part, so B seems to be a higher revision
-					result = BNEWER;
+					// A-side does not have such a part, so B seems to be either
+					// a higher revision or appends a volatile version identifier
+					var bSideString = numCharPartsB[k];
+					// check if it matches one from the volatile list
+					for (var vId = 0; vId < volatileReleaseMarker.length; vId++) {
+						if (bSideString.toLowerCase() == volatileReleaseMarker[vId]) {
+							dinfo("Special case: '" + a + "' is newer because '" + b + "' " +
+									"is considered to have a volatile version appendix (" +
+									volatileReleaseMarker[vId] + ").");
+							result = ANEWER;
+							break;
+						}
+					}
+					if (result == EQUAL) {
+						// B is newer
+						result = BNEWER;
+					}
 					break;
 				}
 				if( k < numCharPartsB.length ) {
 					numCharPartB = numCharPartsB[k];
 				} else {
-					// B-side does not have such a part, so A seems to be a higher revision
-					result = ANEWER;
+					// B-side does not have such a part, so A seems to be either
+					// a higher revision or appends a volatile version identifier
+					var aSideString = numCharPartsA[k];
+					// check if it matches one from the volatile list
+					for (var volId = 0; volId < volatileReleaseMarker.length; volId++) {
+						if (aSideString.toLowerCase() == volatileReleaseMarker[volId]) {
+							dinfo("Special case: '" + a + "' is newer because '" + b + "' " +
+									"is considered to have a volatile version appendix (" +
+									volatileReleaseMarker[volId] + ").");
+							result = BNEWER;
+							break;
+						}
+					}
+					if (result == EQUAL) {
+						result = ANEWER;
+					}
 					break;
 				}
 				
@@ -6830,3 +6876,4 @@ function versionCompare(a, b) {
 
 	return result;
 }
+

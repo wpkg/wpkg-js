@@ -1,12 +1,26 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-06-15, v1.1.1-RC4 by Rainer Meier <r.meier (at) wpkg.org>
+MOD: Updated version comparison algorithm to treat some version appendixes as
+     "volatile". Volatile means that WPKG would claim that a revision witout
+     that suffix is newer than the one which carries this suffix. Usually a
+     version is assumed to be higher if it has an additional suffix but in case
+     of RC (Release Candidate), M (Milestone) and I (Integration) releases it's
+     usually the opposite way around. For example:
+     A        B              Result
+     "1.0RC2" "1.0"          B us newer (A is an "RC" version)
+     "1.5"    "1.5I3656"     A is newer (B is an "I"/intgration version)
+     "1.5"    "1.5M3656"     A is newer (B is an "M"/milestone version)
+     but (still)
+     "1.5"    "1.5u3656"     B is newer (B is an update version)
+
 Changes 2009-06-14, v1.1.1-RC3 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: The comparison of of version strings the same way how a human would read
      it is quite difficult. Up to now WPKG supported only versions containing a
      sequence of colon-separated digits. The algorithm has been re-worked to
      support much more complicated version strings. Some examples include:
-     A        B              Result            
+     A        B              Result
      "1"      "2"            B is newer        
      "1"      "15"           B is newer        
      "1.0"    "1.2.b"        B is newer        

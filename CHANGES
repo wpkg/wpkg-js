@@ -4,7 +4,7 @@
 
 Change notes
 ============
-WPKG Version: 1.1.1-RC3
+WPKG Version: 1.1.1-RC4
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2009-06-14
 Status      : not released yet
@@ -20,6 +20,7 @@ Summary:
 - Changed install success message wording.
 - Enhanced variable expansion within variable definitions.
 - Enhanced human-style version comparison.
+- Improved human-style version comparison algorithm.
 
 NEW: Added a new switch: /noUpgradeBeforeRemove.
      This switch allows to disable the upgrade-before-remove feature.
@@ -70,6 +71,18 @@ MOD: The comparison of of version strings the same way how a human would read
      "1.35-2" "1.35-2.0"     Versions are equal
      "1.35.1" "1.35.1.0"     Versions are equal
      Thanks to Jens Geile for asking an improved algorithm.
+MOD: Updated version comparison algorithm to treat some version appendixes as
+     "volatile". Volatile means that WPKG would claim that a revision witout
+     that suffix is newer than the one which carries this suffix. Usually a
+     version is assumed to be higher if it has an additional suffix but in case
+     of RC (Release Candidate), M (Milestone) and I (Integration) releases it's
+     usually the opposite way around. For example:
+     A        B              Result
+     "1.0RC2" "1.0"          B us newer (A is an "RC" version)
+     "1.5"    "1.5I3656"     A is newer (B is an "I"/intgration version)
+     "1.5"    "1.5M3656"     A is newer (B is an "M"/milestone version)
+     but (still)
+     "1.5"    "1.5u3656"     B is newer (B is an update version)
 
 
 Change notes
