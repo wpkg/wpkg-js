@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.1-R5";
+var WPKG_VERSION = "1.1.1-R6";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -5089,24 +5089,25 @@ function initializeConfig() {
 
 	// loop through all parameters
 	for (var i=0; i < param.length; i++) {
-		if (param[i].getAttribute("name") == "volatileReleaseMarker") {
+		var name = param[i].getAttribute("name");
+		var value= param[i].getAttribute("value");
+		if (name == "volatileReleaseMarker") {
 			volatileReleaseMarkers.push((param[i].getAttribute("value")).toLowerCase());
-		} else if(param[i].getAttribute("value") === "true" || param[i].getAttribute("value") === "false" ||
-			 param[i].getAttribute("value") === "null") {
+		} else if(value === "true" || value === "false" || value === "null") {
 			// If value is boolean or null, we don't want " around it.
 			// Otherwise it'll be assigned as a string.
 
 			// Here is where the <param name='...' ... /> is used as the variable name and assigned the
 			// <param ... value='...' /> value from the config.xml file.  We're using eval to do variable
 			// substitution for the variable name.
-			eval ( param[i].getAttribute("name") + " = " + param[i].getAttribute("value") );
+			eval ( name + " = " + value );
 		} else {
 			// Non-Boolean value, put " around it.
 
 			// Here is where the <param name='...' ... /> is used as the variable name and assigned the
 			// <param ... value='...' /> value from the config.xml file.  We're using eval to do variable
 			// substitution for the variable name.
-			eval ( param[i].getAttribute("name") + " = \"" + param[i].getAttribute("value") + "\"" );
+			eval ( name + " = \"" + value + "\"" );
 		}
 	}
 }

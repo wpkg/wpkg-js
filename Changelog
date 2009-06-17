@@ -1,6 +1,12 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-06-17, v1.1.1-RC6 by Rainer Meier <r.meier (at) wpkg.org>
+MOD: Updated profiles.xsd. However I could not find a problem with the current
+     profile definition but Brian reported on the mailing list that his editor
+     throws a validation error. So I changed the definition according to his
+     proposal.
+
 Changes 2009-06-15, v1.1.1-RC5 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Updated the list of volatile release markers (see previous change).
 NEW: Added the possibility to define "volatileReleaseMarker" parameters within
