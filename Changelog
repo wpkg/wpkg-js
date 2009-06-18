@@ -1,6 +1,11 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-06-18, v1.1.1-RC7 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: The /noUpgradeBeforeRemove remove switch was "on" by default. Somehow I
+     left that in the code by accident from my testing sessions.
+     Thanks to Stefan Pendl for reporting.
+
 Changes 2009-06-17, v1.1.1-RC6 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Updated profiles.xsd. However I could not find a problem with the current
      profile definition but Brian reported on the mailing list that his editor

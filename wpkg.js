@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.1-R6";
+var WPKG_VERSION = "1.1.1-R7";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -326,7 +326,7 @@ var sendStatus = false;
 /**
  * Set to true to disable upgrade-before-remove feature by default
  */
-var noUpgradeBeforeRemove = true;
+var noUpgradeBeforeRemove = false;
 
 /** use the following values:
  * Log level is defined as a bitmask. Just add sum up the values of each log

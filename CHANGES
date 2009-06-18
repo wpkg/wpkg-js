@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.1-RC6
+WPKG Version: 1.1.1-RC7
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-06-17
+Date        : 2009-06-18
 Status      : not released yet
 
 Changes/fixes visible to the user:
@@ -24,6 +24,7 @@ Summary:
 - Extended volatile release marker list.
 - Added possibility to define volatile release markres in config.xml.
 - Updated profiles.xsd
+- Fixed wrong default for /noUpgradeBeforeRemove switch
 
 NEW: Added a new switch: /noUpgradeBeforeRemove.
      This switch allows to disable the upgrade-before-remove feature.
@@ -94,6 +95,9 @@ MOD: Updated profiles.xsd. However I could not find a problem with the current
      profile definition but Brian reported on the mailing list that his editor
      throws a validation error. So I changed the definition according to his
      proposal.
+FIX: The /noUpgradeBeforeRemove remove switch was "on" by default. Somehow I
+     left that in the code by accident from my testing sessions.
+     Thanks to Stefan Pendl for reporting.
 
 
 Change notes
