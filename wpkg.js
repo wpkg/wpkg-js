@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.1-R7";
+var WPKG_VERSION = "1.1.1-R8";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -3207,7 +3207,7 @@ function installPackage(packageNode) {
 				var chainedStatus = installPackageReferences(packageNode, "chained");
 				if (chainedStatus) {
 					info(packageMessage +
-						 "Package and all chained packages ininstalled successfully.");
+						 "Package and all chained packages installed successfully.");
 
 				} else {
 					info(packageMessage +

@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.1-RC7
+WPKG Version: 1.1.1-RC8
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-06-18
+Date        : 2009-06-19
 Status      : not released yet
 
 Changes/fixes visible to the user:
@@ -25,6 +25,7 @@ Summary:
 - Added possibility to define volatile release markres in config.xml.
 - Updated profiles.xsd
 - Fixed wrong default for /noUpgradeBeforeRemove switch
+- Fixed typo in install-success message. Fixes Bug 163.
 
 NEW: Added a new switch: /noUpgradeBeforeRemove.
      This switch allows to disable the upgrade-before-remove feature.
@@ -98,6 +99,12 @@ MOD: Updated profiles.xsd. However I could not find a problem with the current
 FIX: The /noUpgradeBeforeRemove remove switch was "on" by default. Somehow I
      left that in the code by accident from my testing sessions.
      Thanks to Stefan Pendl for reporting.
+FIX: Fixed typo in install-success notification:
+     "Package and all chained packages ininstalled successfully."
+     changed to
+     "Package and all chained packages installed successfully."
+     Thanks to Stefan Pendl for reporting.
+     Fixes Bug 163.
 
 
 Change notes

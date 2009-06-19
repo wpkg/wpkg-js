@@ -1,6 +1,14 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-06-19, v1.1.1-RC8 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed typo in install-success notification:
+     "Package and all chained packages ininstalled successfully."
+     changed to
+     "Package and all chained packages installed successfully."
+     Thanks to Stefan Pendl for reporting.
+     Fixes Bug 163.
+
 Changes 2009-06-18, v1.1.1-RC7 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: The /noUpgradeBeforeRemove remove switch was "on" by default. Somehow I
      left that in the code by accident from my testing sessions.
