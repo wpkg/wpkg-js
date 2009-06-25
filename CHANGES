@@ -4,10 +4,10 @@
 
 Change notes
 ============
-WPKG Version: 1.1.1-RC9
+WPKG Version: 1.1.1
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2009-06-25
-Status      : not released yet
+Status      : released
 
 Changes/fixes visible to the user:
 
@@ -109,6 +109,7 @@ FIX: Fixed typo in install-success notification:
 FIX: Fixed WPKG quit if a variable definition appears twice (re-defined). For
      example if a variable is defined in profiles.xml and overwritten in
      hosts.xml.
+     Thanks to Jindrich Vorlicek for reporting.
      Fixes Bug 156.
 
 
