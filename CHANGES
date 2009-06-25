@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.1-RC8
+WPKG Version: 1.1.1-RC9
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-06-19
+Date        : 2009-06-25
 Status      : not released yet
 
 Changes/fixes visible to the user:
@@ -26,6 +26,7 @@ Summary:
 - Updated profiles.xsd
 - Fixed wrong default for /noUpgradeBeforeRemove switch
 - Fixed typo in install-success message. Fixes Bug 163.
+- Fixed variable overwriting. Fixes Bug 156.
 
 NEW: Added a new switch: /noUpgradeBeforeRemove.
      This switch allows to disable the upgrade-before-remove feature.
@@ -105,6 +106,10 @@ FIX: Fixed typo in install-success notification:
      "Package and all chained packages installed successfully."
      Thanks to Stefan Pendl for reporting.
      Fixes Bug 163.
+FIX: Fixed WPKG quit if a variable definition appears twice (re-defined). For
+     example if a variable is defined in profiles.xml and overwritten in
+     hosts.xml.
+     Fixes Bug 156.
 
 
 Change notes

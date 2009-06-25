@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.1-R8";
+var WPKG_VERSION = "1.1.1-RC9";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -2835,7 +2835,27 @@ function getVariables(XMLNode, dictionary) {
 		var variableValue = variableNodes[i].getAttribute("value");
 		variableValue = shell.ExpandEnvironmentStrings(variableValue);
 		dinfo("Got variable '" + variableName + "' of value '" + variableValue + "'");
-		variables.Add(variableName, variableValue);
+
+		// remove eventually existing variable
+		// I don't like to use
+		// variables.Item(variableName)=variableValue;
+		// because my IDE/parser treats it as an error:
+		// "The left-hand side of an assignment must be a variable"
+		try {
+			variables.Remove(variableName);
+		} catch(e) {
+			dinfo("Variable '" + variableName + "' was not defined before. Creating now.");
+		}
+		try {
+			variables.Add(variableName, variableValue);
+		} catch(e) {
+			var message = "Variable '" + variableName + "' of value '" + variableValue + "'" +
+				" could not be assigned to dictionary!";
+			if (isQuitOnError()) {
+				throw new Error(message);
+			}
+			error(message);
+		}
 	}
 
 	return variables;
