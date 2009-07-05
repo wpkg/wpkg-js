@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.1";
+var WPKG_VERSION = "1.1.2-RC1";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -653,16 +653,28 @@ function appendProfileDependencies(profileArray, profileNode) {
  * @throws Error Thows error in case of invalid XML node definition
  */
 function checkCondition(checkNode) {
-	var checkType = checkNode.getAttribute("type");
-	var checkCond = checkNode.getAttribute("condition");
-	var checkPath = checkNode.getAttribute("path");
-	var checkValue = checkNode.getAttribute("value");
+	var shell = new ActiveXObject("WScript.Shell");
 
+	// geet attributes of check
+	var checkType = checkNode.getAttribute("type");
 	// Sanity check: must have Type set here.
 	if (checkType == null) {
 		throw new Error("Check Type is null - this is not permitted. Perhaps a typo? " +
 						"To help find it, here are the other pieces of information: " +
 						"condition='"+checkCond+"', path='"+checkPath+"', value='"+checkValue+"'");
+	}
+	var checkCond = checkNode.getAttribute("condition");
+	var checkPath = checkNode.getAttribute("path");
+	var checkValue = checkNode.getAttribute("value");
+
+	// get expanded values for path and value used by some checks
+	var checkPathExpanded = null;
+	if (checkPath != null) {
+		checkPathExpanded = shell.ExpandEnvironmentStrings(checkPath);
+	}
+	var checkValueExpanded = null;
+	if (checkValue != null) {
+		checkValueExpanded = shell.ExpandEnvironmentStrings(checkValue);
 	}
 
 	switch(checkType) {
@@ -682,9 +694,12 @@ function checkCondition(checkNode) {
 				// Some debugging information.
 				dinfo("The registry path '" + checkPath + "' exists: the check was successful");
 				return true;
+			} else if(getRegistryValue(checkPathExpanded) != null) {
+				dinfo("The expanded registry path '" + checkPathExpanded + "' exists: the check was successful");
 			} else {
-				// Some debugging information.
-				dinfo("The registry path '" + checkPath + "' does not exist: the check failed");
+				// path does not exist
+				dinfo("Neither the registry path '" + checkPath + "' nor its expanded value of '" +
+						checkPathExpanded + "' exist: the check failed");
 				return false;
 			}
 		case "equals":
@@ -694,8 +709,16 @@ function checkCondition(checkNode) {
 
 			// check if value is eventually null (non-existing)
 			if (readValue == null) {
-				dinfo("The registry path '" + checkPath + "' did not exist. Check failed.");
-				return false;
+				// the path might have to be expanded
+				readValue = getRegistryValue(checkPathExpanded);
+				if (readValue == null) {
+					dinfo("The registry path '" + checkPath + "' did not exist. Check failed.");
+					return false;
+				} else {
+					dinfo("The expanded registry path '" + checkPathExapanded + "' could be read.");
+				}
+			} else {
+				dinfo("The registry path '" + checkPath+ "' could be read.");
 			}
 
 			// try treating the value as array
@@ -721,11 +744,9 @@ function checkCondition(checkNode) {
 				return true;
 			} else {
 				// try if expanded value matches (case-insensitive)
-				var registryCompareShell = new ActiveXObject("WScript.Shell");
-				expandedCheckValue = registryCompareShell.ExpandEnvironmentStrings(checkValue);
-				if (registyValue.toLowerCase() == expandedCheckValue.toLowerCase()) {
+				if (registyValue.toLowerCase() == checkValueExpanded.toLowerCase()) {
 					dinfo("The registry path '" + checkPath + "' contained the expanded value: '" +
-						  expandedCheckValue + "'. The check was successful");
+							checkValueExpanded + "'. The check was successful");
 					  return true;
 				} else {
 					info("The registry path '" + checkPath + "' did not contain the value: '" +
@@ -749,19 +770,18 @@ function checkCondition(checkNode) {
 		}
 
 		// expand environment variables
-		// TODO: Use this type of shell everywhere?
-		var fileCompareShell = WScript.CreateObject("WScript.Shell");
-		checkPath = fileCompareShell.ExpandEnvironmentStrings(checkPath);
+		// use only expanded value here
+		checkPath = checkPathExpanded;
 		
 		if (checkCond == "exists") {
 			var fso = new ActiveXObject("Scripting.FileSystemObject");
 			if (fso.FileExists(checkPath)) {
 				// Some debugging information.
-				dinfo("The path '"+checkPath+"' exists: the test was successful");
+				dinfo("The path '" + checkPath + "' exists: the test was successful");
 				return true;
 			} else {
 				// Some debugging information.
-				dinfo("The path '"+checkPath+"' does not exist: the test failed");
+				dinfo("The path '" + checkPath + "' does not exist: the test failed");
 				return false;
 			}
 
@@ -775,13 +795,13 @@ function checkCondition(checkNode) {
 								"', value='" + checkValue + "'");
 			}
 
-			filesize=getFileSize(checkPath);
+			var filesize = getFileSize(checkPath);
 			if (filesize == checkValue) {
-				dinfo("The file '"+checkPath+"' has size "+filesize+": the test was successful");
+				dinfo("The file '" + checkPath + "' has size " + filesize + ": the test was successful");
 				return true;
 			} else {
-				dinfo("The file '"+checkPath+"' has size "+filesize+" - wanted "+
-						checkValue+": the test fails");
+				dinfo("The file '" + checkPath + "' has size " + filesize + " - wanted " +
+						checkValue + ": the test fails");
 			}
 		} else if (checkCond.substring(0,7) == "version") {
 			// Sanity check: Must have a value set for version check.
@@ -860,6 +880,13 @@ function checkCondition(checkNode) {
 							"', path='" + checkPath + "'");
 		}
 		var uninstallLocations = scanUninstallKeys(checkPath);
+		// if expanded path is different to path read these keys too
+		if (checkPath != checkPathExpanded) {
+			var uninstallLocationsExpanded = scanUninstallKeys(checkPathExpanded);
+			for (var i=0; i < uninstallLocationsExpanded.length; i++) {
+				uninstallLocations.push(uninstallLocationsExpanded[i]);
+			}
+		}
 
 		if (checkCond == "exists") {
 			if (uninstallLocations.length > 0) {
@@ -957,9 +984,9 @@ function checkCondition(checkNode) {
 			checkValue = parseInt(checkValue);
 		}
 
-		// execute scit and catch return code
-		var shell = new ActiveXObject("WScript.Shell");
-		checkPath=shell.ExpandEnvironmentStrings(checkPath);
+		// use expanded path only
+		checkPath = checkPathExpanded;
+		// execute and catch return code
 		var exitCode = exec(checkPath, 3600, null);
 
 		var executeResult = false;

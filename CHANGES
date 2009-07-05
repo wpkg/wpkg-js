@@ -4,6 +4,33 @@
 
 Change notes
 ============
+WPKG Version: 1.1.2-RC1
+Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
+Date        : 2009-07-05
+Status      : released
+
+Changes/fixes visible to the user:
+
+Summary:
+- Added path/value expansion for registry checks. Fixes Bug 139.
+- Added variable expansion for registry uninstall searches. 
+
+NEW: Registry path checks can now contain variables in the form of %VAR% too.
+     Variable expansion is allowed for the value attribute too. Please note
+     that WPKG first tries to locate the unexpanded key and compare unexpanded
+     values. For example if you use a registry equal check for the value of
+     "%APPDATA%" then it first tries to look for the "%APPDATA%" string and
+     only if this value does not exist it will compare the expanded value.
+     This allows you to still match REG_EXPAND_SZ values which contain
+     variable definitions.
+     This should fix Bug 139 as reported on Bugzilla.
+     Thanks to "graham" for reporting.
+NEW: Variable expansion (see Bug 139) is now supported for uninstall entries as
+     as well.
+
+
+Change notes
+============
 WPKG Version: 1.1.1
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2009-06-25
