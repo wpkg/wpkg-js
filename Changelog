@@ -1,6 +1,14 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-07-10, v1.1.2-RC2 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed a couple of typos. Thanks to Malte Starostik for reporting.
+NEW: Added additional output to the status printer (when /sendStatus is
+     enabled) when installPackage() performs installation tasks and therefore
+     takes some time to finish. This allows external tools to inform the user
+     about ongoing actions.
+     Thanks to Malte Starostik for the suggestion.
+
 Changes 2009-06-25, v1.1.2-RC1 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: Registry path checks can now contain variables in the form of %VAR% too.
      Variable expansion is allowed for the value attribute too. Please note

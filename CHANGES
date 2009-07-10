@@ -14,6 +14,8 @@ Changes/fixes visible to the user:
 Summary:
 - Added path/value expansion for registry checks. Fixes Bug 139.
 - Added variable expansion for registry uninstall searches. 
+- Fixed typos.
+- Added additional status print messages on installation tasks.
 
 NEW: Registry path checks can now contain variables in the form of %VAR% too.
      Variable expansion is allowed for the value attribute too. Please note
@@ -27,6 +29,12 @@ NEW: Registry path checks can now contain variables in the form of %VAR% too.
      Thanks to "graham" for reporting.
 NEW: Variable expansion (see Bug 139) is now supported for uninstall entries as
      as well.
+FIX: Fixed a couple of typos. Thanks to Malte Starostik for reporting.
+NEW: Added additional output to the status printer (when /sendStatus is
+     enabled) when installPackage() performs installation tasks and therefore
+     takes some time to finish. This allows external tools to inform the user
+     about ongoing actions.
+     Thanks to Malte Starostik for the suggestion.
 
 
 Change notes

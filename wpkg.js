@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.2-RC1";
+var WPKG_VERSION = "1.1.2-RC2";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -655,7 +655,7 @@ function appendProfileDependencies(profileArray, profileNode) {
 function checkCondition(checkNode) {
 	var shell = new ActiveXObject("WScript.Shell");
 
-	// geet attributes of check
+	// get attributes of check
 	var checkType = checkNode.getAttribute("type");
 	// Sanity check: must have Type set here.
 	if (checkType == null) {
@@ -1860,12 +1860,12 @@ function getLocalizedString(stringID) {
 /**
  * Returns array of package IDs which includes package IDs of chained
  * packages.
- * Returns emtpy array in case the package does not have any chained packages.
+ * Returns empty array in case the package does not have any chained packages.
  *
  * @param packageNode the package node to read the list of chained packages
  *                    from
  * @param packageList optional reference to an array which is used to insert
- *                    the chaned packages to. Specify null to create a new
+ *                    the chained packages to. Specify null to create a new
  *                    Array
  * @return Array specified in packageList parameter extended by package IDs
  *         (string values) which represent the chained packages
@@ -2622,7 +2622,7 @@ function getProfilePackageInstallDate(packageNode) {
  * (regardless if the package definition exists) have a look at
  * getProfilePackageIDs().
  *
- * @return array of packagenodes applying to the assigned profile(s)
+ * @return array of package nodes applying to the assigned profile(s)
  */
 function getProfilePackageNodes() {
 	if (profilePackageNodes == null) {
@@ -2630,7 +2630,7 @@ function getProfilePackageNodes() {
 		var profilePackageNodes = new Array();
 
 		/* get package IDs which apply to the profile (without dependencies,
-		 * includes and chaned packages) regardless if the package definition
+		 * includes and chained packages) regardless if the package definition
 		 * is available or not.
 		 */
 		var packageIDs = getProfilePackageIDs();
@@ -3113,6 +3113,7 @@ function installPackage(packageNode) {
 
 			// print event log entry
 			info("Installing '" + packageName + "' (" + packageID + ")...");
+			logStatus("Performing operation (" + installType + ") on '" + packageName + "' (" + packageID + ")");
 
 			// stores if the package needs a reboot after installation
 			var rebootRequired = false;
@@ -3258,7 +3259,7 @@ function installPackage(packageNode) {
 
 				} else {
 					info(packageMessage +
-					"Package installed but at least one chaned package failed to install.");
+					"Package installed but at least one chained package failed to install.");
 				}
 				
 				// Reboot the system if needed.
