@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.2-RC2";
+var WPKG_VERSION = "1.1.2-RC3";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -6115,7 +6115,7 @@ function getLocale() {
 		var regLocale = getRegistryValue(localePath);
 		if (regLocale != null) {
 			// trim leading zeroes
-			locale = trimLeadingZeroes(regLocale).toLowerCase();
+			var locale = trimLeadingZeroes(regLocale).toLowerCase();
 			dinfo("Found system locale: " + locale);
 			LCID = locale;
 		} else {

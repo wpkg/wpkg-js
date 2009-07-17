@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.2-RC1
+WPKG Version: 1.1.2-RC3
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-07-05
+Date        : 2009-07-17
 Status      : released
 
 Changes/fixes visible to the user:
@@ -16,6 +16,7 @@ Summary:
 - Added variable expansion for registry uninstall searches. 
 - Fixed typos.
 - Added additional status print messages on installation tasks.
+- Fixed exception when getting system locale on some systems.
 
 NEW: Registry path checks can now contain variables in the form of %VAR% too.
      Variable expansion is allowed for the value attribute too. Please note
@@ -35,6 +36,8 @@ NEW: Added additional output to the status printer (when /sendStatus is
      takes some time to finish. This allows external tools to inform the user
      about ongoing actions.
      Thanks to Malte Starostik for the suggestion.
+FIX: Retrieving the system locale caused an exception on some systems.
+     Thanks to Simon Kelsall for reporting.
 
 
 Change notes
