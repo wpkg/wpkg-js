@@ -4,7 +4,7 @@
 
 Change notes
 ============
-WPKG Version: 1.1.2-RC3
+WPKG Version: 1.1.2-RC4
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2009-07-17
 Status      : released
@@ -17,6 +17,7 @@ Summary:
 - Fixed typos.
 - Added additional status print messages on installation tasks.
 - Fixed exception when getting system locale on some systems.
+- Another small fix for system locale read.
 
 NEW: Registry path checks can now contain variables in the form of %VAR% too.
      Variable expansion is allowed for the value attribute too. Please note
@@ -38,6 +39,9 @@ NEW: Added additional output to the status printer (when /sendStatus is
      Thanks to Malte Starostik for the suggestion.
 FIX: Retrieving the system locale caused an exception on some systems.
      Thanks to Simon Kelsall for reporting.
+FIX: Fixed another small problem when locating system locales which could lead
+     to an exception in case the "HKCU\Control Panel\International\Locale" key
+     does not exist.
 
 
 Change notes

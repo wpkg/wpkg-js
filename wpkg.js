@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.2-RC3";
+var WPKG_VERSION = "1.1.2-RC4";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -6120,7 +6120,7 @@ function getLocale() {
 			LCID = locale;
 		} else {
 			LCID = defaultLocale;
-			dinfo("Unable to locate system locale. Using default locale: " + locale);
+			dinfo("Unable to locate system locale. Using default locale: " + defaultLocale);
 		}
 	}
 
