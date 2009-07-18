@@ -18,6 +18,8 @@ Summary:
 - Added additional status print messages on installation tasks.
 - Fixed exception when getting system locale on some systems.
 - Another small fix for system locale read.
+- Moved documents to documents/ folder.
+- Updated some documentation.
 
 NEW: Registry path checks can now contain variables in the form of %VAR% too.
      Variable expansion is allowed for the value attribute too. Please note
@@ -42,6 +44,9 @@ FIX: Retrieving the system locale caused an exception on some systems.
 FIX: Fixed another small problem when locating system locales which could lead
      to an exception in case the "HKCU\Control Panel\International\Locale" key
      does not exist.
+MOD: Moved documents to the documents/ sub-folder in order to clean up the root
+     directory.
+MOD: Small corrections and updates to some documents.
 
 
 Change notes
