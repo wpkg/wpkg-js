@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.2-RC4";
+var WPKG_VERSION = "1.1.2-RC5";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -587,9 +587,12 @@ function addNode(XMLNode, subNode) {
  * ID already exists it will be replaced.
  *
  * @param packageNode the package XML node to add.
+ * @param saveImmediately Set to true in order to save settings immediately
+ *        after adding. Settings will not be saved immediately if value is
+ *        false.
  * @return true in case of success, otherwise returns false
  */
-function addSettingsNode(packageNode) {
+function addSettingsNode(packageNode, saveImmediately) {
 	// first remove entry if one already exists
 
 	// get current settings node
@@ -600,14 +603,19 @@ function addSettingsNode(packageNode) {
 		dinfo("Removing currently existing settings node first: '" +
 				getPackageName(settingsNode) + "' (" + getPackageID(settingsNode) +
 				"), Revision " + getPackageRevision(settingsNode));
-		removeSetingsNode(settingsNode);
+		removeSettingsNode(settingsNode, false);
 	}
 
 	dinfo("Adding settings node: '" +
 			 getPackageName(packageNode) + "' (" + getPackageID(packageNode) +
 			 "), Revision " + getPackageRevision(packageNode));
 
-	return addNode(getSettings(), packageNode);
+	var success = addNode(getSettings(), packageNode);
+	// save settings if remove was successful
+	if (success && saveImmediately) {
+		saveSettings();
+	}
+	return success;
 }
 
 /**
@@ -1256,13 +1264,18 @@ function fillSettingsWithInstalled() {
 	var packagesNodes = getPackageNodes();
 
 	// check each available package
+	var foundPackage = false;
 	for (var i = 0; i < packagesNodes.length; i++) {
 		var packNode = packagesNodes[i];
 
 		// add package node to settings if it is installed
 		if (isInstalled(packNode)) {
-			addSettingsNode(packNode);
+			addSettingsNode(packNode, false);
+			foundPackage = true;
 		}
+	}
+	if (foundPackage) {
+		saveSettings();
 	}
 }
 
@@ -2990,7 +3003,7 @@ function installPackage(packageNode) {
 					packagesProcessed.push(packageNode);
 
 					// append new node to local xml
-					addSettingsNode(packageNode);
+					addSettingsNode(packageNode, true);
 
 					// install all dependencies
 					var depSuccess = installPackageReferences(packageNode, "dependencies");
@@ -3249,7 +3262,7 @@ function installPackage(packageNode) {
 			} else {
 				success = true;
 				// append new node to local xml
-				addSettingsNode(packageNode);
+				addSettingsNode(packageNode, true);
 				
 				// install chained packages
 				var chainedStatus = installPackageReferences(packageNode, "chained");
@@ -3865,7 +3878,7 @@ function removePackage(packageNode) {
 				// package not installed - remove from local settings file
 				dinfo(message + "Package " + packageName +  " (" + packageID +
 					") will be removed from local settings because it is not installed.");
-				removeSetingsNode(packageNode);
+				removeSetitngsNode(packageNode, true);
 	
 				// package seems to be removed
 				success = true;
@@ -3940,7 +3953,7 @@ function removePackage(packageNode) {
 									// if package is a zombie and not referenced within the profile
 									// remove the settings entry
 									if(!referenceFound && !isNoForcedRemove()) {
-										removeSetingsNode(packageNode);
+										removeSettingsNode(packageNode, true);
 										info("Removed '" + packageName + "' ("
 											+ packageID + ") from local settings.\n" +
 												"Package initiated immediate reboot and is a zombie.");
@@ -4018,7 +4031,7 @@ function removePackage(packageNode) {
 			// "/noforcedremoval" parameter was set
 			if (!isInstalled(packageNode)) {
 				// Remove package node from local xml.
-				removeSetingsNode(packageNode);
+				removeSettingsNode(packageNode, true);
 	
 				if (rebootRequired || rebootAttr == "true") {
 					info("Removal of " + packageName + " successful, system " +
@@ -4044,7 +4057,7 @@ function removePackage(packageNode) {
 					// if package is a zombie and not referenced within the profile
 					// remove the settings entry
 					if(!referenced && !isNoForcedRemove()) {
-						removeSetingsNode(packageNode);
+						removeSettingsNode(packageNode, true);
 						warning("Errors occurred while removing '" + packageName + "' ("
 							+ packageID + ").\nPackage has been removed anyway because it was a zombie " +
 							"and not referenced within the profile.");
@@ -4183,10 +4196,19 @@ function removePackagesDependent(packageNode) {
 /**
  * Removes a package node from the setings XML node
  *
+ * @param packageNode The package node to be removed from settings.
+ * @param saveImmediately Set to true in order to save settings immediately
+ *        after removing. Settings will not be saved immediately if value is
+ *        false.
  * @return Returns true in case of success, returns false if no node could be removed
  */
-function removeSetingsNode(packageNode) {
-	return removeNode(getSettings(), packageNode);
+function removeSettingsNode(packageNode, saveImmediately) {
+	var success = removeNode(getSettings(), packageNode);
+	// save settings if remove was successful
+	if (success && saveImmediately) {
+		saveSettings();
+	}
+	return success;
 }
 
 /**
@@ -4541,7 +4563,7 @@ function sortSettings() {
 
 	// fill new settings node with sorted packages (same order)
 	for (var i=0; i<sortedPackages.length; i++) {
-		addSettingsNode(sortedPackages[i]);
+		addSettingsNode(sortedPackages[i], false);
 	}
 }
 
@@ -4892,7 +4914,8 @@ function uniqueAttributeNodes(nodes, attribute) {
  */
 function cleanup() {
 	// write settings XML file
-	saveSettings();
+	// no need as we save on each settings modification now.
+	// saveSettings();
 
 	// close log file
 	// do not close  the file if reboot is in progress
@@ -6306,11 +6329,16 @@ function loadPackageEnv(packageNode) {
 		var procEnv=new ActiveXObject("WScript.Shell").Environment("Process");
 		// apply variable keys to environment
 		var variableKeys = variables.keys().toArray();
-		for (var i=0; i < variableKeys.length; i++) {
+		for (var i = 0; i < variableKeys.length; i++) {
 			var key = variableKeys[i];
-			var val = variables.Item(key);
+			var value = variables.Item(key);
 			dinfo("Variable " + key + " = " + val);
-			procEnv(key) = val;
+			// yields warning in my IDE:
+			// procEnv(key) = val;
+			if (procEnv.Exist(key)) {
+				procEnv.Remove(key);
+			}
+			procEnv.add(key, value);
 		}
 }
 
@@ -6318,14 +6346,18 @@ function loadPackageEnv(packageNode) {
  * To restore the environment.
  */
 function loadEnv() {
-	var procEnv=new ActiveXObject("WScript.Shell").Environment("Process");
-	for(e=new Enumerator(procEnv); !e.atEnd(); e.moveNext()) {
-		var env=e.item(e);
-		var RetVal = env.split("=");
-		var name=RetVal[0];
-		if (name!="") {
-			if (oldEnv.Exists(name)) {
-				procEnv(name)=oldEnv(name);
+	var procEnv = new ActiveXObject("WScript.Shell").Environment("Process");
+	for(e = new Enumerator(procEnv); !e.atEnd(); e.moveNext()) {
+		var env = e.item(e);
+		var RetVal = env.split("=", 1);
+		var key = RetVal[0];
+		if (key != null && key != "") {
+			if (oldEnv.Exists(key)) {
+				procEnv(key)=oldEnv(key);
+				// yields warning in my IDE:
+				// procEnv.Remove(key);
+				// var valueStartOffset = key + 1;
+				// procEnv.add(key, env.substr(valueStartOffset));
 			} else {
 				procEnv.Remove(name);
 			}
