@@ -1,6 +1,11 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-07-29, v1.1.2-RC6 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: The environment set changes done in previous release did not work as$
+     expected. WSH does not provide convenient methods to modify the
+     environment. Maybe I will find a work-around later...
+
 Changes 2009-07-28, v1.1.2-RC5 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Modified bahavior of WPKG whensaving settings (wpkg.xml). Now the settings
      are saved immediately after modification instead of just when WPKG

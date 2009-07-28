@@ -4,10 +4,10 @@
 
 Change notes
 ============
-WPKG Version: 1.1.2-RC5
+WPKG Version: 1.1.2-RC6
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-07-28
-Status      : released
+Date        : 2009-07-29
+Status      : not released-yet
 
 Changes/fixes visible to the user:
 
@@ -22,6 +22,7 @@ Summary:
 - Updated some documentation.
 - WPKG now saves progress immediately to settings (wpkg.xml)
 - Environment load/restore code changes.
+- Revert partially the environment load/restore code changes.
 
 NEW: Registry path checks can now contain variables in the form of %VAR% too.
      Variable expansion is allowed for the value attribute too. Please note
@@ -58,6 +59,9 @@ MOD: Modified bahavior of WPKG whensaving settings (wpkg.xml). Now the settings
 MOD: Changed some code to load package environment and and when restoring
      previous environment to prevent some IDE errors (but cscript somehow seems
      to accept the code).
+FIX: The environment set changes done in previous release did not work as$
+     expected. WSH does not provide convenient methods to modify the
+     environment. Maybe I will find a work-around later...
 
 
 Change notes

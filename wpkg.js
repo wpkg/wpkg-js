@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.2-RC5";
+var WPKG_VERSION = "1.1.2-RC6";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -6334,11 +6334,13 @@ function loadPackageEnv(packageNode) {
 			var value = variables.Item(key);
 			dinfo("Variable " + key + " = " + val);
 			// yields warning in my IDE:
-			// procEnv(key) = val;
+			procEnv(key) = value;
+			/*
 			if (procEnv.Exist(key)) {
 				procEnv.Remove(key);
 			}
 			procEnv.add(key, value);
+			*/
 		}
 }
 
