@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.2-RC6";
+var WPKG_VERSION = "1.1.2-RC7";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -6332,7 +6332,7 @@ function loadPackageEnv(packageNode) {
 		for (var i = 0; i < variableKeys.length; i++) {
 			var key = variableKeys[i];
 			var value = variables.Item(key);
-			dinfo("Variable " + key + " = " + val);
+			dinfo("Variable " + key + " = " + value);
 			// yields warning in my IDE:
 			procEnv(key) = value;
 			/*
@@ -6361,7 +6361,7 @@ function loadEnv() {
 				// var valueStartOffset = key + 1;
 				// procEnv.add(key, env.substr(valueStartOffset));
 			} else {
-				procEnv.Remove(name);
+				procEnv.Remove(key);
 			}
 		}
 	}

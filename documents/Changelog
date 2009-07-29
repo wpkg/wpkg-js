@@ -1,6 +1,13 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-07-29, v1.1.2-RC7 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed two more bugs introduced in 1.1.2-RC6 regarding environment
+     handling.
+     Fixes Bug 164.
+     Fixes Bug 165.
+     Thanks to Stefan Pendl.
+
 Changes 2009-07-29, v1.1.2-RC6 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: The environment set changes done in previous release did not work as$
      expected. WSH does not provide convenient methods to modify the
