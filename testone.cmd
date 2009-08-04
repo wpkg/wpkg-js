@@ -18,7 +18,7 @@ if errorlevel 1 goto error
 goto ok
 :error
 echo Test %1 %2 failed.
-copy wpkg.xml results/%1-%2%WPKGVERSION%-error-wpkg.xml >nul
+copy wpkg.xml results\%1-%2%WPKGVERSION%-error-wpkg.xml >nul
 rem if "%2" == "99" copy wpkgempty.xml wpkg.xml
 rem if "%RUN%" == "2nd" set RUN="3rd"
 rem if "%RUN%" == "" set RUN="2nd"
