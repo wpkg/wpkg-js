@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.2-RC7";
+var WPKG_VERSION = "1.1.2-RC8";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -1270,7 +1270,7 @@ function fillSettingsWithInstalled() {
 
 		// add package node to settings if it is installed
 		if (isInstalled(packNode)) {
-			addSettingsNode(packNode, false);
+			addSettingsNode(packNode, true);
 			foundPackage = true;
 		}
 	}
@@ -2798,6 +2798,9 @@ function getProfileVariables(dictionary) {
 /**
  * Returns the corresponding package XML node from the settings database
  * (wpkg.xml). Returns null in case no such package is installed.
+ * @param packageID ID of the package to be returned
+ * @return returns package XML node as stored within the settings. Returns null
+ *         if no such package exists.
  */
 function getSettingNode(packageID) {
 	// get first node which mached the specified ID
@@ -2827,7 +2830,7 @@ function getSettingNodes() {
 function getSettings() {
 	if(settings == null) {
 		var newSettings = createSettings();
-		setSettings(newSettings);
+		setSettings(newSettings, true);
 	}
 	return settings;
 }
@@ -4203,7 +4206,14 @@ function removePackagesDependent(packageNode) {
  * @return Returns true in case of success, returns false if no node could be removed
  */
 function removeSettingsNode(packageNode, saveImmediately) {
-	var success = removeNode(getSettings(), packageNode);
+	// make sure the settigngs node is selected
+	var packageID = getPackageID(packageNode);
+	dinfo("Removing package id '" + packageID + "' from settings.");
+	var settingsNode = getSettingNode(packageID);
+	var success = false;
+	if(settingsNode != null) {
+		success = removeNode(getSettings(), settingsNode);
+	}
 	// save settings if remove was successful
 	if (success && saveImmediately) {
 		saveSettings();
@@ -4450,7 +4460,7 @@ function setSendStatus(newStatus) {
  *
  * @param newSettings the new settings XML node to be used fro now on
  */
-function setSettings(newSettings) {
+function setSettings(newSettings, saveImmediately) {
 	settings = newSettings;
 	// iterate through all packages and set the package id to lower case
 	// this allows XPath search for lowercase value later on (case-insensitive)
@@ -4460,6 +4470,10 @@ function setSettings(newSettings) {
 			var packageNode = packageNodes[i];
 			setPackageID(packageNode, getPackageID(packageNode).toLowerCase());
 		}
+	}
+	// save new settings
+	if(saveImmediately) {
+		saveSettings();
 	}
 }
 
@@ -4551,6 +4565,7 @@ function sortPackageNodes(packageNodes, sortBy, sortOrder) {
 
 /**
  * Sorts the settings file by package name.
+ * Returns sorted package XML node.
  */
 function sortSettings() {
 	// sort current setting nodes
@@ -4559,7 +4574,7 @@ function sortSettings() {
 	// create new (empty) settings node
 	var sortedSettings = createSettings();
 	// use this settings node
-	setSettings(sortedSettings);
+	setSettings(sortedSettings, false);
 
 	// fill new settings node with sorted packages (same order)
 	for (var i=0; i<sortedPackages.length; i++) {
@@ -5073,7 +5088,7 @@ function initialize() {
 	if (isForce() && isArgSet(argv, "/synchronize")) {
 		dinfo("Skipping current settings. Checking for actually installed packages.");
 
-		setSettings(createSettings());
+		setSettings(createSettings(), true);
 
 		fillSettingsWithInstalled();
 
@@ -5082,10 +5097,11 @@ function initialize() {
 		if (!fso.fileExists(settings_file)) {
 			dinfo("Settings file does not exist. Creating a new file.");
 
-			setSettings(createSettings());
+			setSettings(createSettings(), true);
 		} else {
 			dinfo("Reading settings file: " + settings_file);
-			setSettings(createSettingsFromFile(settings_file));
+			// no need to save immediately because there is no change yet
+			setSettings(createSettingsFromFile(settings_file), false);
 		}
 	}
 
@@ -5478,8 +5494,8 @@ function parseArguments(argv) {
 function saveSettings() {
 	dinfo("Saving sorted settings to '" + settings_file + "'.");
 	sortSettings();
-	if (settings_file != null && getSettings() != null) {
-		saveXml(getSettings(), settings_file);
+	if (settings_file != null && settings != null) {
+		saveXml(settings, settings_file);
 	} else {
 		dinfo("Settings not saved!");
 	}
@@ -6348,14 +6364,15 @@ function loadPackageEnv(packageNode) {
  * To restore the environment.
  */
 function loadEnv() {
+	dinfo("Loading saved environment");
 	var procEnv = new ActiveXObject("WScript.Shell").Environment("Process");
 	for(e = new Enumerator(procEnv); !e.atEnd(); e.moveNext()) {
 		var env = e.item(e);
-		var RetVal = env.split("=", 1);
-		var key = RetVal[0];
+		var splitEnv = env.split("=", 1);
+		var key = splitEnv[0];
 		if (key != null && key != "") {
 			if (oldEnv.Exists(key)) {
-				procEnv(key)=oldEnv(key);
+				procEnv(key) = oldEnv(key);
 				// yields warning in my IDE:
 				// procEnv.Remove(key);
 				// var valueStartOffset = key + 1;
@@ -6643,14 +6660,15 @@ function reboot() {
 	exit(3010 << 8);
 }
 
- /**
-  * To save the current environment in order to allow later restore. See
-  * loadEnv() method.
-  */
- function saveEnv() {
- 	var procEnv=new ActiveXObject("WScript.Shell").Environment("Process");
+/**
+ * To save the current environment in order to allow later restore. See
+ * loadEnv() method.
+ */
+function saveEnv() {
+	dinfo("Saving current environment");
+ 	var procEnv = new ActiveXObject("WScript.Shell").Environment("Process");
  	for(e=new Enumerator(procEnv); !e.atEnd(); e.moveNext()) {
- 		var env=e.item(e);
+ 		var env = e.item(e);
  		var RetVal = env.split("=", 1);
  		var key = RetVal[0];
  		if (key != null && key != "") {
