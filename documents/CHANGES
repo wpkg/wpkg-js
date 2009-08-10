@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.2-RC8
+WPKG Version: 1.1.2-RC9
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-08-09
+Date        : 2009-08-10
 Status      : not released-yet
 
 Changes/fixes visible to the user:
@@ -25,6 +25,7 @@ Summary:
 - Revert partially the environment load/restore code changes.
 - Fixed two more environment load/restore bugs.
 - Fixed bug introduced with immediate setting save. Fixes Bug 167.
+- Fixed uninstall version check in case of non-installed software.
 
 NEW: Registry path checks can now contain variables in the form of %VAR% too.
      Variable expansion is allowed for the value attribute too. Please note
@@ -74,6 +75,9 @@ FIX: The change introduced to save the settings on each change inroduced some
      In this case the settings were not saved at all until a change (package
      added to or package removed from) was done during WPKG operation.
      This fixes Bug 167. Thanks to Falko Trojahn for reporting.
+FIX: Version checks on uninstall enttries could evaluate "true" in case the
+     software is not installed at all.
+     Fixes Bug 170. Thanks to Malte Starostik for reporting and discussion.
 
 
 Change notes

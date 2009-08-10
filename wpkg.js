@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.2-RC8";
+var WPKG_VERSION = "1.1.2-RC9";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -910,6 +910,12 @@ function checkCondition(checkNode) {
 			if (checkValue == null) {
 				throw new Error ("Uninstall entry version check has been specified but no" +
 						"'value' is defined. Please add a 'value=<version>' sttribute.");
+			}
+
+			if (uninstallLocations.length <= 0) {
+				dinfo("No uninstall entry for '" + checkPath + "' found. " +
+						"Version comparison check failed.");
+				return false;
 			}
 
 			for (var iUninstKey=0; iUninstKey < uninstallLocations.length; iUninstKey++) {

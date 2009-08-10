@@ -1,6 +1,11 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-08-10, v1.1.2-RC9 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Version checks on uninstall enttries could evaluate "true" in case the
+     software is not installed at all.
+     Fixes Bug 170. Thanks to Malte Starostik for reporting and discussion.
+
 Changes 2009-08-09, v1.1.2-RC8 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: The change introduced to save the settings on each change inroduced some
      problems in case the settings (wpkg.xml) are created from scratch.
