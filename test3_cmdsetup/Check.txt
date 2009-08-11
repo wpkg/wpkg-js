@@ -10,4 +10,9 @@ Check installation via cmd - innosetup made "Wpkg Test 1.0" is used
      file version, logical not, logical and
 13 - update and test uninstall string with Inno Setup exe
 
+20 - completely remove all packages
+21 - "exetest1" is not installed (echo "..." instead of setup.exe), but according
+     to Bug#170 would be regarded as installed
+22 - has check command with version information, so check must fail
+23 - same
 99 - completely remove all packages
