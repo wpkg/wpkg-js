@@ -15,4 +15,18 @@ Check installation via cmd - innosetup made "Wpkg Test 1.0" is used
      to Bug#170 would be regarded as installed
 22 - has check command with version information, so check must fail
 23 - same
+
+30 - completely remove all packages
+31 - msitest1: test uninstall and version check, variables in install cmd
+	wpkgtest-1.0.0.msi: {63E8D196-C3B6-48F3-BA4D-D1EE4775AE37}
+32 - msitest2: test uninstall version check (versionequalto must be false),
+33 - msitest2: test uninstall version check (versiongreaterorequal must be false,
+     msiexec returns 1619 for wrong file)
+34 - msitest2: test uninstall version check (versiongreaterorequal must be true: 1.1.0=1.1.0,
+ 	variables in  upgrade wpkgtest-1.1.0.msi {D30B7CC9-C6F3-4E35-9B3F-58CE845E8210}
+35 - msitest2: test uninstall version check (versiongreaterorequal must be true: 1.1.0>1.0.0,
+36 - msitest3: downgrade to wpkgtest-1.0.0.msi
+
+
+
 99 - completely remove all packages

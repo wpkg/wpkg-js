@@ -2,19 +2,44 @@
 
 <packages>
 
-        <package
 
-       		id="exetest1"
-       		name="Wpkg Test 1.0"
-       		revision="1"
+   <package
+       		id="msitest1"
+       		name="Wpkg test"
+       		revision="8"
        		reboot="false"
-       		priority="1">
-       	<check type="uninstall" condition="exists" path="Wpkg Test 1.0" />
-       	<install cmd="testsetup.exe /verysilent" />
+		priority="1">
 
-	<remove cmd='"c:\wpkgtest-inno\unins000.exe" /SILENT'/>
-	</package>
+	<check type="logical" condition="or">		
+	       	<check type="uninstall" condition="versionequalto" path="WPKG test" value="1.0.0" />
+	       	<check type="uninstall" condition="versionequalto" path="WPKG test" value="1.1.0" />
+	</check>
 
+	<variable name='msiapp' value='wpkgtest'/>
+	<variable name='msiname' value='wpkgtest-1.0.0.msi'/>
+	<variable name='msikey1' value='{63E8D196-C3B6-48F3-BA4D-D1EE4775AE37}'/>
+	<variable name='msikey2' value='{D30B7CC9-C6F3-4E35-9B3F-58CE845E8210}' />
 
+	<remove cmd='MsiExec.exe /qb-! /x%MSIKEY1%' >
+	  <exit code="0" />
+	  <exit code="1605" />
+	</remove>
+	<remove cmd='msiexec /x "packages\%MSIAPP%\wpkgtest-1.0.0.msi" /qb-! /norestart '> 
+	  <exit code="0" />
+	  <exit code="1605" />
+	</remove>
+
+	<variable name='msiname' value='wpkgtest-1.1.0.msi'/>
+	<remove cmd='MsiExec.exe /qb-! /x%MSIKEY2%' >
+	  <exit code="0" />
+	  <exit code="1605" />
+	</remove>
+	<!--	<remove cmd='msiexec /x "packages\%MSIAPP%\%MSINAME%" /qb-! /norestart '> -->
+	<remove cmd='msiexec /x "packages\%MSIAPP%\wpkgtest-1.1.0.msi" /qb-! /norestart '> 
+	  <exit code="0" />
+	  <exit code="1605" />
+	</remove>
+
+   </package>
 
 </packages>

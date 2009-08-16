@@ -1,0 +1,21 @@
+<wpkg><package id="msitest1" name="Wpkg test" revision="1" reboot="false" priority="1">
+		<check type="uninstall" condition="versionequalto" path="WPKG test" value="1.0.0"/>
+		<variable name="msiapp" value="wpkgtest"/>
+		<variable name="msiname" value="wpkgtest-1.0.0.msi"/>
+		<!-- To get msikey: right click on .msi file, then file version, then advanced -->
+		<variable name="msikey" value="{63E8D196-C3B6-48F3-BA4D-D1EE4775AE37}"/>
+		<!-- Download:  -->
+		<install cmd="msiexec /i &quot;packages\%MSIAPP%\%MSINAME%&quot; /qb-! /norestart /log &quot;logs\test3_cmdsetup-%MSIAPP%.log&quot; ">
+			<exit code="0"/>
+			<exit code="3010" reboot="false"/>
+		</install>
+		<upgrade cmd="msiexec /i &quot;packages\%MSIAPP%\%MSINAME%&quot; /qb-! /norestart /log &quot;logs\test3_cmdsetup-%MSIAPP%.log&quot; ">
+			<exit code="0"/>
+			<exit code="3010" reboot="false"/>
+		</upgrade>
+		<remove cmd="MsiExec.exe /qb-! /x%MSIKEY%">
+			<exit code="0"/>
+			<exit code="1605"/>
+		</remove>
+	</package>
+</wpkg>

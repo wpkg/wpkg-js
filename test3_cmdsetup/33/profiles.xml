@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<profiles>
+  <profile id="test1">
+	<package package-id="msitest1" />
+  </profile>
+</profiles>
