@@ -4,7 +4,7 @@
 
 Change notes
 ============
-WPKG Version: 1.1.2-RC11
+WPKG Version: 1.1.2-RC12
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2009-08-23
 Status      : not released-yet
@@ -31,6 +31,7 @@ Summary:
 - Fixed notify="false" was not taken into account during removal.
 - Notifications are now only sent if commands are executed.
 - Version comparison improvement during installation.
+- Added regular expression matching to uninstall key search.
 
 NEW: Registry path checks can now contain variables in the form of %VAR% too.
      Variable expansion is allowed for the value attribute too. Please note
@@ -114,6 +115,30 @@ MOD: During install/upgrade/downgrade the user was notified (if notifications
 FIX: Version comparison is now done only once to detect if upgrade or downgrade
      should be performed. This has not been a bug actually but it prevents
      duplicated version checking and prevents redundant log output.
+NEW: Added expression matching to uninstall key scanner. This allows to specify
+     a check as follows:
+     <check type='uninstall' condition='exists' path='Mozilla Firefox.*' />
+     This matches all Firefox versions. In this case the check remains true if
+     the user changes to another Firefox versions. Note that in this case WPKG
+     would not even complain/reinstall the package if the user downgrades.
+     To prevent this you might specify
+     <check type='uninstall' condition='exists'
+     	path='Mozilla Firefox \(3\.5\.[0-9]*\)' />
+     This would allow any Firefox 3.5.x version to be installed by the user.
+     Plese note that this does not prevent WPKG to upgrade the package when
+     the administrator provides a new version.
+     For example the Administrator might install Firefox 3.5.1. Then version
+     3.5.2 is released and manually installed by the user. WPKG will accept
+     this new version due to the regular expression and will not try to
+     re-install (downgrade in this case) to version 3.5.1. But as soon as
+     the administrator releases version 3.5.2 officially and increases the
+     package version then WPKG will enforce to install the version provided
+     by the administrator.
+     Please also note that the regular expression you give has to match the
+     full string read from the uninstall key. The heading "^" and trailing
+     "$" are automatically added to the regular expression.
+     This implements change request included in Bug 166.
+     Thanks to Stefan Pendl.
 
 
 Change notes

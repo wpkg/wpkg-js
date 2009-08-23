@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.2-RC11";
+var WPKG_VERSION = "1.1.2-RC12";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -6778,6 +6778,9 @@ function scanUninstallKeys(nameSearched) {
 		// scan redirected path as well (assures that 32-bit applications are found)
 		scanKeys.push("SOFTWARE\\Wow6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall");
 	}
+
+	// try regular expression matching
+	var regularExpression = true;
 	for (var i=0; i < scanKeys.length; i++) {
 		var regPath = scanKeys[i];
 		var keyNames = getRegistrySubkeys(regPath);
@@ -6787,9 +6790,28 @@ function scanUninstallKeys(nameSearched) {
 			var displayName = getRegistryValue(registryPath + "\\DisplayName");
 
 			if (displayName != null) {
+				// first try direct 1:1 matching
 				if (displayName == nameSearched) {
+					dinfo("Uninstall entry '" + displayName +
+							"' matches string '" + nameSearched+  "'.");
 					uninstallPath.push(registryPath);
 					break;
+				} else if(regularExpression) {
+					try {
+						// try regular-expression matching
+						var displayNameRegExp = new RegExp("^" + nameSearched + "$");
+	
+						if (displayNameRegExp.test(displayName)) {
+							dinfo("Uninstall entry '" + displayName +
+									"' matches expression '" + nameSearched+  "'.");
+							uninstallPath.push(registryPath);
+							break;
+						}
+					} catch (error) {
+						regularExpression = false;
+						dinfo("Unable to match uninstall key with regular expression: "
+								+ error.description);
+					}
 				}
 			}
 		}
