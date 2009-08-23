@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.2-RC10";
+var WPKG_VERSION = "1.1.2-RC11";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -402,7 +402,7 @@ var was_notified = false;
  * execution to be executed several times as well as preventing infinite-
  * loops on recursive package installation.
  */
-var packagesProcessed = new Array();
+var packagesInstalled = new Array();
 
 /** holds a list of packages which have been removed during this execution
  * This is used to prevent removing packages multiple times during a session
@@ -461,6 +461,12 @@ var skipEventLog = false;
 
 /** holds an array of packages which were not removed due to the /noremove flag */
 var skippedRemoveNodes = null;
+
+/** holds status of change:
+ * true: System has been changed (package installed/removed/updated/downgraded...
+ * false: System has not been touched (yet)
+ */
+var systemChanged = false;
 
 /**
  * Marks volatile releases and "inverts" the algorithm that a longer
@@ -2244,6 +2250,7 @@ function getPackagePriority(packageNode) {
 	return parseInt(priority);
 }
 
+
 /**
  * Returns the package reboot attribute value. This attribute can add
  * additional reboots but not limit or invalidate reboot flags set on the
@@ -2948,7 +2955,7 @@ function installPackage(packageNode) {
 						": ";
 
 	// check if the package has been executed already
-	if(searchArray(packagesProcessed, packageNode)) {
+	if(searchArray(packagesInstalled, packageNode)) {
 		// has been installed already during this session
 		dinfo(packageMessage +
 				"Already installed once during this session.\n" +
@@ -2974,7 +2981,7 @@ function installPackage(packageNode) {
 		}
 	} else {
 		// mark package as processed
-		packagesProcessed.push(packageNode);
+		packagesInstalled.push(packageNode);
 
 		dinfo(packageMessage + "Not yet processed during this session.");
 		bypass = false;
@@ -3005,11 +3012,6 @@ function installPackage(packageNode) {
 				if (isInstalled(packageNode)) {
 					info(packageMessage +
 						"Already installed (checks succeeded). Checking dependencies and chained packages.");
-
-					// mark package as processed
-					// note: do this before dependency processing to avoid problems
-					// if a dependency includes this package again.
-					packagesProcessed.push(packageNode);
 
 					// append new node to local xml
 					addSettingsNode(packageNode, true);
@@ -3053,65 +3055,69 @@ function installPackage(packageNode) {
 				}
 
 			// upgrade
-			} else if (versionCompare(packageRev, getPackageRevision(installedPackage)) > 0) {
-				// ONE-TIME INSTALL PACKAGE, NEW REVISION
-				info(packageMessage +
-					"Already installed but version mismatch.\n" +
-					"Installed revision: '" + getPackageRevision(installedPackage) + "'\n" +
-					"Available revision: '" + packageRev + "'.\n" +
-					"Preparing upgrade."
-					);
-				// package needs to be upgraded
-				bypass = false;
-				success = false;
-				installType = typeUpgrade;
-
-			// downgrade
-			} else if (versionCompare(packageRev, getPackageRevision(installedPackage)) < 0) {
-				// ONE-TIME INSTALL PACKAGE, DOWNGRADE
-				info(packageMessage +
-					"Already installed but version mismatch.\n" +
-					"Installed revision '" + getPackageRevision(installedPackage) + "'\n" +
-					"Available revision: '" + packageRev + "'.\n" +
-					"Preparing downgrade."
-					);
-				// package needs to be downgraded
-				bypass = false;
-				success = false;
-				installType = typeDowngrade;
-
-			// skip in case of execute=once, otherwise check.
 			} else {
-				// ONE-TIME INSTALL PACKAGE, ALREADY INSTALLED
-
-				if (isForceInstall()) {
-					// if installation is forced, install anyway
-					info(packageMessage + "Already installed. Forcing re-installation");
+				// compare versions
+				var comparisonResult = versionCompare(packageRev, getPackageRevision(installedPackage));
+				if (comparisonResult > 0) {
+					// ONE-TIME INSTALL PACKAGE, NEW REVISION
+					info(packageMessage +
+						"Already installed but version mismatch.\n" +
+						"Installed revision: '" + getPackageRevision(installedPackage) + "'\n" +
+						"Available revision: '" + packageRev + "'.\n" +
+						"Preparing upgrade."
+						);
+					// package needs to be upgraded
 					bypass = false;
 					success = false;
-					installType = typeInstall;
+					installType = typeUpgrade;
+	
+				// downgrade
+				} else if (comparisonResult < 0) {
+					// ONE-TIME INSTALL PACKAGE, DOWNGRADE
+					info(packageMessage +
+						"Already installed but version mismatch.\n" +
+						"Installed revision '" + getPackageRevision(installedPackage) + "'\n" +
+						"Available revision: '" + packageRev + "'.\n" +
+						"Preparing downgrade."
+						);
+					// package needs to be downgraded
+					bypass = false;
+					success = false;
+					installType = typeDowngrade;
+	
+				// skip in case of execute=once, otherwise check.
 				} else {
-					// if execute is 'once' then package checks are not executed. We just
-					// trust that the package is installed
-					if (executeAttr == "once") {
-						dinfo(packageMessage + "Installed already.");
-						bypass = true;
-						success = true;
-						installType = typeUpgrade;
+					// ONE-TIME INSTALL PACKAGE, ALREADY INSTALLED
+	
+					if (isForceInstall()) {
+						// if installation is forced, install anyway
+						info(packageMessage + "Already installed. Forcing re-installation");
+						bypass = false;
+						success = false;
+						installType = typeInstall;
 					} else {
-						// in case the no execution attribute is defined
-						// ckeck real package state
-						if (isInstalled(installedPackage)) {
-							dinfo(packageMessage + "Already installed. Skipping.");
+						// if execute is 'once' then package checks are not executed. We just
+						// trust that the package is installed
+						if (executeAttr == "once") {
+							dinfo(packageMessage + "Installed already.");
 							bypass = true;
 							success = true;
 							installType = typeUpgrade;
 						} else {
-							// package not installed
-							dinfo(packageMessage + "Installed but checks failed. Re-Installing.");
-							bypass = false;
-							success = false;
-							installType = typeInstall;
+							// in case the no execution attribute is defined
+							// ckeck real package state
+							if (isInstalled(installedPackage)) {
+								dinfo(packageMessage + "Already installed. Skipping.");
+								bypass = true;
+								success = true;
+								installType = typeUpgrade;
+							} else {
+								// package not installed
+								dinfo(packageMessage + "Installed but checks failed. Re-Installing.");
+								bypass = false;
+								success = false;
+								installType = typeInstall;
+							}
 						}
 					}
 				}
@@ -3120,10 +3126,6 @@ function installPackage(packageNode) {
 	}
 
 	if (!bypass) {
-		if (notifyAttr) {
-			// notify user about start of installation
-			notifyUserStart();
-		}
 		try {
 			// install dependencies
 			var depInstallSuccess = installPackageReferences(packageNode, "dependencies");
@@ -3186,10 +3188,18 @@ function installPackage(packageNode) {
 
 			// execute each command line
 			for (var iCmd = 0; iCmd < cmds.length; iCmd++) {
+				// execute commands
 				var cmdNode = cmds[iCmd];
 				var cmd = getCommandCmd(cmdNode);
 				var timeout = getCommandTimeout(cmdNode);
 				var workdir = getCommandWorkdir(cmdNode);
+
+				// mark system as changed (installation will progress)
+				setSystemChanged();
+				if (notifyAttr) {
+					// notify user about start of installation
+					notifyUserStart();
+				}
 
 				var result = 0;
 				result = exec(cmd, timeout, workdir);
@@ -3621,6 +3631,15 @@ function isSendStatus() {
 }
 
 /**
+ * Returns true in case a package has been processed yet. Returns false if no
+ * package has been processed yet at all.
+ * @return true in case a package has been processed, false otherwise.
+ */
+function isSystemChanged() {
+	return systemChanged;
+}
+
+/**
  * Returns the current value of the upgrade-before-remove feature flag.
  * 
  * @return true in case upgrade-before-remove should be enabled, otherwise returns false.
@@ -3831,6 +3850,7 @@ function queryUpgradablePackages() {
 function removePackage(packageNode) {
 	var packageName = getPackageName(packageNode);
 	var packageID = getPackageID(packageNode);
+	var notifyAttr = getPackageNotify(packageNode);
 
 	var success = true;
 	var bypass = false;
@@ -3927,12 +3947,17 @@ function removePackage(packageNode) {
 		
 					// execute all remove commands
 					for (var iCommand = 0; iCommand  < cmds.length; iCommand++) {
+						// execute commands
 						var cmdNode = cmds[iCommand ];
 						var cmd = getCommandCmd(cmdNode);
 						var timeout = getCommandTimeout(cmdNode);
 						var workdir = getCommandWorkdir(cmdNode);
 		
-						notifyUserStart();
+						// mark system as changed (installation will progress)
+						setSystemChanged();
+						if(notifyAttr) {
+							notifyUserStart();
+						}
 		
 						var result = exec(cmd, timeout, workdir);
 		
@@ -4484,6 +4509,17 @@ function setSettings(newSettings, saveImmediately) {
 }
 
 /**
+ * Sets the system changed attribute to true. Call this method to make WPKG
+ * aware that a system change has been done.
+ * @return returns current system change status (always true after this method
+ * has been called
+ */
+function setSystemChanged() {
+	systemChanged = true;
+	return systemChanged;
+}
+
+/**
  * Set new value for the boolean flag to disable/enable event log logging.
  * 
  * @param newValue value to be used for the skip event log flag from now on.
@@ -4693,18 +4729,50 @@ function synchronizeProfile() {
 	// create array to do the sorting on
 	var sortedPackages = sortPackageNodes(profilePackageNodes, "PRIORITY", 2);
 
+	/* Move packages with execute=changed attribute to independent array in
+	 * order to allow them to be executed after the other packages.
+	 */
+	var packagesToInstall = new Array();
+	var packagesAwaitingChange = new Array();
+	// NOTE: This should not change the sort order of the packages.
+	for (var iPkg = 0; iPkg < sortedPackages.length; iPkg++) {
+		var packageNode = sortedPackages[iPkg];
+		var executeAttribute = getPackageExecute(packageNode);
+		if (executeAttribute == "changed") {
+			packagesAwaitingChange.push(packageNode);
+		} else {
+			packagesToInstall.push(packageNode);
+		}
+	}
+	
 	/* Loop over each available package and install it. No check required if
 	 * package is already installed or not. The install method will check by
 	 * itself if the package needs to be installed/upgraded or no action is
 	 * needed.
 	 */
-	for (var i=0; i < sortedPackages.length; i++) {
+	for (var iInstallPkg=0; iInstallPkg < packagesToInstall.length; iInstallPkg++) {
 		// install/upgrade package
-		logStatus("Install: Verifying package '" + getPackageName(sortedPackages[i]) +
-				"' (" + (i+1) + "/" + sortedPackages.length + ")");
-		installPackage(sortedPackages[i]);
+		logStatus("Install: Verifying package '" + getPackageName(packagesToInstall[iInstallPkg]) +
+				"' (" + (iInstallPkg + 1) + "/" + packagesToInstall.length + ")");
+		installPackage(packagesToInstall[iInstallPkg]);
 	}
 
+	/* Install packages which might have been postponed because no other change
+	 * has been done to the system.
+	 */
+	for(var iChangeAwait = 0; iChangeAwait < packagesAwaitingChange.length; iChangeAwait++) {
+		// try applying this packages again now.
+		if (isSystemChanged()) {
+			logStatus("Install: Verifying package (system changed) '" + getPackageName(packagesAwaitingChange[iChangeAwait]) +
+					"' (" + (packagesToInstall.length + iChangeAwait + 1) + "/" + sortedPackages.length + ")");
+
+			installPackage(packagesAwaitingChange[iChangeAwait]);
+		} else {
+			logStatus("Install: No system change, skipping '" + getPackageName(packagesAwaitingChange[iChangeAwait]) +
+					"' (" + (packagesToInstall.length + iChangeAwait + 1) + "/" + sortedPackages.length + ")");
+		}
+	}
+	
 	logStatus("Finished software synchronization");
 
 	// If we had previously warned the user about an impending installation, let

@@ -1,6 +1,36 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-08-23, v1.1.2-RC11 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: Added possibility to set execute="changed". This allows you to specify
+     packages which are executed only if there are other packages (with
+     different execute attributes) processed during this WPKG run.
+     If no package is processed an execute="changed" package will not be
+     processed at all. This allows one to define packages for actions which
+     should run on every change (but not each time like execute="always"
+     would).
+     Please note: Due to the nature of these packages they form their own
+     "group" in the WPKG package tree. All execute="changed" packages are
+     executed in the order of priority at the end of the synchronization.
+     Packages with lower priority but other execute attribute values are always
+     executed before execute="changed" packages (even if the execute="changed"
+     package has higher priority).
+     Also note that the package using execute="changed" will be processed
+     like every other package. So if you define checks which yield true, then
+     the package is not installed/upgraded. If you want it to be executed on
+     really each system change, then you should not specify any check.
+     Addresses feature request as proposed in Bug 168.
+FIX: If notify="false" attribute is used WPKG was still notifying users during
+     removal. Now WPKG will also not notify users on removal of such packages.
+MOD: During install/upgrade/downgrade the user was notified (if notifications
+     are enabled) even if the package did not have any commands specified for
+     the action to be processed (e.g. upgrade without upgrade commands).
+     This has been changed now and the user will be notified only if some
+     commands are actually executed.
+FIX: Version comparison is now done only once to detect if upgrade or downgrade
+     should be performed. This has not been a bug actually but it prevents
+     duplicated version checking and prevents redundant log output.
+
 Changes 2009-08-23, v1.1.2-RC10 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed bug where "versionsmallerthan" version comparison on uninstall
      entries almost always returned false.
