@@ -1,6 +1,11 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-08-23, v1.1.2-RC10 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed bug where "versionsmallerthan" version comparison on uninstall
+     entries almost always returned false.
+     Thanks to Falko Trojahn for reporting.
+
 Changes 2009-08-10, v1.1.2-RC9 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Version checks on uninstall enttries could evaluate "true" in case the
      software is not installed at all.

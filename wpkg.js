@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.2-RC9";
+var WPKG_VERSION = "1.1.2-RC10";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -939,7 +939,7 @@ function checkCondition(checkNode) {
 				var uninstallVersionCompResult = false;
 				switch (checkCond) {
 					case "versionsmallerthan":
-						if (uninstallValue < 0) {
+						if (uninstallVersionCompare < 0) {
 							uninstallVersionCompResult = true;
 						}
 						break;
