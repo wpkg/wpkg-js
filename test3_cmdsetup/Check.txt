@@ -15,6 +15,8 @@ Check installation via cmd - innosetup made "Wpkg Test 1.0" is used
      to Bug#170 would be regarded as installed
 22 - has check command with version information, so check must fail
 23 - same
+24 - test for expression matching to uninstall key scanner
+25 - same
 
 30 - completely remove all packages
 31 - msitest1: test uninstall and version check, variables in install cmd
