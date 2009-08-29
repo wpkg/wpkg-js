@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.2-RC12
+WPKG Version: 1.1.2-RC13
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-08-23
+Date        : 2009-08-29
 Status      : not released-yet
 
 Changes/fixes visible to the user:
@@ -32,6 +32,7 @@ Summary:
 - Notifications are now only sent if commands are executed.
 - Version comparison improvement during installation.
 - Added regular expression matching to uninstall key search.
+- Changed informational level to debug level output for registry check.
 
 NEW: Registry path checks can now contain variables in the form of %VAR% too.
      Variable expansion is allowed for the value attribute too. Please note
@@ -139,6 +140,9 @@ NEW: Added expression matching to uninstall key scanner. This allows to specify
      "$" are automatically added to the regular expression.
      This implements change request included in Bug 166.
      Thanks to Stefan Pendl.
+MOD: Changed information-level output to debug-level output in registry equal
+     checks if check fails. This avoids unnecessary output in the event log.
+     Thanks to Malte Starostik for reporting.
 
 
 Change notes

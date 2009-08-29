@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.2-RC12";
+var WPKG_VERSION = "1.1.2-RC13";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -763,7 +763,7 @@ function checkCondition(checkNode) {
 							checkValueExpanded + "'. The check was successful");
 					  return true;
 				} else {
-					info("The registry path '" + checkPath + "' did not contain the value: '" +
+					dinfo("The registry path '" + checkPath + "' did not contain the value: '" +
 							 checkValue + "'. Instead it contained '" + registyValue + "'. the check failed");
 					return false;
 				}
