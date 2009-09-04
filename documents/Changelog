@@ -1,6 +1,17 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-09-04, v1.1.2-RC14 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: Added support for Windows Vista/7 msg.exe-based user notification
+     (replaces "net send" messaging on those systems). Unfortunately there are
+     some limitations. For example the message is ignored if it is longer than
+     256 characters. So be aware and update your config.xml as needed.
+     A new option to define a timeout after which the notification disappears
+     automatically on those systems has been added (notificationDisplayTime).
+     This defaults to 10 which will make the message to be automatically
+     discarded after 10 seconds.
+     Adresses report 171. Thanks to Ralf Lederle.
+
 Changes 2009-08-29, v1.1.2-RC13 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Changed information-level output to debug-level output in registry equal
      checks if check fails. This avoids unnecessary output in the event log.

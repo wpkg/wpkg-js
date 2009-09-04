@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.2-RC13
+WPKG Version: 1.1.2-RC14
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-08-29
+Date        : 2009-09-04
 Status      : not released-yet
 
 Changes/fixes visible to the user:
@@ -33,6 +33,7 @@ Summary:
 - Version comparison improvement during installation.
 - Added regular expression matching to uninstall key search.
 - Changed informational level to debug level output for registry check.
+- Added Windows Vista/7 msg.exe user-notification support.
 
 NEW: Registry path checks can now contain variables in the form of %VAR% too.
      Variable expansion is allowed for the value attribute too. Please note
@@ -143,6 +144,15 @@ NEW: Added expression matching to uninstall key scanner. This allows to specify
 MOD: Changed information-level output to debug-level output in registry equal
      checks if check fails. This avoids unnecessary output in the event log.
      Thanks to Malte Starostik for reporting.
+NEW: Added support for Windows Vista/7 msg.exe-based user notification
+     (replaces "net send" messaging on those systems). Unfortunately there are
+     some limitations. For example the message is ignored if it is longer than
+     256 characters. So be aware and update your config.xml as needed.
+     A new option to define a timeout after which the notification disappears
+     automatically on those systems has been added (notificationDisplayTime).
+     This defaults to 10 which will make the message to be automatically
+     discarded after 10 seconds.
+     Adresses report 171. Thanks to Ralf Lederle.
 
 
 Change notes

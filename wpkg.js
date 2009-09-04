@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.2-RC13";
+var WPKG_VERSION = "1.1.2-RC14";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -269,6 +269,9 @@ var dryrun = false;
 /** notify user using net send? */
 var nonotify = false;
 
+/** timeout for user notifications. Works only if msg.exe is available */
+var notificationDisplayTime = 10;
+
 /** set to true to prevent reboot */
 var noreboot = false;
 
@@ -510,7 +513,7 @@ try {
  * Main execution method. Actually runs the script
  */
 function main() {
-	// do not open pop-up windows while initializing
+	// do not open pop-up window while initializing
 	setQuiet(true);
 
 	// initialize configuration (read and set values)
@@ -3194,7 +3197,7 @@ function installPackage(packageNode) {
 				var timeout = getCommandTimeout(cmdNode);
 				var workdir = getCommandWorkdir(cmdNode);
 
-				// mark system as changed (installation will progress)
+				// mark system as changed (command execution in progress)
 				setSystemChanged();
 				if (notifyAttr) {
 					// notify user about start of installation
@@ -3953,7 +3956,7 @@ function removePackage(packageNode) {
 						var timeout = getCommandTimeout(cmdNode);
 						var workdir = getCommandWorkdir(cmdNode);
 		
-						// mark system as changed (installation will progress)
+						// mark system as changed (command execution in progress)
 						setSystemChanged();
 						if(notifyAttr) {
 							notifyUserStart();
@@ -5771,10 +5774,20 @@ function logStatus(message) {
  */
 function notify(message) {
 	if (!isNoNotify()) {
+		var msgPath = "%SystemRoot%\\System32\\msg.exe";
+		var netPath = "%SystemRoot%\\System32\\net.exe";
 		var cmd = "";
-		cmd += "%SystemRoot%\\System32\\NET.EXE SEND ";
-		cmd += getHostname();
-		cmd += " \"" + message + "\"";
+		// check if msg.exe exists
+		var fso = new ActiveXObject("Scripting.FileSystemObject");
+		if(fso.FileExists(new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(msgPath))) {
+			// try msg method
+			cmd += msgPath + " * /TIME:" + notificationDisplayTime + " \"" + message + "\"";
+		} else {
+			// try net send method
+			cmd += "%SystemRoot%\\System32\\NET.EXE SEND ";
+			cmd += getHostname();
+			cmd += " \"" + message + "\"";
+		}
 		try {
 			exec(cmd, 0, null);
 		} catch (e) {
