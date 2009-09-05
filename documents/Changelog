@@ -1,6 +1,13 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-09-05, v1.1.2-RC15 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: Added expansion of environment variables in rebootCmd setting.
+     Thanks to grubi for request.
+     On this occasion I've updated some code to correctly expand
+     settings_file_name too (in case no settings_file_path is defined).
+     Environment expansion of logfilePattern setting has been added too.
+
 Changes 2009-09-04, v1.1.2-RC14 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: Added support for Windows Vista/7 msg.exe-based user notification
      (replaces "net send" messaging on those systems). Unfortunately there are

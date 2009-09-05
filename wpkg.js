@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.2-RC14";
+var WPKG_VERSION = "1.1.2-RC15";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -4330,6 +4330,18 @@ function setHosts(newHosts) {
 	hosts = newHosts;
 }
 
+
+/**
+ * Set new value for log file pattern
+ * @param pattern new pattern to be used
+ * @return returns the pattern with expanded environment variables
+ */
+function setLogfilePattern(pattern) {
+	var wshShell = new ActiveXObject("WScript.Shell");
+	logfilePattern = wshShell.ExpandEnvironmentStrings(pattern);
+	return logfilePattern;
+}
+
 /**
  * Sets new value for the forcedremove flag.
  *
@@ -4456,7 +4468,8 @@ function setQuitOnError(newState) {
  * @param newCommand
  */
 function setRebootCmd(newCommand) {
-	rebootCmd = newCommand;
+	var wshShell = new ActiveXObject("WScript.Shell");
+	rebootCmd = wshShell.ExpandEnvironmentStrings(newCommand);
 }
 
 /**
@@ -5154,11 +5167,12 @@ function initialize() {
 	// our settings file is located in System32
 	var SystemFolder = 1;
 	var settings_folder = null;
+	var wshShell = new ActiveXObject("WScript.Shell");
 	if (settings_file_path != null) {
-		settings_file = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(settings_file_path + "\\" + settings_file_name);
+		settings_file = wshShell.ExpandEnvironmentStrings(settings_file_path + "\\" + settings_file_name);
 	} else {
 		settings_folder = fso.GetSpecialFolder(SystemFolder);
-		settings_file = fso.BuildPath(settings_folder, settings_file_name);
+		settings_file = fso.BuildPath(settings_folder, wshShell.ExpandEnvironmentStrings(settings_file_name));
 	}
 
 	// Load packages and profiles.
@@ -5274,6 +5288,14 @@ function initializeConfig() {
 			eval ( name + " = \"" + value + "\"" );
 		}
 	}
+	// expand environment variables
+	var wshShell = new ActiveXObject("WScript.Shell");
+	if(rebootCmd != null) {
+		rebootCmd = wshShell.ExpandEnvironmentStrings(rebootCmd);
+	}
+	if(logfilePattern != null) {
+		logfilePattern = wshShell.ExpandEnvironmentStrings(logfilePattern);
+	}
 }
 
 /**
@@ -5339,7 +5361,7 @@ function initializeLog() {
 				second = "0" + second;
 			}
 
-			var logFileName = logfilePattern.replace(new RegExp("\\[HOSTNAME\\]", "g"), getHostname());
+			var logFileName = getLogfilePattern().replace(new RegExp("\\[HOSTNAME\\]", "g"), getHostname());
 			logFileName = logFileName.replace(new RegExp("\\[YYYY\\]", "g"), year);
 			logFileName = logFileName.replace(new RegExp("\\[MM\\]", "g"), month);
 			logFileName = logFileName.replace(new RegExp("\\[DD\\]", "g"), day);
@@ -5476,7 +5498,7 @@ function parseArguments(argv) {
 
 	// Process log file pattern
 	if (argn("logfilePattern") != null) {
-		logfilePattern = argn("logfilePattern");
+		setLogfilePattern(argn("logfilePattern"));
 	}
 
 	// Process path to log file
@@ -5830,13 +5852,8 @@ function notifyUserStart() {
 		var msg = getLocalizedString("notifyUserStart");
 		if (msg == null) {
 			msg = "";
-			msg += "The automated software installation utility has or is ";
-			msg += "currently applying software updates to your system. Please ";
-			msg += "check the time shown at the beginning of this message to ";
-			msg += "determine if it is out of date. If not, please save all your ";
-			msg += "open documents, as the system might require a reboot. If so, ";
-			msg += "the system will be rebooted with no warning when installation ";
-			msg += "is complete. Thank you.";
+			msg += "Automatic software deployment is currently updating your ";
+			msg += "system. Please wait until the process has finished. Thank you.";
 		}
 
 		was_notified = true;
@@ -5881,6 +5898,7 @@ function notifyUserStop() {
 function setLogAppend(append) {
 	logAppend = append;
 }
+
 
 /**
  * Sets new logging level.
@@ -6251,6 +6269,15 @@ function getLocale() {
 	}
 
 	return LCID;
+}
+
+/**
+ * Returns the logfile pattern currently in use
+ * 
+ * @return current value of logfilePattern
+ */
+function getLogfilePattern() {
+	return logfilePattern;
 }
 
 /**
