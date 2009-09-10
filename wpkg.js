@@ -1,5 +1,5 @@
 /** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.2-RC15";
+var WPKG_VERSION = "1.1.2-RC16";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -732,7 +732,7 @@ function checkCondition(checkNode) {
 					dinfo("The registry path '" + checkPath + "' did not exist. Check failed.");
 					return false;
 				} else {
-					dinfo("The expanded registry path '" + checkPathExapanded + "' could be read.");
+					dinfo("The expanded registry path '" + checkPathExpanded + "' could be read.");
 				}
 			} else {
 				dinfo("The registry path '" + checkPath+ "' could be read.");
@@ -5803,6 +5803,7 @@ function notify(message) {
 		var fso = new ActiveXObject("Scripting.FileSystemObject");
 		if(fso.FileExists(new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(msgPath))) {
 			// try msg method
+			// cmd += "%COMSPEC% /U /C chcp 65001 && echo " + message + " | " + msgPath + " * /TIME:" + notificationDisplayTime;
 			cmd += msgPath + " * /TIME:" + notificationDisplayTime + " \"" + message + "\"";
 		} else {
 			// try net send method
@@ -6676,10 +6677,10 @@ function psreboot() {
 		var msg = getLocalizedString("notifyUserReboot");
 		if (msg == null) {
 			msg="Rebooting to complete software installation. Please note that "+
-				"some software might not work until the machine is rebooted."
+				"some software might not work until the machine is rebooted.";
 		}
 		// Overwrites global variable rebootcmd!
-		var rebootCmd="tools\\psshutdown.exe"
+		var rebootCmd = "tools\\psshutdown.exe";
 		var fso = new ActiveXObject("Scripting.FileSystemObject");
 			if (!fso.fileExists(rebootCmd)) {
 				var path = WScript.ScriptFullName;
@@ -7073,7 +7074,7 @@ function versionCompare(a, b) {
 				
 				// both versions have such a part, compare them
 				// strip off leading zeroes first
-				var stripExpression = new RegExp("^[0 \t]*(.+)$")
+				var stripExpression = new RegExp("^[0 \t]*(.+)$");
 				var strippedA = numCharPartA.match(stripExpression);
 				numCharPartA = strippedA[1];
 
@@ -7102,7 +7103,7 @@ function versionCompare(a, b) {
 						break;
 					} else if( characterA > characterB) {
 						// A seems to be newer
-						result = ANEWER
+						result = ANEWER;
 						break;
 					}
 				}

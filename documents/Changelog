@@ -1,6 +1,12 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-09-10, v1.1.2-RC16 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed typo in registry equality checks which caused exceptions.
+     Thanks to Malte Starostik.
+FIX: Fixed some code formatting and typo.
+MOD: Updated built-in user notification to fit within the 256 character limit.
+
 Changes 2009-09-05, v1.1.2-RC15 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: Added expansion of environment variables in rebootCmd setting.
      Thanks to grubi for request.

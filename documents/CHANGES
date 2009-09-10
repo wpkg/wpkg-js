@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.2-RC15
+WPKG Version: 1.1.2-RC16
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-09-05
+Date        : 2009-09-10
 Status      : not released-yet
 
 Changes/fixes visible to the user:
@@ -35,6 +35,9 @@ Summary:
 - Changed informational level to debug level output for registry check.
 - Added Windows Vista/7 msg.exe user-notification support.
 - Added expansion of environment variables in rebootCmd setting.
+- Fixed typo in registry equality check.
+- Fixed some more code formatting and typo.
+- Updated built-in user notification text.
 
 NEW: Registry path checks can now contain variables in the form of %VAR% too.
      Variable expansion is allowed for the value attribute too. Please note
@@ -159,6 +162,10 @@ NEW: Added expansion of environment variables in rebootCmd setting.
      On this occasion I've updated some code to correctly expand
      settings_file_name too (in case no settings_file_path is defined).
      Environment expansion of logfilePattern setting has been added too.
+FIX: Fixed typo in registry equality checks which caused exceptions.
+     Thanks to Malte Starostik.
+FIX: Fixed some code formatting and typo.
+MOD: Updated built-in user notification to fit within the 256 character limit.
 
 
 Change notes
