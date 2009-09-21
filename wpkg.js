@@ -1,5 +1,4 @@
-/** Version as it appears within the log file */
-var WPKG_VERSION = "1.1.2-RC16";
+var WPKG_VERSION = "1.1.2-RC17";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -674,16 +673,17 @@ function checkCondition(checkNode) {
 
 	// get attributes of check
 	var checkType = checkNode.getAttribute("type");
-	// Sanity check: must have Type set here.
-	if (checkType == null) {
-		throw new Error("Check Type is null - this is not permitted. Perhaps a typo? " +
-						"To help find it, here are the other pieces of information: " +
-						"condition='"+checkCond+"', path='"+checkPath+"', value='"+checkValue+"'");
-	}
 	var checkCond = checkNode.getAttribute("condition");
 	var checkPath = checkNode.getAttribute("path");
 	var checkValue = checkNode.getAttribute("value");
 
+	// Sanity check: must have Type set here.
+	if (checkType == null) {
+		throw new Error("Check Type is null - this is not permitted. Perhaps a typo? " +
+						"To help find it, here are the other pieces of information: " +
+						"condition='" + checkCond + "', path='" + checkPath +
+						"', value='" + checkValue + "'");
+	}
 	// get expanded values for path and value used by some checks
 	var checkPathExpanded = null;
 	if (checkPath != null) {
@@ -701,7 +701,8 @@ function checkCondition(checkNode) {
 		if ((checkCond == null) || (checkPath == null)) {
 			throw new Error("Condition and / or path is null for a registry check. Perhaps " +
 							"a typo? To help find it, here are the other pieces of information: " +
-							"condition='"+checkCond+"', path='"+checkPath+"', value='"+checkValue+"'");
+							"condition='" + checkCond + "', path='" + checkPath +
+							"', value='" + checkValue + "'");
 		}
 
 		// branch on check condition
@@ -1005,6 +1006,9 @@ function checkCondition(checkNode) {
 			checkValue = 0;
 		} else {
 			checkValue = parseInt(checkValue);
+			if(isNaN(checkValue)) { 
+				checkValue = 0;
+			}
 		}
 
 		// use expanded path only
@@ -1272,7 +1276,7 @@ function downloadsClean(downloadNodes) {
 /**
  * Builds settings document tree containing actually installed packages.
  * Tests all packages from given doc tree for "check" conditions.
- * If given conitions are positive, package is considered as installed.
+ * If given conditions are positive, package is considered as installed.
  */
 function fillSettingsWithInstalled() {
 
@@ -2383,7 +2387,21 @@ function getPackageReferences(packageNode, packageArray) {
 function getPackageRevision(packageNode) {
 	var packageRevision = packageNode.getAttribute("revision");
 	if (packageRevision == null) {
+		// set to string "0" if no revision is defined
 		packageRevision = 0 + "";
+	} else {
+		// Generate the correct environment.
+		saveEnv();
+
+		// set package specific environment
+		loadPackageEnv(packageNode);
+
+		// expand environment strings
+		var wshObject = new ActiveXObject("WScript.Shell");
+		packageRevision = wshObject.ExpandEnvironmentStrings(packageRevision);
+
+		// reset environment
+		loadEnv();
 	}
 	return packageRevision;
 }
@@ -3149,6 +3167,7 @@ function installPackage(packageNode) {
 			var rebootPostponed = false;
 
 			// Generate the correct environment.
+			saveEnv();
 
 			// set package specific environment
 			loadPackageEnv(packageNode);
