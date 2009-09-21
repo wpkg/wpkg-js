@@ -4,7 +4,7 @@
 
 Change notes
 ============
-WPKG Version: 1.1.2-RC17
+WPKG Version: 1.1.2-RC18
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2009-09-21
 Status      : not released-yet
@@ -171,6 +171,11 @@ NEW: Expands environment variables in package revision. For example
      revision="%PRG_VERSION%" is valid now. Make sure the environment variable
      is defined before you use it.
      Fixes Bug 173. Thanks to Stefan Pendl.
+MOD: Added check for package revision environment expansion. Expansion is only
+     done if the revision string contains two "%" characters which indicates
+     an environment definition in the form of %VAR%.
+     This should prevent unneeded environment setups and therefore it prevents
+     wasting resources.
 
 
 Change notes

@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.1.2-RC17";
+var WPKG_VERSION = "1.1.2-RC18";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -2390,18 +2390,21 @@ function getPackageRevision(packageNode) {
 		// set to string "0" if no revision is defined
 		packageRevision = 0 + "";
 	} else {
-		// Generate the correct environment.
-		saveEnv();
-
-		// set package specific environment
-		loadPackageEnv(packageNode);
-
-		// expand environment strings
-		var wshObject = new ActiveXObject("WScript.Shell");
-		packageRevision = wshObject.ExpandEnvironmentStrings(packageRevision);
-
-		// reset environment
-		loadEnv();
+		// check if the revision contains the "%" character (environment variable)
+		if( packageRevision.match(new RegExp("%.+%"), "ig") ) {
+			// Generate the correct environment.
+			saveEnv();
+	
+			// set package specific environment
+			loadPackageEnv(packageNode);
+	
+			// expand environment strings
+			var wshObject = new ActiveXObject("WScript.Shell");
+			packageRevision = wshObject.ExpandEnvironmentStrings(packageRevision);
+	
+			// reset environment
+			loadEnv();
+		}
 	}
 	return packageRevision;
 }

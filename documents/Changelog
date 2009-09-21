@@ -1,6 +1,13 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-09-21, v1.1.2-RC18 by Rainer Meier <r.meier (at) wpkg.org>
+MOD: Added check for package revision environment expansion. Expansion is only
+     done if the revision string contains two "%" characters which indicates
+     an environment definition in the form of %VAR%.
+     This should prevent unneeded environment setups and therefore it prevents
+     wasting resources.
+
 Changes 2009-09-21, v1.1.2-RC17 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: Expands environment variables in package revision. For example
      revision="%PRG_VERSION%" is valid now. Make sure the environment variable
