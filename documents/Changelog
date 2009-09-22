@@ -1,6 +1,14 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-09-22, v1.1.2-RC19 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed duplicated version read from file if a file version check is used.
+NEW: Added environment value expansion for file version values.
+NEW: Added environment value expansion for uninstall version values.
+NEW: Added environment value expansion for execute check return values.
+MOD: Modified message if uninstall check string fails to be used as a regular
+     expression.
+
 Changes 2009-09-21, v1.1.2-RC18 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Added check for package revision environment expansion. Expansion is only
      done if the revision string contains two "%" characters which indicates

@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.2-RC18
+WPKG Version: 1.1.2-RC19
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2009-09-21
+Date        : 2009-09-22
 Status      : not released-yet
 
 Changes/fixes visible to the user:
@@ -39,6 +39,11 @@ Summary:
 - Fixed some more code formatting and typo.
 - Updated built-in user notification text.
 - Added environment expansion in package revision attribute.
+- Fixed duplicated version read from file if a file version check is used.
+- Added environment value expansion for file version values.
+- Added environment value expansion for uninstall version values.
+- Added environment value expansion for execute check return values.
+- Modified printed debug message if uninstall checks regex match fails.
 
 NEW: Registry path checks can now contain variables in the form of %VAR% too.
      Variable expansion is allowed for the value attribute too. Please note
@@ -176,6 +181,12 @@ MOD: Added check for package revision environment expansion. Expansion is only
      an environment definition in the form of %VAR%.
      This should prevent unneeded environment setups and therefore it prevents
      wasting resources.
+FIX: Fixed duplicated version read from file if a file version check is used.
+NEW: Added environment value expansion for file version values.
+NEW: Added environment value expansion for uninstall version values.
+NEW: Added environment value expansion for execute check return values.
+MOD: Modified message if uninstall check string fails to be used as a regular
+     expression.
 
 
 Change notes

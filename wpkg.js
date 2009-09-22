@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.1.2-RC18";
+var WPKG_VERSION = "1.1.2-RC19";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -784,7 +784,8 @@ function checkCondition(checkNode) {
 			(checkPath == null)) {
 			throw new Error("Condition and / or path is null for a file check. Perhaps " +
 							"a typo? To help find it, here are the other pieces of information: " +
-							"condition='"+checkCond+"', path='"+checkPath+"', value='"+checkValue+"'");
+							"condition='" + checkCond + "', path='" + checkPath +
+							"', value='" + checkValue + "'");
 		}
 
 		// expand environment variables
@@ -832,16 +833,15 @@ function checkCondition(checkNode) {
 
 			var fileVersion = getFileVersion(checkPath);
 
-			var CheckValFromFileSystem = getFileVersion(checkPath);
 			if (fileVersion == null || fileVersion == "") {
 				 // no file version could be obtained
 				 dinfo("Unable to find the file version for " + checkPath);
 				 return false;
 			}
 
-			var fileVersionCompare = versionCompare(CheckValFromFileSystem, checkValue);
-			dinfo ("Checking file version " + CheckValFromFileSystem + " is " + checkCond +
-					 " (than) " + checkValue + " - got result " + fileVersionCompare);
+			var fileVersionCompare = versionCompare(fileVersion, checkValueExpanded);
+			dinfo ("Checking file version " + fileVersion + " is " + checkCond +
+					 " (than) " + checkValueExpanded + " - got result " + fileVersionCompare);
 
 			var fileVersionCompResult = false;
 			switch (checkCond) {
@@ -942,9 +942,9 @@ function checkCondition(checkNode) {
 					return false;
 				}
 
-				var uninstallVersionCompare = versionCompare(uninstallValue, checkValue);
+				var uninstallVersionCompare = versionCompare(uninstallValue, checkValueExpanded);
 				dinfo ("Comparing uninstall version '" + uninstallValue + "' to expected version '" +
-					checkValue + "' using condition '" + checkCond  + "' returned " + uninstallVersionCompare);
+						checkValueExpanded + "' using condition '" + checkCond  + "' returned " + uninstallVersionCompare);
 
 				var uninstallVersionCompResult = false;
 				switch (checkCond) {
@@ -1002,12 +1002,12 @@ function checkCondition(checkNode) {
 		if (checkPath == null) {
 			throw new Error("No path is specified for execute check!");
 		}
-		if (checkValue == null || checkValue == "") {
-			checkValue = 0;
+		if (checkValueExpanded == null || checkValueExpanded == "") {
+			checkValueExpanded = 0;
 		} else {
-			checkValue = parseInt(checkValue);
-			if(isNaN(checkValue)) { 
-				checkValue = 0;
+			checkValueExpanded = parseInt(checkValueExpanded);
+			if(isNaN(checkValueExpanded)) { 
+				checkValueExpanded = 0;
 			}
 		}
 
@@ -1019,27 +1019,27 @@ function checkCondition(checkNode) {
 		var executeResult = false;
 		switch (checkCond) {
 			case "exitcodesmallerthan":
-				if (exitCode < checkValue) {
+				if (exitCode < checkValueExpanded) {
 					executeResult = true;
 				}
 				break;
 			case "exitcodelessorequal":
-				if (exitCode <= checkValue) {
+				if (exitCode <= checkValueExpanded) {
 					executeResult = true;
 				}
 				break;
 			 case "exitcodeequalto":
-				if (exitCode == checkValue) {
+				if (exitCode == checkValueExpanded) {
 					executeResult = true;
 				}
 				break;
 			case "exitcodegreaterorequal":
-				if (exitCode >= checkValue) {
+				if (exitCode >= checkValueExpanded) {
 					executeResult = true;
 				}
 				break;
 			 case "exitcodegreaterthan":
-				if (exitCode > checkValue) {
+				if (exitCode > checkValueExpanded) {
 					executeResult = true;
 				}
 				break;
@@ -1057,7 +1057,7 @@ function checkCondition(checkNode) {
 		dinfo("Execute check for program '" + checkPath + "' returned '" +
 				exitCode + "'. Evaluating condition '" + checkCond +
 				"' revealed " + executeResult + " when comparing to expected" +
-				" value of '" + checkValue + "'");
+				" value of '" + checkValueExpanded + "'");
 		return executeResult;
 
 	// check type: logical
@@ -4863,7 +4863,7 @@ function createXml(root) {
 function loadXml(xmlPath, xmlDirectory, rootNode) {
 	// create variable to return
 	var xmlRoot = null;
-	var source = new ActiveXObject("Msxml2.DOMDocument.3.0");;
+	var source = new ActiveXObject("Msxml2.DOMDocument.3.0");
 
 	if (xmlPath != null) {
 		dinfo("Trying to read XML file: " + xmlPath);
@@ -6872,8 +6872,10 @@ function scanUninstallKeys(nameSearched) {
 						}
 					} catch (error) {
 						regularExpression = false;
-						dinfo("Unable to match uninstall key with regular expression: "
-								+ error.description);
+						dinfo("Unable to match uninstall key with regular expression. " +
+								"Usually this means that the string '" + nameSearched +
+								"'does not qualify as a regular expression: " +
+								error.description);
 					}
 				}
 			}
