@@ -1,6 +1,9 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-09-26, v1.1.2 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: Final release of WPKG 1.1.2
+
 Changes 2009-09-22, v1.1.2-RC19 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed duplicated version read from file if a file version check is used.
 NEW: Added environment value expansion for file version values.
