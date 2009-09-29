@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.1.2";
+var WPKG_VERSION = "1.1.3-RC1";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -1606,6 +1606,8 @@ function getHostNameAttribute(hostNode) {
  *
  * @param hostName Name of host to retrieve the profile node for. If null is
  *                 supplied the host node of the current host will be used.
+ * @return returns the matching host XML node. Returns null if no host node
+ *                 matches.
  */
 function getHostNode() {
 	if (applyingHostNode == null) {
@@ -1662,8 +1664,8 @@ function getHostNode() {
 								splitPattern.length == 4) {
 								var firstValue = 0;
 								var secondValue = 0;
-								var match = true;
-								for (var k=0; k<splitIP.length; k++) {
+								var match = false;
+								for (var k=0; k < splitIP.length; k++) {
 									// get first range value
 									var ipOctet = parseInt(splitIP[k]);
 									var matchOctet = splitPattern[k];
@@ -1671,6 +1673,7 @@ function getHostNode() {
 									// check if ip octet defines a range
 									var splitMatchOctet = matchOctet.split("-");
 									firstValue = parseInt(splitMatchOctet[0]);
+
 									if (splitMatchOctet.length > 1) {
 										secondValue = parseInt(splitMatchOctet[1]);
 									} else {
@@ -1682,6 +1685,12 @@ function getHostNode() {
 										firstValue = secondValue;
 										secondValue = temp;
 									}
+
+									// verify type of values
+									if (isNaN(firstValue) || isNaN(secondValue)) {
+										throw new Error("Non-numeric value: " + matchOctet);
+									}
+									
 									// let's finally see if the ip octet is outside the range
 									if ((ipOctet < firstValue || ipOctet > secondValue)) {
 										// if octet did not match the requirements

@@ -1,6 +1,11 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2009-09-29, v1.1.3-RC1 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: Updated IP matching algorithm to prevent accidental matching if regexp or
+     host name is used which uses exactly 4 "." within the string.
+     Thanks to Stefan Pendl for reporting.
+
 Changes 2009-09-26, v1.1.2 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: Final release of WPKG 1.1.2
 
