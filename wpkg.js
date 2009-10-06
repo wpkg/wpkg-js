@@ -217,9 +217,9 @@ var message = "" +
 "	Note that each package which is requested to be removed (manually or by \n" + 
 "	a synchronization request) will be checked for its state by executing its \n" + 
 "	included package checks. If the package has been removed manually it will \n" + 
-"	also be removed from the settings database. This does not apply to packages\n" +
-"   which do not specify any checks. Such packages will remain in the local\n" +
-"   settings database even if the software has been removed manually." +
+"	also be removed from the settings database. This does not apply to packages \n" +
+"   which do not specify any checks. Such packages will remain in the local \n" +
+"   settings database even if the software has been removed manually. \n" +
 "\n" + 
 "/norunningstate \n" + 
 "	Do not export the running state to the registry. \n" + 
