@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.1.3-RC1";
+var WPKG_VERSION = "1.1.3-RC2";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -217,9 +217,9 @@ var message = "" +
 "	Note that each package which is requested to be removed (manually or by \n" + 
 "	a synchronization request) will be checked for its state by executing its \n" + 
 "	included package checks. If the package has been removed manually it will \n" + 
-"	also be removed from the settings database. Due to the fact that packages \n" + 
-"	whithout checks always return 'false' for during the install-status check \n" + 
-"	these packages will disappear from the local wpkg.xml. \n" + 
+"	also be removed from the settings database. This does not apply to packages\n" +
+"   which do not specify any checks. Such packages will remain in the local\n" +
+"   settings database even if the software has been removed manually." +
 "\n" + 
 "/norunningstate \n" + 
 "	Do not export the running state to the registry. \n" + 
@@ -3938,13 +3938,23 @@ function removePackage(packageNode) {
 				// package is not effectively removed
 				success = false;
 			} else {
-				// package not installed - remove from local settings file
-				dinfo(message + "Package " + packageName +  " (" + packageID +
-					") will be removed from local settings because it is not installed.");
-				removeSetitngsNode(packageNode, true);
-	
-				// package seems to be removed
-				success = true;
+				// Get a list of checks to perform before installation.
+				var checkNodes = getPackageChecks(packageNode);
+
+				if (checkNodes.length != 0) {
+					// package not installed - remove from local settings file
+					dinfo(message + "Package " + packageName +  " (" + packageID +
+						") will be removed from local settings because it is not installed.");
+					removeSettingsNode(packageNode, true);
+					success = true;
+				} else {
+					// unable to detect if the package is instlaled properly
+					// assume it's still installed
+					dinfo(message + "Package " + packageName +  " (" + packageID +
+							") remains within local settings (no checks defined so WPKG " +
+							"cannot verify if the package is still installed properly).");
+					success = false;
+				}
 			}
 		} else {
 			// remove dependent packages first
