@@ -1,6 +1,12 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2010-02-15, v1.1.3-RC3 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Updated "file" type checks to match folders too. Now a check of type file
+     for condition exist yields true for a patch referring either a file or
+     a folder.
+     Thanks to Joe for reporting.
+
 Changes 2009-10-06, v1.1.3-RC2 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed package removal procedure in case /noremove flag is set. WPKG would
      have failed (exception thrown) in case /notemove was used and a package

@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.1.3-RC2";
+var WPKG_VERSION = "1.1.3-RC3";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -796,7 +796,11 @@ function checkCondition(checkNode) {
 			var fso = new ActiveXObject("Scripting.FileSystemObject");
 			if (fso.FileExists(checkPath)) {
 				// Some debugging information.
-				dinfo("The path '" + checkPath + "' exists: the test was successful");
+				dinfo("The path '" + checkPath + "' exists and is a file: the test was successful");
+				return true;
+			} else if (fso.FolderExists(checkPath)) {
+				// Some debugging information.
+				dinfo("The path '" + checkPath + "' exists and is a folder: the test was successful");
 				return true;
 			} else {
 				// Some debugging information.
@@ -3948,7 +3952,7 @@ function removePackage(packageNode) {
 					removeSettingsNode(packageNode, true);
 					success = true;
 				} else {
-					// unable to detect if the package is instlaled properly
+					// unable to detect if the package is installed properly
 					// assume it's still installed
 					dinfo(message + "Package " + packageName +  " (" + packageID +
 							") remains within local settings (no checks defined so WPKG " +
