@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.1.3-RC3";
+var WPKG_VERSION = "1.1.3-RC4";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -6240,7 +6240,7 @@ function getIPAddresses() {
 	var netCards = "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\NetworkCards\\";
 	var netInterfaces = "SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters\\Interfaces\\";
 
-	var subKeys = getRegistrySubkeys(netCards);
+	var subKeys = getRegistrySubkeys(netCards, 0);
 	if (subKeys != null) {
 		for (var i=0; i < subKeys.length; i++) {
 			// get service name entry
@@ -6341,12 +6341,24 @@ function getRebootCmd() {
  * leading HKCU part.
  *
  * @param parentKey key to read subkeys from (e.g. "SOFTWARE\\Microsoft"
+ * @param subLevels number of sub-levels to parse. Set to 0 in order to parse
+ *        only direct sub-keys of the given parent key. If set to 1 it will
+ *        parse the subkeys of all direct child keys as well. Set to 2 to parse
+ *        2 levels. Set to negative value (e.g. -1) to parse recursively
+ *        without any recursion limit.
  *
  * @return array containing a list of strings representing the subkey names
  *         returns null in case of error or empty array in case of no available
  *         subkeys.
  */
-function getRegistrySubkeys(parentKey) {
+function getRegistrySubkeys(parentKey, subLevels) {
+	// dinfo("Getting registry subkeys from: " + parentKey);
+
+	// get number of recursion levels
+	if( subLevels == null ) {
+		subLevels = 0;
+	}
+
 	// key representing HKEY_LOCAL_MACHINE
 	var HKLM = 0x80000002;
 
@@ -6364,7 +6376,27 @@ function getRegistrySubkeys(parentKey) {
 		inputParameters.sSubKeyName = parentKey;
 		var outputParam = regProvider.ExecMethod_(enumKeyMethod.Name, inputParameters);
 
-		returnArray = outputParam.sNames.toArray();
+		try {
+			returnArray = outputParam.sNames.toArray();
+
+			// if there is a sub key parse it as well if recursion is requested
+			if (returnArray != null && ( subLevels >= 1 ) || subLevels < 0) {
+				for (var i = 0; i < returnArray.length; i++) {
+					var subKey = parentKey + "\\" + returnArray[i];
+					var subKeys = getRegistrySubkeys(subKey, subLevels - 1);
+					if (subKeys != null) {
+						for (var j = 0; j < subKeys.length; j++) {
+							returnArray.push(returnArray[i] + "\\" + subKeys[j]);
+						}
+					}
+				}
+			}
+		} catch (readError) {
+			/* a read error on outputParam.sNames typically means that there
+			 * are no sub-keys available.
+			 */
+		}
+
 	} catch(err) {
 		error("Error when searching registry sub-keys at 'HKLM\\" +
 				 parentKey + "'\nCode: " + hex(err.number) + "; Descriptions: " +
@@ -6869,7 +6901,10 @@ function scanUninstallKeys(nameSearched) {
 	var regularExpression = true;
 	for (var i=0; i < scanKeys.length; i++) {
 		var regPath = scanKeys[i];
-		var keyNames = getRegistrySubkeys(regPath);
+		var keyNames = getRegistrySubkeys(regPath, -1);
+		/* for (var k=0; k < keyNames.length; k++) {
+			dinfo("Uninstall key: " + keyNames[k]);
+		} */
 
 		for (var j=0; j < keyNames.length; j++) {
 			var registryPath = "HKLM\\" + regPath + "\\" + keyNames[j];
