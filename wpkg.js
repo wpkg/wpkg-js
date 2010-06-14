@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.1.3-RC4";
+var WPKG_VERSION = "1.1.3-RC5";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -6358,6 +6358,7 @@ function getRegistrySubkeys(parentKey, subLevels) {
 	if( subLevels == null ) {
 		subLevels = 0;
 	}
+	dinfo("Reading keys for: " + parentKey);
 
 	// key representing HKEY_LOCAL_MACHINE
 	var HKLM = 0x80000002;
@@ -6382,6 +6383,7 @@ function getRegistrySubkeys(parentKey, subLevels) {
 			// if there is a sub key parse it as well if recursion is requested
 			if (returnArray != null && ( subLevels >= 1 ) || subLevels < 0) {
 				for (var i = 0; i < returnArray.length; i++) {
+					dinfo("getting sub-key: " + subLevels);
 					var subKey = parentKey + "\\" + returnArray[i];
 					var subKeys = getRegistrySubkeys(subKey, subLevels - 1);
 					if (subKeys != null) {
@@ -6901,7 +6903,15 @@ function scanUninstallKeys(nameSearched) {
 	var regularExpression = true;
 	for (var i=0; i < scanKeys.length; i++) {
 		var regPath = scanKeys[i];
-		var keyNames = getRegistrySubkeys(regPath, -1);
+		/* recursive registry reading is very slow with WSH. Therefore
+		 * supporting Sub-keys in uninstall entries slows down uninstall key
+		 * scanning dramatically.
+		 * So I leave it off for the moment. Please use registry key checks
+		 * if you need to check an uninstall key defined within a sub-key of
+		 * the uninstall registry location
+		 */
+		// var keyNames = getRegistrySubkeys(regPath, -1);
+		var keyNames = getRegistrySubkeys(regPath, 0);
 		/* for (var k=0; k < keyNames.length; k++) {
 			dinfo("Uninstall key: " + keyNames[k]);
 		} */

@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.3-RC4
+WPKG Version: 1.1.3-RC5
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2010-06-12
+Date        : 2010-06-14
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -18,6 +18,7 @@ Summary:
 - Allow folders to be checked with file checks.
 - Allows recursive search for uninstall entries in registry
 - Enhance wrapper.js to use sysnative cmd.exe.
+- Disabled recursive registry uninstall checking again due to slow execution.
 
 NEW: Updated IP matching algorithm to prevent accidental matching if regexp or
      host name is used which uses exactly 3 "." within the string.
@@ -44,13 +45,19 @@ NEW: WPKG now allows uninstall entries to be defined in sub-nodes of the
      Uninstall\RationalPlan\Viewer.
      There might be other programs doing the same.
      During tests Windows XP and Windows 7 were ignoring such entries but now
-     WPKG supports these entries now.
+     WPKG supports these entries now. (NOTE: Disabled again, read below)
 NEW: Enhanced wrapper.js to use sysnative directory. The sysnative directory
      allows 32-bit programs to access the 64-bit binaries within
      %SystemRoot%\system32\. This way it is not necessary any more to copy the
      64-bit version of cmd.exe to the 64-bit\ sub-folder since the wrapper can
      launch the locally available 64-bit cmd.exe.
-
+MOD: Disabled recursive uninstall checks again. Reading registry keys
+     recursively is very slow with WSH and since there are typically
+     many sub-keys within the uninstall locations this causes a very long
+     delay each time an uninstall check is used.
+     It's recommended to use a registry value check instead of an uninstall
+     check in order to check for the status of an application which puts its
+     uninstall entry within a sub-key of the uninstall keys in the registry.
 
 Change notes
 ============
