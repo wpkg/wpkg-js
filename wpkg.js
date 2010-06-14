@@ -6358,7 +6358,6 @@ function getRegistrySubkeys(parentKey, subLevels) {
 	if( subLevels == null ) {
 		subLevels = 0;
 	}
-	dinfo("Reading keys for: " + parentKey);
 
 	// key representing HKEY_LOCAL_MACHINE
 	var HKLM = 0x80000002;
@@ -6383,7 +6382,6 @@ function getRegistrySubkeys(parentKey, subLevels) {
 			// if there is a sub key parse it as well if recursion is requested
 			if (returnArray != null && ( subLevels >= 1 ) || subLevels < 0) {
 				for (var i = 0; i < returnArray.length; i++) {
-					dinfo("getting sub-key: " + subLevels);
 					var subKey = parentKey + "\\" + returnArray[i];
 					var subKeys = getRegistrySubkeys(subKey, subLevels - 1);
 					if (subKeys != null) {
