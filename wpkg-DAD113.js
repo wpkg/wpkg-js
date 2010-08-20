@@ -95,6 +95,10 @@ var message = "" +
 "   removes the package. This allows administrators to fix bugs in the package \n" +
 "   and assure proper removal.\n" +
 "\n" + 
+"/applymultiple \n" + 
+"	Apply profiles of all host nodes with matching attributes.\n" + 
+"	Only first matching host node is returned if not switched on.\n" + 
+"	This parameter must be used with caution, it can break existing setup.\n"
 "\n" + 
 "Rarely used parameters (mainly for testing): \n" + 
 "============================================ \n" + 
@@ -129,6 +133,23 @@ var message = "" +
 "/host:<hostname> \n" + 
 "	Use the specified hostname. This option is for testing purposes \n" + 
 "	to test if a given hostname gets the correct profile assigned. \n" + 
+"\n" + 
+"/os:<hostos> \n" + 
+"	Use the specified operating system. This option is for testing purposes \n" + 
+"	to test if a given operating system gets the correct profile assigned. \n" + 
+"\n" + 
+"/ip:<ipaddresses> \n" + 
+"	Use the specified ipaddresses. This option is for testing puropses \n" + 
+"	to test if a given ipaddresses gets the correct profile assigned. \n" + 
+"\n" + 
+"/domainname:<domaine>\n" +
+"	Name of the windows domain the computer belongs to.\n" +
+"	This permit to use group membership even on a non-member workstation.\n" +
+"\n" + 
+"/group:<groupname>\n" +
+"	Name of the group the computer must belongs to.\n" +
+"	This option is for testing puropses to test if a given group\n" +
+"	gets the correct profile assigned. \n" + 
 "\n" + 
 "/ignoreCase\n" + 
 "	Disable case sensitivity of packages and profiles. Therefore you can\n" + 
@@ -381,6 +402,9 @@ var settings_file_path = null;
 /** defines if package/profile IDs are handled case sensitively */
 var caseSensitivity = true;
 
+/** set to true to want to apply profiles of all matching host nodes */
+var applymultiple = false;
+
 /*******************************************************************************
  *
  * Caching variables - used by internal functions.
@@ -412,8 +436,12 @@ var packagesInstalled = new Array();
  */
 var packagesRemoved = new Array();
 
-/** hostname used within script */
+/** host properties used within script */
 var hostname = null;
+var hostos = null;
+var domainname = null;
+var ipaddresses = null;
+var hostgroups = null;
 
 /** FS object where the settings are stored */
 var settings_file = null;
@@ -428,8 +456,8 @@ var config = null;
 /** profiles applying to the current host */
 var applyingProfiles = null;
 
-/** caches the host node entry in order not to be re-evaluated each time */
-var applyingHostNode = null;
+/** caches the host node entries applying to the current host */
+var applyingHostNodes = null;
 
 /** stores the locale ID (LCID) which applies for the local machine */
 var LCID = null;
@@ -1590,157 +1618,283 @@ function getHostname() {
 }
 
 /**
- * Returns a string representing the regular expresion associated to the host
- * definition in hosts.xml.
+ * Returns the operating system of the machine running this script.
+ * e.g. "Microsoft(R) Windows(R) Server 2003, Enterprise Edition R2 SP2 [5.2.3790]"
+ * It might be overwritten by the /os:<hostos> switch.
  */
-function getHostNameAttribute(hostNode) {
-	return hostNode.getAttribute("name");
+function getHostOS() {
+	if (hostos == null) {
+		var strComputer = ".";
+		var strQuery = "Select * from Win32_OperatingSystem";
+                try {
+                        var objWMIService = GetObject("winmgmts:{impersonationLevel=impersonate}!\\\\" +
+                                                      strComputer + "\\root\\cimv2");
+                        var colOSes = objWMIService.ExecQuery(strQuery,"WQL",48);
+                        var enumOSes = new Enumerator(colOSes);
+                        for (; !enumOSes.atEnd(); enumOSes.moveNext()) {
+                                var objOS = enumOSes.item();
+                                if (objOS.OtherTypeDescription != null) {
+                                        var OtherTypeDescription = " " + objOS.OtherTypeDescription;
+                                } else {
+                                        var OtherTypeDescription = "";
+                                }
+                                if (objOS.CSDVersion != null) {
+                                        var CSDVersion = " " + objOS.CSDVersion.replace(/Service Pack /i,"SP");
+                                } else {
+                                        var CSDVersion = "";
+                                }
+                                var strSystem = objOS.Caption + OtherTypeDescription + CSDVersion +
+                                        " [" + objOS.Version + "]";
+                                hostos = strSystem.toLowerCase();
+                                dinfo("Host operating system: " + hostos);
+                        }
+                }
+                catch (e) {
+                        dinfo("Warning: unable to get operating system information.");
+                }
+	}
+	return hostos;
 }
 
+function getDomainName() {
+        if (domainname == null) {
+                try {
+                        var strComputer = "." ;
+
+                        var WMIServiceStr = "winmgmts:{impersonationLevel=impersonate}!\\\\"
+                                + strComputer + "\\root\\cimv2";
+                        var objWMIService = GetObject(WMIServiceStr) ;
+
+                        var QueryRes = objWMIService.ExecQuery("Select * from Win32_ComputerSystem where PartOfDomain=True ");
+                        var items=new Enumerator(QueryRes);
+                        items.moveFirst();
+                        if (items.atEnd() ) {
+                                //  Not a domain member
+                                dinfo("Not a domain member");
+                        }
+                        else {
+                                var First = items.item();
+                                domainname = First.Domain.toLowerCase();
+                                dinfo("Domain Name: " + domainname);
+                        }
+                }
+                catch (e) {
+                        dinfo("Message: Unable to get domain information.");
+                }
+        }
+        return domainname;
+}
+
+function getHostGroups() {
+        if (hostgroups == null) {
+                try {
+                        hostgroups = new Array();
+                        var HostName = getHostname();
+                        var DomainName = getDomainName();
+                        var obj = GetObject("WinNT://"+DomainName+"/"+HostName+"$,user") ;
+                        var Groups = obj.Groups();
+                        for (var item =new Enumerator(Groups); !item.atEnd(); item.moveNext() ) {
+                                var group = item.item();
+                                dinfo("Found computer group: " + group.Name);
+                                hostgroups.push(group.Name);
+                        }
+                }
+                catch (e) {
+                        dinfo("Message: Error fetching computer groups.");
+                }
+        }
+        return hostgroups;
+}
 
 /**
- * Retrieves profile from given "hosts" XML document.
- * Searches for node having attribute "name" matching
- * given hostName. Returns it's attribute "profile-id".
+ * Returns a list of attribute/value pair associated to the host
+ * definition in hosts.xml.
  *
- * Check is performed using regular expression object:
- * "name" attribute value as the pattern and
- * hostName as matched string.
- * First matching profile is returned.
- *
- * @param hostName Name of host to retrieve the profile node for. If null is
- *                 supplied the host node of the current host will be used.
- * @return returns the matching host XML node. Returns null if no host node
- *                 matches.
+ * @param hostNode XML node of the host definition
+ * @return dictionary of attribute/value pair at exception of
+ *         profile-id.
  */
-function getHostNode() {
-	if (applyingHostNode == null) {
-		var hostName = getHostname();
-		if(hostName == null) {
-			// Error! Lack of host name.
-			throw new Error("Error! Lack of host name!");
-		}
-		// get available host definitions
-		var hostNodes = getHostNodes();
+function getHostAttributes(hostNode) {
+        var hostAttributes = new  ActiveXObject("Scripting.Dictionary");
 
-		// try non-regular-expression matching
-		for (var iHosts=0; iHosts < hostNodes.length; iHosts++) {
-			var hostNodeDirectMatch = hostNodes[iHosts];
-
-			if (hostNodeDirectMatch != null) {
-				var hostNameAttribute = getHostNameAttribute(hostNodeDirectMatch);
-
-				if (hostNameAttribute != null) {
-
-					if (hostName.toUpperCase() == hostNameAttribute.toUpperCase()) {
-						applyingHostNode = hostNodeDirectMatch;
-						return hostNodeDirectMatch;
-					}
-				}
+	for (i=0; i<hostNode.attributes.length; i++) {
+		if (hostNode.attributes[i].name != "profile-id") {
+			if (hostNode.attributes[i].value != null) {
+			        hostAttributes.Add(hostNode.attributes[i].name, hostNode.attributes[i].value);
 			}
 		}
-
-		// try IPv4-address matching
-		try {
-			// get IPv4 addresses (might be multiple)
-			var ipAddresses = getIPAddresses();
-
-			// check for each address if a host node matches
-			// try non-regular-expression matching
-			for (var iIPAdresses=0; iIPAdresses < ipAddresses.length; iIPAdresses++) {
-				var ipAddress = ipAddresses[iIPAdresses];
-
-				// check if any of the patterns within the hosts definition matches
-				for (var iHostMatch=0; iHostMatch < hostNodes.length; iHostMatch++) {
-					var hostNode = hostNodes[iHostMatch];
-
-					if (hostNode != null) {
-						var matchPattern = getHostNameAttribute(hostNode);
-
-						if (matchPattern != null) {
-							// splitvalues
-							// dinfo("Trying to match IP '" + ipAddress + "' to " +
-							// 	  "'" + matchPattern + "'");
-							var splitIP = ipAddress.split(".");
-							var splitPattern = matchPattern.split(".");
-							// check if format was correct
-							if (splitIP.length == 4 &&
-								splitPattern.length == 4) {
-								var firstValue = 0;
-								var secondValue = 0;
-								var match = false;
-								for (var k=0; k < splitIP.length; k++) {
-									// get first range value
-									var ipOctet = parseInt(splitIP[k]);
-									var matchOctet = splitPattern[k];
-
-									// check if ip octet defines a range
-									var splitMatchOctet = matchOctet.split("-");
-									firstValue = parseInt(splitMatchOctet[0]);
-
-									if (splitMatchOctet.length > 1) {
-										secondValue = parseInt(splitMatchOctet[1]);
-									} else {
-										secondValue = firstValue;
-									}
-									if (firstValue > secondValue) {
-										// swap values
-										var temp = firstValue;
-										firstValue = secondValue;
-										secondValue = temp;
-									}
-
-									// verify type of values
-									if (isNaN(firstValue) || isNaN(secondValue)) {
-										throw new Error("Non-numeric value: " + matchOctet);
-									}
-									
-									// let's finally see if the ip octet is outside the range
-									if ((ipOctet < firstValue || ipOctet > secondValue)) {
-										// if octet did not match the requirements
-										// dinfo("no match!");
-										match = false;
-										// no need to continue
-										break;
-									}
-								}
-								// if all matched, take this profile
-								if (match) {
-									dinfo("Found profile '" + matchPattern +
-											"' matching IP '" + ipAddress + "'");
-									applyingHostNode = hostNode;
-									return hostNode;
-								}
-							}
-						}
-					}
-				}
-			}
-		} catch(e) {
-			dinfo("IP-Address match failed: " + e.description);
-		}
-
-		// if direct match did not work, try regular expression match
-		for (var i=0; i < hostNodes.length; i++) {
-			hostNode = hostNodes[i];
-
-			if (hostNode != null) {
-				var hostNameAttrExpr = getHostNameAttribute(hostNode);
-
-				if (hostNameAttrExpr != null) {
-					var reg = new RegExp("^" + hostNameAttrExpr + "$", "i");
-
-					if (reg.test(hostName)) {
-						applyingHostNode = hostNode;
-						return hostNode;
-					}
-				}
-			}
-		}
-
-		throw new Error("Could not find profile for host " + hostName + ".");
 	}
-	return applyingHostNode;
+	return  hostAttributes;
+}
+
+/*
+ * Returns a string identifying a host node by its attributes values.
+ *
+ * @param hostNodeAttrs dictionary of attribute/value pair
+ * @return a string of concatenate 'attribute=value'
+ */
+function getHostAttrsDesc(hostNodeAttrs) {
+        var attrsKeys = hostNodeAttrs.keys().toArray();
+        var attrDesc = new Array();
+        for (var i=0; i<attrsKeys.length; i++) {
+                var attrName = attrsKeys[i];
+                var attrValue = hostNodeAttrs.Item(attrName);
+                attrDesc.push(attrName + "=" + attrValue);
+        }
+        // 'attr1=value1','attr2=value2'
+        return "'" + attrDesc.join("','") + "'";
+}        
+
+/*
+ * Returns a string identifying a host node.
+ * 
+ * @param hostNode XML node of the host definition
+ * @return a string of concatenate 'attribute=value'
+ */
+function getHostNodeDescription(hostNode) {
+        var hostNodeAttrs = getHostAttributes(hostNode);
+        return getHostAttrsDesc(hostNodeAttrs);
+}
+
+/**
+ * Retrieves host nodes from given "hosts" XML documents.
+ * Searches for nodes having matching attributes and returns their array.
+ *
+ * First matching host node is returned by default.
+ * If switch /applymultiple is used all matching host nodes are returned.
+ *
+ * @return returns the first matching host XML node or the list of all
+ *                 matching host XML nodes if applymultiple is
+ *                 true. Returns null if no host node matches.
+ */
+function getHostsApplying() {
+	if (applyingHostNodes == null) {
+	        // create array to store applying host nodes
+	        applyingHostNodes = new Array();
+	        // get properties of machine running this script (some can
+	        // also be defined by command line switches)
+
+                var host = new Array();
+	        host.name = getHostname();
+                host.os = getHostOS();
+	        host.ipaddresses = getIPAddresses();
+	        host.domainname = getDomainName();
+                host.groups = getHostGroups();
+
+	        if(host.name == null) {
+		        // Error! Lack of host name.
+		        throw new Error("Error! Lack of host name!");
+	        }
+	        dinfo("Host properties:\n"
+		      + "name = " + host.name + "\n"
+		      + "os = " + host.os + "\n"
+                      + "ipaddresses = " + host.ipaddresses.join(", ") + "\n"
+                      + "domain name = " + host.domainname + "\n"
+                      + "groups = " + host.groups.join(",")
+                     );
+		
+	        // get available host definitions
+	        var hostNodes = getHostNodes();
+	        // check if any of the patterns within the host definition matches
+                Nodes:
+	        for (var i=0; i < hostNodes.length; i++) {
+		        var hostNode = hostNodes[i];
+
+		        if (hostNode != null) {
+		                // get attributes of current host definition
+                                var hostNodeAttrs = getHostAttributes(hostNode);
+                                var hostNodeDesc = getHostAttrsDesc(hostNodeAttrs);
+
+		                // check if exists any attribute for matching in current host definition
+                                if (hostNodeAttrs.count <= 0) {
+                                        dinfo("Empty host node number " + i + "\n");
+                                        continue;
+                                }
+
+                                var attrsKeys = hostNodeAttrs.keys().toArray();
+                                for (var iattr=0; iattr<attrsKeys.length; iattr++) {
+                                        var attrName = attrsKeys[iattr];
+                                        var attrValue = hostNodeAttrs.Item(attrName);
+
+                                        dinfo("Test match '" + attrName + "=" + host[attrName]
+                                              + "' against '" + attrValue + "'");
+
+                                        if (host[attrName] == null) {
+                                                continue Nodes;
+                                        }
+                                        var reg = new RegExp("^" + attrValue + "$", "i");
+
+                                        if (typeof(host[attrName]) == "object" && host[attrName].length) {
+                                                var attrs = host[attrName];
+                                                for (var idx=0; idx < attrs.length; idx++) {
+                                                        dinfo("Test multi-valued attribute '" + attrName
+                                                              + "' with value: " + attrs[idx]);
+                                                        if ( reg.test(attrs[idx]) ) {
+                                                                dinfo("Host "
+                                                                      + attrName
+                                                                      + " '"
+                                                                      + attrs[idx] + "' "
+                                                                      + "matches '"
+                                                                      + attrValue
+                                                                      + "'");
+                                                                break;
+                                                        }
+                                                }
+                                                if (idx == attrs.length) {
+                                                        dinfo("No host " + attrName + " matched '"
+                                                              + attrValue
+                                                              + "'");
+                                                        continue Nodes;
+                                                }
+                                        }
+
+                                        // Simple attribute does not match
+                                        if ( typeof(host[attrName]) != "object"
+                                             && ! reg.test(host[attrName]) ) {
+                                                if (attrName != "name") {
+                                                        continue Nodes;
+                                                }
+                                                // Try to match name against ipaddresses
+                                                if (host["ipaddresses"].length > 0) {
+                                                        var IPs = host["ipaddresses"];
+                                                        for (var idx=0; idx < IPs.length; idx++) {
+                                                                dinfo("Test attribute 'name="
+                                                                      + attrValue + "'"
+                                                                      + " against 'ipaddress="
+                                                                      + IPs[idx] + "'");
+                                                                if ( reg.test(IPs[idx]) ) {
+                                                                        dinfo("Host ipaddress '"
+                                                                              + IPs[idx] + "' "
+                                                                              + "matches name '"
+                                                                              + attrValue
+                                                                              + "'");
+                                                                        break;
+                                                                }
+                                                        }
+                                                        if (idx == IPs.length) {
+                                                                dinfo("No host ipaddress matched '"
+                                                                      + attrValue + "'");
+                                                                continue Nodes;
+                                                        }
+                                                        
+                                                }
+                                        }
+                                }
+
+                                // All attributes matched
+                                dinfo("Found matching host node: " + hostNodeDesc);
+                                applyingHostNodes.push(hostNode);
+                                if (!applymultiple) {
+                                        dinfo("Single host node mode");
+                                        break;
+                                }
+                        }
+                }
+                if (applyingHostNodes.length == 0) {
+		        throw new Error("Could not find profile for host " + getHostname() + ".");
+                }
+	}
+	return applyingHostNodes;
 }
 
 /**
@@ -1821,26 +1975,31 @@ function getHosts() {
 }
 
 /**
- * Returns a list of variables from the applying host definition.
+ * Returns a list of variables from the applying hosts definition.
  *
  * @param dictionary Dictionary of type Scripting.Dictionary to which the the
  *        variables are written to (existing values are overwritten).
  *        In case null is supplied it returns a new dictionary object.
  * @return Object of type Scripting.Dictionary which contains all key/value
- *         pairs from the applying host.
+ *         pairs from the applying hosts.
  */
-function getHostVariables(dictionary) {
-	dinfo("Reading variables from host " + getHostNameAttribute(getHostNode()));
-	// make sure variables is either assigned or created
-	var variables;
-	if (dictionary == null) {
-		variables = new ActiveXObject("Scripting.Dictionary"); 
-	} else {
-		variables = dictionary;
-	}
+function getHostsVariables(dictionary) {
+        var hostNodes = getHostsApplying() ;
 
-	// read variables from host XML node
-	variables = getVariables(getHostNode(), variables);
+        for (var ihostNode=0; ihostNode < hostNodes.length; ihostNode++) {
+                var hostNodeDescr = getHostNodeDescription(hostNodes[ihostNode]);
+	        dinfo("Reading variables from host: " + hostNodeDescr + "\n");
+	        // make sure variables is either assigned or created
+	        var variables;
+	        if (dictionary == null) {
+		        variables = new ActiveXObject("Scripting.Dictionary"); 
+	        } else {
+		        variables = dictionary;
+	        }
+
+	        // Add variables from host XML node
+	        variables = getVariables(hostNodes[ihostNode], variables);
+        }
 	return variables;
 }
 
@@ -2524,13 +2683,16 @@ function getProfileList() {
 	if (profilesApplying == null) {
 		// get arguments
 		var argn = getArgv().Named;
+		profilesApplying = new Array();
 
 		// Set the profile from either the command line or the hosts file.
 		if (argn("profile") != null) {
-			profilesApplying = new Array();
 			profilesApplying.push(argn("profile"));
 		} else {
-			profilesApplying = getHostProfiles(getHostNode());
+                        var hostNodes = getHostsApplying();
+                        for (var ihostNode=0; ihostNode < hostNodes.length; ihostNode++) {
+			        profilesApplying = profilesApplying.concat(getHostProfiles(hostNodes[ihostNode]));
+                        }
 
 			if (profilesApplying.length <= 0) {
 				throw new Error("Could not find any profile for host " + getHostname() + ".");
@@ -5246,7 +5408,7 @@ function initialize() {
 		var hst = getHostNodes();
 		message = "Hosts file contains " + hst.length + " hosts:";
 		for (var iHost = 0; iHost < hst.length; iHost++ ) {
-			message += "\n" + getHostNameAttribute(hst[iHost]);
+			message += "\n" + getHostNodeDescription(hst[iHost]);
 		}
 		dinfo(message);
 
@@ -5541,6 +5703,22 @@ function parseArguments(argv) {
 		setHostname(argn("host"));
 	}
 
+	if (argn("os") != null) {
+		hostos = argn("os");
+	}
+
+	if (argn("ip") != null) {
+		ipaddresses = new Array(argn("ip"));
+	}
+
+	if (argn("domainname") != null) {
+		domainname = argn("domainname");
+	}
+
+	if (argn("group") != null) {
+		hostgroups = new Array (argn("group"));
+	}
+
 	// Process log file pattern
 	if (argn("logfilePattern") != null) {
 		setLogfilePattern(argn("logfilePattern"));
@@ -5629,6 +5807,11 @@ function parseArguments(argv) {
 	// do we want case insensitivity?
 	if (isArgSet(argv, "/ignoreCase")) {
 		setCaseSensitivity(false);
+	}
+
+	// do we want multiple host definition applying
+	if (isArgSet(argv, "/applymultiple")) {
+		applymultiple = true;
 	}
 }
 
@@ -6233,52 +6416,54 @@ function getArgv() {
  * @return array of IP address strings, array can be of length 0
  */
 function getIPAddresses() {
-	var addresses = new Array;
+        if (ipaddresses == null) {
+	        ipaddresses = new Array();
 
-	var shell = new ActiveXObject("WScript.Shell");
+	        var shell = new ActiveXObject("WScript.Shell");
 
-	var netCards = "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\NetworkCards\\";
-	var netInterfaces = "SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters\\Interfaces\\";
+	        var netCards = "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\NetworkCards\\";
+	        var netInterfaces = "SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters\\Interfaces\\";
 
-	var subKeys = getRegistrySubkeys(netCards, 0);
-	if (subKeys != null) {
-		for (var i=0; i < subKeys.length; i++) {
-			// get service name entry
-			var service = getRegistryValue("HKLM\\" + netCards + subKeys[i] + "\\ServiceName");
-			if (service != null && service != "") {
-				dinfo("Found network service: " + service);
+	        var subKeys = getRegistrySubkeys(netCards, 0);
+	        if (subKeys != null) {
+		        for (var i=0; i < subKeys.length; i++) {
+			        // get service name entry
+			        var service = getRegistryValue("HKLM\\" + netCards + subKeys[i] + "\\ServiceName");
+			        if (service != null && service != "") {
+				        dinfo("Found network service: " + service);
 
-				// check if DHCP is enabled
-				var regBase = "HKLM\\" + netInterfaces +  service + "\\";
-				var isDHCP = getRegistryValue(regBase + "EnableDHCP");
-				if (isDHCP != null && isDHCP > 0) {
-					dinfo("Reading DHCP address.");
-					// read DHCP address
-					var dhcpIP = getRegistryValue(regBase + "DhcpIPAddress");
-					if (dhcpIP != null && dhcpIP != "") {
-						addresses.push(dhcpIP);
-						dinfo("Found DHCP address: " + dhcpIP);
-					}
-				} else {
-					// try reading fixed IP
-					dinfo("Reading fixed IP address(es).");
+				        // check if DHCP is enabled
+				        var regBase = "HKLM\\" + netInterfaces +  service + "\\";
+				        var isDHCP = getRegistryValue(regBase + "EnableDHCP");
+				        if (isDHCP != null && isDHCP > 0) {
+					        dinfo("Reading DHCP address.");
+					        // read DHCP address
+					        var dhcpIP = getRegistryValue(regBase + "DhcpIPAddress");
+					        if (dhcpIP != null && dhcpIP != "") {
+						        ipaddresses.push(dhcpIP);
+						        dinfo("Found DHCP address: " + dhcpIP);
+					        }
+				        } else {
+					        // try reading fixed IP
+					        dinfo("Reading fixed IP address(es).");
 
-					var fixedIPs = getRegistryValue(regBase + "IPAddress").toArray();
-					if (fixedIPs != null) {
-						for (var j=0; j < fixedIPs.length; j++) {
-							if (fixedIPs[j] != null &&
-								fixedIPs[j] != "" &&
-								fixedIPs[j] != "0.0.0.0") {
-								addresses.push(fixedIPs[j]);
-								dinfo("Found fixed IP address: " + fixedIPs[j]);
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-	return addresses;
+					        var fixedIPs = getRegistryValue(regBase + "IPAddress").toArray();
+					        if (fixedIPs != null) {
+						        for (var j=0; j < fixedIPs.length; j++) {
+							        if (fixedIPs[j] != null &&
+								    fixedIPs[j] != "" &&
+								    fixedIPs[j] != "0.0.0.0") {
+								        ipaddresses.push(fixedIPs[j]);
+								        dinfo("Found fixed IP address: " + fixedIPs[j]);
+							        }
+						        }
+					        }
+				        }
+			        }
+		        }
+	        }
+        }
+	return ipaddresses;
 }
 
 /**
@@ -6510,7 +6695,7 @@ function isArgSet(argv, arg) {
 }
 
 /**
- * Loads environment for the specified package (including applying host and
+ * Loads environment for the specified package (including applying hosts and
  * profile variables).
  * 
  * NOTE: You should invoke saveEnv() before loading the package environment.
@@ -6532,7 +6717,7 @@ function loadPackageEnv(packageNode) {
 		getProfileVariables(variables);
 
 		// ...and lastly host variables.
-		getHostVariables(variables);
+		getHostsVariables(variables);
 
 		var procEnv=new ActiveXObject("WScript.Shell").Environment("Process");
 		// apply variable keys to environment
@@ -7219,3 +7404,8 @@ function versionCompare(a, b) {
 	return result;
 }
 
+// Local Variables:
+// mode: js
+// js-indent-level: 8
+// font-lock-mode: t
+// End:
