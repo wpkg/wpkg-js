@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.1.3-RC5";
+var WPKG_VERSION = "1.1.3-RC6";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -6351,6 +6351,10 @@ function exec(cmd, timeout, workdir) {
 		dinfo("Executing command: " + cmd);
 		var shellExec = shell.exec(cmd);
 
+		// close STDIN channel as we won't write to it and some command like
+		// PowerShell might wait for it to be closed on exit
+		shellExec.StdIn.close();
+		
 		var count = 0;
 		while (shellExec.status == 0) {
 			WScript.sleep(1000);
