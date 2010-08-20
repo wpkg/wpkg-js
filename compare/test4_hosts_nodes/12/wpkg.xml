@@ -1,0 +1,11 @@
+<wpkg><package id="ip1" name="ip1" revision="1" reboot="false" priority="3">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\ip1.txt"/>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo ip1 &gt;&quot;%TEMP%\wpkgtest\ip1.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\ip1.txt&quot;"/>
+	</package>
+</wpkg>

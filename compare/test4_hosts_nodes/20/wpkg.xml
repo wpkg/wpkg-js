@@ -1,0 +1,41 @@
+<wpkg><package id="all-name" name="all-name" revision="1" reboot="false" priority="3">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\all-name.txt"/>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo all-name &gt;&quot;%TEMP%\wpkgtest\all-name.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\all-name.txt&quot;"/>
+	</package>
+	<package id="allname" name="allname" revision="1" reboot="false" priority="3">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\allname.txt"/>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo allname &gt;&quot;%TEMP%\wpkgtest\allname.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\allname.txt&quot;"/>
+	</package>
+	<package id="allname-1" name="allname-1" revision="1" reboot="false" priority="3">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\allname-1.txt"/>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo allname-1 &gt;&quot;%TEMP%\wpkgtest\allname-1.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\allname-1.txt&quot;"/>
+	</package>
+	<package id="name1" name="name1" revision="1" reboot="false" priority="3">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\name1.txt"/>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo name1 &gt;&quot;%TEMP%\wpkgtest\name1.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\name1.txt&quot;"/>
+	</package>
+</wpkg>

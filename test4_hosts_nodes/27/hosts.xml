@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<hosts>
+
+	<host name="name1" domainname="dom1" ipaddresses="10.0.0.1" os="os1" profile-id="name1-dom1-ip1-os1" />
+	<host name="name1" domainname="dom1" ipaddresses="10.0.0.1" profile-id="name1-dom1-ip1" />
+	<host name="name1" domainname="dom1" profile-id="name1-dom1" />
+	<host name="name1" os="os1" profile-id="name1-os1" />
+	<host name="name1" ipaddresses="10.0.0.1" profile-id="name1-ip1" />
+	<host domainname="dom1" ipaddresses="10.0.0.1" profile-id="dom1-ip1" />
+
+        <host os="os1" profile-id="os1" />
+        <host os="os.+" profile-id="all-os" />
+        <host os="os-never-match" profile-id="os-never-match" />
+        <host os=".+1" profile-id="allos-1" />
+
+	<host domainname="dom1" profile-id="dom1" />
+	<host domainname="dom.+" profile-id="all-dom" />
+	<host domainname="dom-never-match" profile-id="dom-never-match" />
+	<host domainname=".+1" profile-id="alldom-1" />
+
+	<host ipaddresses="10.0.0.1" profile-id="ip1" />
+	<host ipaddresses="10.0.0..+" profile-id="all-ip" />
+	<host ipaddresses="172.+" profile-id="ip-never-match" />
+	<host ipaddresses=".+1" profile-id="allip-1" />
+
+	<host name="name1" profile-id="name1" />
+	<host name="name.+" profile-id="all-name" />
+	<host name=".+1" profile-id="allname-1" />
+	<host name="name-never-match" profile-id="name-never-match" />
+
+	<host name=".+" profile-id="allname" />
+
+        <host profile-id="no-attr-host" />
+</hosts>

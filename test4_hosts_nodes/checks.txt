@@ -1,0 +1,71 @@
+The matching attributes are:
+- name = name1
+- os = os1
+- domainname = dom1
+- ipaddresses = 10.0.0.1
+
+Some value are used to avoid the attribute matching:
+- willnevermatch for name and domainname
+- 192.168.0.0 for ipaddresses.
+
+10: single match (arg host name, package name1 only)
+
+11: single match (arg: domain name, package dom1 only)
+
+12: single match (arg IP address, package ip1 only)
+
+13: single match (arg host name and domain name, package name1-dom1
+    only)
+
+14: single match (arg host name and IP address, package name1-ip1)
+
+15: single match (arg domain name and IP address, package dom1-ip1)
+
+16: single match (arg host os, package os1)
+
+17: single match (arg host os and host name, package os1-name1)
+
+18: single match (arg host name and domain name and IP address,
+    package name1-dom1-ip1)
+
+19: single match (arg host name and domain name and IP
+    address and host os, package name1-dom1-ip1-os1)
+
+20: /applymultiple (arg host name, packages name1, all-name,
+    allname-1, allname)
+
+21: /applymultiple (arg domain name, packages dom1, all-dom, alldom-1,
+    allname)
+
+22: /applymultiple (arg IP address, packages ip1, all-ip, allip-1,
+    allname-1, allname)
+
+23: /applymultiple (arg host name and domain name, packages
+    name1-dom1, dom1, all-dom, alldom-1, name1, all-name, allname-1,
+    allname)
+
+24: /applymultiple (arg host name and IP address, packages name1-ip1,
+    ip1, all-ip, allip-1, name1, all-name, allname-1, allname)
+
+25: /applymultiple (args domain name and IP address, packages
+    dom1-ip1, dom1, all-dom, alldom-1, ip1, all-ip, allip-1,
+    allname-1, allname)
+
+26: /applymultiple (args host os, package os1, all-os, allos-1,
+    allname) 
+
+27: /applymultiple (args host os and host name, package name1-os1,
+    os1, all-os, allos-1, name1, all-name, allname-1, allname)
+
+28: /applymultiple (args host name and domain name and IP address,
+    packages name1-dom1-ip1, name1-dom1, name1-ip1, dom1-ip1, dom1,
+    all-dom, alldom-1, ip1, all-ip, allip-1, name1, all-name,
+    allname-1, allname)
+
+29: /applymultiple (args host name and domain name and IP address and
+    host os, packages name1-dom1-ip1-os1, name1-dom1-ip1, name1-dom1,
+    name1-os1, name1-ip1, dom1-ip1, os1, all-os, allos-1, dom1,
+    all-dom, alldom-1, ip1, all-ip, allip-1, name1, all-name,
+    allname-1, allname)
+
+99: remove all packages

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<profiles>
+
+  <!-- Host name -->
+
+  <profile id="name1">
+	<package package-id="name1" />
+  </profile>
+
+  <profile id="all-name">
+	<package package-id="all-name" />
+  </profile>
+
+  <profile id="allname-1">
+	<package package-id="allname-1" />
+  </profile>
+
+  <profile id="allname">
+	<package package-id="allname" />
+  </profile>
+
+  <profile id="name-never-match">
+	<package package-id="name-never-match" />
+  </profile>
+
+  <!-- Windows Domain Name -->
+
+  <profile id="dom1">
+	<package package-id="dom1" />
+  </profile>
+
+  <profile id="all-dom">
+	<package package-id="all-dom" />
+  </profile>
+
+  <profile id="alldom-1">
+	<package package-id="alldom-1" />
+  </profile>
+
+  <profile id="alldom">
+	<package package-id="alldom" />
+  </profile>
+
+  <profile id="dom-never-match">
+	<package package-id="dom-never-match" />
+  </profile>
+
+  <!-- IP address -->
+
+  <profile id="ip1">
+	<package package-id="ip1" />
+  </profile>
+
+  <profile id="all-ip">
+	<package package-id="all-ip" />
+  </profile>
+
+  <profile id="allip-1">
+	<package package-id="allip-1" />
+  </profile>
+
+  <profile id="allip">
+	<package package-id="allip" />
+  </profile>
+
+  <!-- OS version -->
+
+  <profile id="os1">
+	<package package-id="os1" />
+  </profile>
+
+  <profile id="all-os">
+	<package package-id="all-os" />
+  </profile>
+
+  <profile id="allos-1">
+	<package package-id="allos-1" />
+  </profile>
+
+  <profile id="os-never-match">
+	<package package-id="os-never-match" />
+  </profile>
+
+  <!-- Combinaison -->
+
+  <profile id="name1-dom1-ip1-os1">
+	<package package-id="name1-dom1-ip1-os1" />
+  </profile>
+
+  <profile id="name1-dom1-ip1">
+	<package package-id="name1-dom1-ip1" />
+  </profile>
+
+  <profile id="name1-dom1">
+	<package package-id="name1-dom1" />
+  </profile>
+
+  <profile id="name1-os1">
+	<package package-id="name1-os1" />
+  </profile>
+
+  <profile id="name1-ip1">
+	<package package-id="name1-ip1" />
+  </profile>
+
+  <profile id="dom1-ip1">
+	<package package-id="dom1-ip1" />
+  </profile>
+
+  <profile id="ip-never-match">
+	<package package-id="ip-never-match" />
+  </profile>
+
+  <profile id="no-attr-host">
+	<package package-id="no-attr-host" />
+  </profile>
+</profiles>

@@ -1,0 +1,41 @@
+<wpkg><package id="all-os" name="all-os" revision="1" reboot="false" priority="3">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\all-os.txt"/>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo all-os &gt;&quot;%TEMP%\wpkgtest\all-os.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\all-os.txt&quot;"/>
+	</package>
+	<package id="allname" name="allname" revision="1" reboot="false" priority="3">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\allname.txt"/>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo allname &gt;&quot;%TEMP%\wpkgtest\allname.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\allname.txt&quot;"/>
+	</package>
+	<package id="allos-1" name="allos-1" revision="1" reboot="false" priority="3">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\allos-1.txt"/>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo allos-1 &gt;&quot;%TEMP%\wpkgtest\allos-1.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\allos-1.txt&quot;"/>
+	</package>
+	<package id="os1" name="os1" revision="1" reboot="false" priority="3">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\os1.txt"/>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo os1 &gt;&quot;%TEMP%\wpkgtest\os1.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\os1.txt&quot;"/>
+	</package>
+</wpkg>

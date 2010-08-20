@@ -1,0 +1,91 @@
+<wpkg><package id="all-dom" name="all-dom" revision="1" reboot="false" priority="3">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\all-dom.txt"/>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo all-dom &gt;&quot;%TEMP%\wpkgtest\all-dom.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\all-dom.txt&quot;"/>
+	</package>
+	<package id="all-ip" name="all-ip" revision="1" reboot="false" priority="3">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\all-ip.txt"/>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo all-ip &gt;&quot;%TEMP%\wpkgtest\all-ip.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\all-ip.txt&quot;"/>
+	</package>
+	<package id="alldom-1" name="alldom-1" revision="1" reboot="false" priority="3">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\alldom-1.txt"/>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo alldom-1 &gt;&quot;%TEMP%\wpkgtest\alldom-1.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\alldom-1.txt&quot;"/>
+	</package>
+	<package id="allip-1" name="allip-1" revision="1" reboot="false" priority="3">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\allip-1.txt"/>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo allip-1 &gt;&quot;%TEMP%\wpkgtest\allip-1.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\allip-1.txt&quot;"/>
+	</package>
+	<package id="allname" name="allname" revision="1" reboot="false" priority="3">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\allname.txt"/>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo allname &gt;&quot;%TEMP%\wpkgtest\allname.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\allname.txt&quot;"/>
+	</package>
+	<package id="allname-1" name="allname-1" revision="1" reboot="false" priority="3">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\allname-1.txt"/>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo allname-1 &gt;&quot;%TEMP%\wpkgtest\allname-1.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\allname-1.txt&quot;"/>
+	</package>
+	<package id="dom1" name="dom1" revision="1" reboot="false" priority="3">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\dom1.txt"/>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo dom1 &gt;&quot;%TEMP%\wpkgtest\dom1.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\dom1.txt&quot;"/>
+	</package>
+	<package id="dom1-ip1" name="dom1-ip1" revision="1" reboot="false" priority="3">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\dom1-ip1.txt"/>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo dom1-ip1 &gt;&quot;%TEMP%\wpkgtest\dom1-ip1.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\dom1-ip1.txt&quot;"/>
+	</package>
+	<package id="ip1" name="ip1" revision="1" reboot="false" priority="3">
+		<check type="file" condition="exists" path="%TEMP%\wpkgtest\ip1.txt"/>
+		<install cmd="cmd /c md &quot;%TEMP%\wpkgtest\&quot;">
+			<exit code="1"/>
+		</install>
+		<install cmd="cmd /c echo ip1 &gt;&quot;%TEMP%\wpkgtest\ip1.txt&quot;">
+			<exit code="0"/>
+		</install>
+		<remove cmd="cmd /c del /q &quot;%TEMP%\wpkgtest\ip1.txt&quot;"/>
+	</package>
+</wpkg>

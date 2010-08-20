@@ -1,0 +1,327 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<packages>
+
+<package
+	id="name1"
+	name="name1"
+	revision="1"
+	reboot="false"
+	priority="3">
+
+	<check type="file" condition="exists" path="%TEMP%\wpkgtest\name1.txt" />
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo name1 >"%TEMP%\wpkgtest\name1.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\name1.txt"' />
+</package>
+
+<package
+	id="all-name"
+	name="all-name"
+	revision="1"
+	reboot="false"
+	priority="3">
+
+	<check type="file" condition="exists" path="%TEMP%\wpkgtest\all-name.txt" />
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo all-name >"%TEMP%\wpkgtest\all-name.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\all-name.txt"' />
+</package>
+
+<package
+	id="allname-1"
+	name="allname-1"
+	revision="1"
+	reboot="false"
+	priority="3">
+
+	<check type="file" condition="exists" path="%TEMP%\wpkgtest\allname-1.txt" />
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo allname-1 >"%TEMP%\wpkgtest\allname-1.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\allname-1.txt"' />
+</package>
+
+<package
+	id="allname"
+	name="allname"
+	revision="1"
+	reboot="false"
+	priority="3">
+
+	<check type="file" condition="exists" path="%TEMP%\wpkgtest\allname.txt" />
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo allname >"%TEMP%\wpkgtest\allname.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\allname.txt"' />
+</package>
+
+<package
+	id="name-never-match"
+	name="all"
+	revision="1"
+	reboot="false"
+	priority="3">
+
+	<check type="file" condition="exists" path="%TEMP%\wpkgtest\name-never-match.txt" />
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo name-never-match >"%TEMP%\wpkgtest\name-never-match.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\name-never-match.txt"' />
+</package>
+
+<package
+	id="dom1"
+	name="dom1"
+	revision="1"
+	reboot="false"
+	priority="3">
+
+	<check type="file" condition="exists" path="%TEMP%\wpkgtest\dom1.txt" />
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo dom1 >"%TEMP%\wpkgtest\dom1.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\dom1.txt"' />
+</package>
+
+<package
+	id="all-dom"
+	name="all-dom"
+	revision="1"
+	reboot="false"
+	priority="3">
+
+	<check type="file" condition="exists" path="%TEMP%\wpkgtest\all-dom.txt" />
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo all-dom >"%TEMP%\wpkgtest\all-dom.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\all-dom.txt"' />
+</package>
+
+<package
+	id="alldom-1"
+	name="alldom-1"
+	revision="1"
+	reboot="false"
+	priority="3">
+
+	<check type="file" condition="exists" path="%TEMP%\wpkgtest\alldom-1.txt" />
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo alldom-1 >"%TEMP%\wpkgtest\alldom-1.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\alldom-1.txt"' />
+</package>
+
+<package
+	id="alldom"
+	name="alldom"
+	revision="1"
+	reboot="false"
+	priority="3">
+
+	<check type="file" condition="exists" path="%TEMP%\wpkgtest\alldom.txt" />
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo alldom >"%TEMP%\wpkgtest\alldom.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\alldom.txt"' />
+</package>
+
+<package
+	id="dom-never-match"
+	name="all"
+	revision="1"
+	reboot="false"
+	priority="3">
+
+	<check type="file" condition="exists" path="%TEMP%\wpkgtest\dom-never-match.txt" />
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo dom-never-match >"%TEMP%\wpkgtest\dom-never-match.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\dom-never-match.txt"' />
+</package>
+
+<package
+	id="ip1"
+	name="ip1"
+	revision="1"
+	reboot="false"
+	priority="3">
+
+	<check type="file" condition="exists" path="%TEMP%\wpkgtest\ip1.txt" />
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo ip1 >"%TEMP%\wpkgtest\ip1.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\ip1.txt"' />
+</package>
+
+<package
+	id="all-ip"
+	name="all-ip"
+	revision="1"
+	reboot="false"
+	priority="3">
+
+	<check type="file" condition="exists" path="%TEMP%\wpkgtest\all-ip.txt" />
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo all-ip >"%TEMP%\wpkgtest\all-ip.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\all-ip.txt"' />
+</package>
+
+<package
+	id="allip-1"
+	name="allip-1"
+	revision="1"
+	reboot="false"
+	priority="3">
+
+	<check type="file" condition="exists" path="%TEMP%\wpkgtest\allip-1.txt" />
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo allip-1 >"%TEMP%\wpkgtest\allip-1.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\allip-1.txt"' />
+</package>
+
+<package
+	id="allip"
+	name="allip"
+	revision="1"
+	reboot="false"
+	priority="3">
+
+	<check type="file" condition="exists" path="%TEMP%\wpkgtest\allip.txt" />
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo allip >"%TEMP%\wpkgtest\allip.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\allip.txt"' />
+</package>
+
+<package
+	id="ip-never-match"
+	name="all"
+	revision="1"
+	reboot="false"
+	priority="3">
+
+	<check type="file" condition="exists" path="%TEMP%\wpkgtest\ip-never-match.txt" />
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo ip-never-match >"%TEMP%\wpkgtest\ip-never-match.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\ip-never-match.txt"' />
+</package>
+
+<package
+	id="name1-dom1-ip1"
+	name="name1-dom1-ip1"
+	revision="1"
+	reboot="false"
+	priority="3">
+
+	<check type="file" condition="exists" path="%TEMP%\wpkgtest\name1-dom1-ip1.txt" />
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo name1-dom1-ip1 >"%TEMP%\wpkgtest\name1-dom1-ip1.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\name1-dom1-ip1.txt"' />
+</package>
+
+<package
+	id="name1-dom1"
+	name="name1-dom1"
+	revision="1"
+	reboot="false"
+	priority="3">
+
+	<check type="file" condition="exists" path="%TEMP%\wpkgtest\name1-dom1.txt" />
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo name1-dom1 >"%TEMP%\wpkgtest\name1-dom1.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\name1-dom1.txt"' />
+</package>
+
+<package
+	id="name1-ip1"
+	name="name1-ip1"
+	revision="1"
+	reboot="false"
+	priority="3">
+
+	<check type="file" condition="exists" path="%TEMP%\wpkgtest\name1-ip1.txt" />
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo name1-ip1 >"%TEMP%\wpkgtest\name1-ip1.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\name1-ip1.txt"' />
+</package>
+
+<package
+	id="dom1-ip1"
+	name="dom1-ip1"
+	revision="1"
+	reboot="false"
+	priority="3">
+
+	<check type="file" condition="exists" path="%TEMP%\wpkgtest\dom1-ip1.txt" />
+	<install cmd='cmd /c md "%TEMP%\wpkgtest\"'>
+	  <exit code="1" />
+	</install>
+	<install cmd='cmd /c echo dom1-ip1 >"%TEMP%\wpkgtest\dom1-ip1.txt"'>
+	  <exit code="0" />
+	</install>
+	<remove cmd='cmd /c del /q "%TEMP%\wpkgtest\dom1-ip1.txt"' />
+</package>
+
+</packages>
