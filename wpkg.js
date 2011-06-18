@@ -4937,7 +4937,7 @@ function loadXml(xmlPath, xmlDirectory, rootNode) {
 				var file = e.item();
 				var filePath = xmlDirectory.replace( /\\/g, "/" ) + "/" + file.name;
 
-				// search for las ."
+				// search for last "."
 				var DotSpot = file.name.toString().lastIndexOf('.');
 				var extension = file.name.toString().substr(DotSpot + 1, file.name.toString().length);
 
