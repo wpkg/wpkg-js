@@ -31,42 +31,94 @@
     	</xsd:annotation></xsd:element>
     
     <xsd:complexType name="host">
-        <xsd:choice minOccurs="0" maxOccurs="unbounded">
-            <xsd:element ref="profile">
-            	<xsd:annotation>
-            		<xsd:documentation>Define as many profiles as you like which applies to the current host class.</xsd:documentation>
-            	</xsd:annotation></xsd:element>
-            <xsd:element ref="variable">
-            	<xsd:annotation>
-            		<xsd:documentation>Define as much variables as you like for the current host class.</xsd:documentation>
-            	</xsd:annotation></xsd:element>
-        </xsd:choice>
+    	<xsd:choice minOccurs="0" maxOccurs="unbounded">
+    		<xsd:element ref="profile">
+    			<xsd:annotation>
+    				<xsd:documentation>
+    					Define as many profiles as you like which
+    					applies to the current host class.
+    				</xsd:documentation>
+    			</xsd:annotation>
+    		</xsd:element>
+    		<xsd:element ref="variable">
+    			<xsd:annotation>
+    				<xsd:documentation>
+    					Define as much variables as you like for the
+    					current host class.
+    				</xsd:documentation>
+    			</xsd:annotation>
+    		</xsd:element>
+    	</xsd:choice>
     	<xsd:attribute name="name" type="xsd:string" use="required">
     		<xsd:annotation>
-    			<xsd:documentation>Hostname specification. It might contain regular expressions as well as well as IP-address ranges.
+    			<xsd:documentation>
+    				Hostname specification. It might contain regular
+    				expressions as well as well as IP-address ranges.
 
-Direct match:
-   This is tried first always. If the hostname matches exactly the value of 'name' this host node is applied to the machine.
+    				Direct match: This is tried first always. If the
+    				hostname matches exactly the value of 'name' this
+    				host node is applied to the machine.
 
-IP-Ranges:
-     format has to be specified as follows:
-     start[-end].start[-end].start[-end].start[-end]
-     examples:
-     192.168.1.1
-     192.168.1.1-254
-     192.168.1-5.20-50
+    				IP-Ranges: format has to be specified as follows:
+    				start[-end].start[-end].start[-end].start[-end]
+    				examples: 192.168.1.1 192.168.1.1-254
+    				192.168.1-5.20-50
 
-Regular expressions:
-    example: "test-.*" will match all machines where the hostname is starting with "test-" string.
+    				Regular expressions: example: "test-.*" will match
+    				all machines where the hostname is starting with
+    				"test-" string.
 
-</xsd:documentation>
-    		</xsd:annotation></xsd:attribute>
-    	<xsd:attribute name="profile-id" type="xsd:string" use="optional">
+    			</xsd:documentation>
+    		</xsd:annotation>
+    	</xsd:attribute>
+    	<xsd:attribute name="profile-id" type="xsd:string"
+    		use="optional">
     		<xsd:annotation>
-    			<xsd:documentation>Main profile. You can specify the applying profile as separate "profile" nodes as well but if there is only one single profile it is recommended to use the profile-id attribute.</xsd:documentation>
+    			<xsd:documentation>
+    				Main profile. You can specify the applying profile
+    				as separate "profile" nodes as well but if there is
+    				only one single profile it is recommended to use the
+    				profile-id attribute.
+    			</xsd:documentation>
+    		</xsd:annotation>
+    	</xsd:attribute>
+    	<xsd:attribute name="os" type="xsd:string" use="optional">
+    		<xsd:annotation>
+    			<xsd:documentation>
+    				Regular expression which matches host operating
+    				system. e.g. "microsoft windows 7 professional" Host
+    				OS description string will have the following
+    				format: "&gt;OS-caption&lt;, &gt;OS-description&lt;, &gt;CSD-version&lt;, &gt;OS-version&lt;"
+    			</xsd:documentation>
+    		</xsd:annotation>
+    	</xsd:attribute>
+    	<xsd:attribute name="ipaddresses" type="xsd:string"
+    		use="optional">
+    		<xsd:annotation>
+    			<xsd:documentation>
+    				Regular expression matching machine IP address. Any
+    				IP address of the host (if it has multiple) will
+    				have to match this expression. e.g. ^192\.168\.1\..*
+    			</xsd:documentation>
+    		</xsd:annotation>
+    	</xsd:attribute>
+    	<xsd:attribute name="domainname" type="xsd:string"
+    		use="optional">
+    		<xsd:annotation>
+    			<xsd:documentation>
+    				Regular expression matching domain name of the host.
+    				e.g. ^domain$
+    			</xsd:documentation>
+    		</xsd:annotation>
+    	</xsd:attribute>
+    	<xsd:attribute name="groups" type="xsd:string" use="optional">
+    		<xsd:annotation>
+    			<xsd:documentation>Regular expression matching group membership of host. At least one group has to match the regular expression.
+e.g.
+^group.*$</xsd:documentation>
     		</xsd:annotation></xsd:attribute>
     </xsd:complexType>
-    
+
     <xsd:element name="variable" type="variable">
     	<xsd:annotation>
     		<xsd:documentation>Define as many variables as you like for a host.</xsd:documentation>

@@ -1,6 +1,33 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2011-06-18, v1.1.3-RC7 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: Many extensions in host matching. Now a host entry in hosts.xml is allowed
+     to include the following attributes:
+       <host name='host-x'
+         profile-id='profile-reference'
+         os="windows 7"
+         ipaddresses="^192\.168\.1\..*"
+         domainname="^domain$"
+         groups="^group.*$" />
+     Note: All special parameters (os, ipaddresses, domainname, groups) are
+     specified as regular expressions. Especially keep this in mind when
+     specifying IP-addresses or any parameter including periods (.). As a
+     period in regular expression means "any character". So keep in mind to
+     escape special regular expression characters.
+     Many thanks to Daniel Dehennin for continued support of this changes.
+     It just almost took as long as finishing DNF to include it. *sigh*
+FIX: Included fix for bug 196 which could make WPKG crash in case no IP
+     address is assigned to a network card.
+     Thanks to Daniel Dehennin again.
+FIX: Included fix for bug 199 where registry exist checks did not return true.
+     Thanks to Daniel Dehennin again.
+FIX: Included fix for bug 200 where execute test fallback to 'exitcodeequalto'
+     in 'execute' tests writes null values to the logs.
+     Thanks to Daniel Dehennin again.
+FIX: Included esthetic break statement in check condition for uninstall checks.
+     Thanks to Daniel Dehennin again.
+
 Changes 2010-07-24, v1.1.3-RC6 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: WPKG now closes STDIN when executing external commands. Some applications
      seem to wait for STDIN to be closed before they exit. Microsoft PowerShell

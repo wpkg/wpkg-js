@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.1.3-RC6";
+var WPKG_VERSION = "1.1.3-RC7";
 /*******************************************************************************
  *
  * WPKG - Windows Packager
@@ -16,222 +16,240 @@ var WPKG_VERSION = "1.1.3-RC6";
 function showUsage() {
 var message = "" +
 "If you cannot read this since it is displayed within a dialog-window please \n" +
-"execute 'cscript wpkg.js /help' on the command line. This will print all \n" + 
-"messages to the console. \n\n" + 
-"Command Line Switches \n" + 
-"===================== \n" + 
-"Note: These command line switches overwrite parameters within config.xml. For \n" + 
-"example the /quiet flag overwrites an eventually present quiet parameter within \n" + 
-"config.xml. \n" + 
-"Usually you should specify as few parameters as possible since changing \n" + 
-"config.xml on the server might be much easier than changing all client-side \n" + 
-"stored parameters. Typically you would use the following command-line in \n" + 
-"production: \n" + 
-"	wpkg.js /synchronize \n" + 
-"\n" + 
-"Frequently used parameters (package operations, you need to choose one): \n" + 
-"======================================================================== \n" + 
-"\n" + 
-"/install:<package> \n" + 
-"	Install the specified package on the system. \n" + 
-"\n" + 
-"/query:<option> \n" + 
-"	Display a list of packages matching the specified criteria. Valid \n" + 
-"	options are: \n" + 
-"\n" + 
-"	a - all packages \n" + 
-"	i - packages that are currently installed on the system \n" + 
-"	x - packages that are currently not installed on the system \n" + 
-"	u - packages that can be upgraded \n" + 
-"\n" + 
-"/remove:<package> \n" + 
-"	Remove the specified package from the system. \n" + 
-"\n" + 
-"/show:<package> \n" + 
-"	Display a summary of the specified package, including it's state. \n" + 
-"\n" + 
-"/upgrade:<package> \n" + 
-"	Upgrade the already installed package on the system. \n" + 
-"\n" + 
-"/synchronize \n" + 
-"	Synchronize the current program state with the suggested program state \n" + 
-"	of the specified profile. This is the action that should be called at \n" + 
-"	system boot time for this program to be useful. \n" + 
-"\n" + 
-"/help \n" + 
-"	Show this message. \n" + 
-"\n" + 
-"\n" + 
-"Optional parameters (usually defined within config.xml): \n" + 
-"======================================================== \n" + 
-"\n" + 
-"/base:<path> \n" + 
-"	Set the local or remote path to find the xml input files. \n" + 
-"	Can also be set to a web URL for direct XML retrieval from wpkg_web. \n" + 
-"\n" + 
-"/dryrun \n" + 
-"	Do not execute any actions. Implicites /debug. \n" + 
-"\n" + 
-"/quiet \n" + 
-"	Use the event log to record all error/status messages. Use this when \n" + 
-"	running unattended. \n" + 
-"\n" + 
-"/nonotify \n" + 
-"	Logged in users are not notified about impending updates. \n" + 
-"\n" + 
-"/noreboot \n" + 
-"	System does not reboot regardless of need. \n" + 
-"\n" + 
-"/quitonerror \n" + 
-"	Quit execution if the installation of any package was unsuccessful \n" + 
-"	(default: install next package and show the error summary). \n" + 
-"\n" + 
-"/sendStatus \n" + 
-"	Send status messages on STDOUT which can be parsed by calling programm to \n" + 
-"	display status information to the user. \n" + 
-"\n" + 
+"execute 'cscript wpkg.js /help' on the command line. This will print all \n" +
+"messages to the console. \n\n" +
+"Command Line Switches \n" +
+"===================== \n" +
+"Note: These command line switches overwrite parameters within config.xml. For \n" +
+"example the /quiet flag overwrites an eventually present quiet parameter within \n" +
+"config.xml. \n" +
+"Usually you should specify as few parameters as possible since changing \n" +
+"config.xml on the server might be much easier than changing all client-side \n" +
+"stored parameters. Typically you would use the following command-line in \n" +
+"production: \n" +
+"	wpkg.js /synchronize \n" +
+"\n" +
+"Frequently used parameters (package operations, you need to choose one): \n" +
+"======================================================================== \n" +
+"\n" +
+"/install:<package> \n" +
+"	Install the specified package on the system. \n" +
+"\n" +
+"/query:<option> \n" +
+"	Display a list of packages matching the specified criteria. Valid \n" +
+"	options are: \n" +
+"\n" +
+"	a - all packages \n" +
+"	i - packages that are currently installed on the system \n" +
+"	x - packages that are currently not installed on the system \n" +
+"	u - packages that can be upgraded \n" +
+"\n" +
+"/remove:<package> \n" +
+"	Remove the specified package from the system. \n" +
+"\n" +
+"/show:<package> \n" +
+"	Display a summary of the specified package, including it's state. \n" +
+"\n" +
+"/upgrade:<package> \n" +
+"	Upgrade the already installed package on the system. \n" +
+"\n" +
+"/synchronize \n" +
+"	Synchronize the current program state with the suggested program state \n" +
+"	of the specified profile. This is the action that should be called at \n" +
+"	system boot time for this program to be useful. \n" +
+"\n" +
+"/help \n" +
+"	Show this message. \n" +
+"\n" +
+"\n" +
+"Optional parameters (usually defined within config.xml): \n" +
+"======================================================== \n" +
+"\n" +
+"/base:<path> \n" +
+"	Set the local or remote path to find the xml input files. \n" +
+"	Can also be set to a web URL for direct XML retrieval from wpkg_web. \n" +
+"\n" +
+"/dryrun \n" +
+"	Do not execute any actions. Implicites /debug. \n" +
+"\n" +
+"/quiet \n" +
+"	Use the event log to record all error/status messages. Use this when \n" +
+"	running unattended. \n" +
+"\n" +
+"/nonotify \n" +
+"	Logged in users are not notified about impending updates. \n" +
+"\n" +
+"/noreboot \n" +
+"	System does not reboot regardless of need. \n" +
+"\n" +
+"/quitonerror \n" +
+"	Quit execution if the installation of any package was unsuccessful \n" +
+"	(default: install next package and show the error summary). \n" +
+"\n" +
+"/sendStatus \n" +
+"	Send status messages on STDOUT which can be parsed by calling programm to \n" +
+"	display status information to the user. \n" +
+"\n" +
 "/noUpgradeBeforeRemove \n" +
 "   Usually WPKG upgrades a package to the latest available version before it \n" +
 "   removes the package. This allows administrators to fix bugs in the package \n" +
 "   and assure proper removal.\n" +
-"\n" + 
-"\n" + 
-"Rarely used parameters (mainly for testing): \n" + 
-"============================================ \n" + 
-"\n" + 
-"/config:<path> \n" + 
-"	Path to the configuration file to be used. The path might be absolute \n" + 
-"	or relative but including the XML file name. This parameter is entirely \n" + 
-"	OPTIONAL and should normally not be specified at all. \n" + 
-"	If not specified the configuration will be searched at: \n" + 
-"	<script-path>\\config.xml \n" + 
-"	where <script-path> is the directory from which the script is executed. \n" + 
-"		e.g. '\\\\server\\share\\directory\\config.xml'. \n" + 
-"		e.g. 'directory\\config.xml'. \n" + 
-"\n" + 
-"/debug or /verbose \n" + 
-"	Enable debug output. Please note that this parameter only influences \n" + 
-"	notification and event log output. It does not affect the logging level. \n" + 
-"	It is possible to get debug-level output even without using this \n" + 
-"	switch. \n" + 
-"\n" + 
-"/force \n" + 
-"	When used in conjunction with /synchronize WPKG will ignore the local \n" + 
-"	settings file (wpkg.xml) and re-build the database with installed \n" + 
-"	packages. \n" + 
-"	When used in conjunction with /remove forces removal of the specified \n" + 
-"	package even if not all packages which depend on the one to be removed \n" + 
-"	could be removed. \n" + 
-"\n" + 
-"/forceinstall \n" + 
-"	Force installation over existing packages. \n" + 
-"\n" + 
-"/host:<hostname> \n" + 
-"	Use the specified hostname. This option is for testing purposes \n" + 
-"	to test if a given hostname gets the correct profile assigned. \n" + 
-"\n" + 
-"/ignoreCase\n" + 
-"	Disable case sensitivity of packages and profiles. Therefore you can\n" + 
-"	assign the package 'myapp' to a profile while only a package 'MyApp' is\n" + 
-"	defined within the packages.\n" + 
-"	Note that this change requires modification of the package/profile/host nodes\n" + 
-"	read from the XML files. All IDs are converted to lowercase.\n" + 
-"	Note: This requires converting all profile/package IDs to lowercase.\n" + 
-"		  Therefore you will only see lowercase entries within the log files\n" + 
-"		  and also within the local package database.\n" + 
-"\n" + 
-"/logAppend \n" + 
-"	Append log files instead of overwriting existing files. \n" + 
-"	NOTE: You can specify a log file pattern which will create a new file on \n" + 
-"	each run. Appending logs might cause problems with some log rotation \n" + 
-"	scripts as well. So use it with caution. \n" + 
-"\n" + 
-"/logfilePattern:<pattern> \n" + 
-"	Pattern for log file naming: \n" + 
-"	Recognized patterns: \n" + 
-"	 [HOSTNAME]  replaced by the executing hostname \n" + 
-"	 [PROFILE]   replaced by the  name \n" + 
-"	 [YYYY]      replaced by year (4 digits) \n" + 
-"	 [MM]        replaced by month number (2 digits) \n" + 
-"	 [DD]        replaced by the day of the month (2 digits) \n" + 
-"	 [hh]        replaced by hour of the day (24h format, 2 digits) \n" + 
-"	 [mm]        replaced by minutes (2 digits) \n" + 
-"	 [ss]        replaced by seconds (2 digits) \n" + 
-"\n" + 
-"	 Examples: \n" + 
-"	 'wpkg-[YYYY]-[MM]-[DD]-[HOSTNAME].log' \n" + 
-"			 results in a name like 'wpkg-2007-11-04-myhost.log' \n" + 
-"	NOTE: Using [PROFILE] causes all log messages before reading profiles.xml \n" + 
-"			to be temporarily written to local %TEMP% folder. So they might \n" + 
-"			appear on the final log file with some delay. \n" + 
-"\n" + 
-"/logLevel:[0-31] \n" + 
-"	Level of detail for log file: \n" + 
-"	use the following values: \n" + 
-"	Log level is defined as a bitmask. Just sum up the values of each log \n" + 
-"	severity you would like to include within the log file and add this value \n" + 
-"	to your config.xml or specify it at /logLevel:<#>. \n" + 
-"	Specify 0 to disable logging. \n" + 
-"	  1: log errors only \n" + 
-"	  2: log warnings \n" + 
-"	  4: log information \n" + 
-"	  8: log audit success \n" + 
-"	 16: log audit failure \n" + 
-"	Example: \n" + 
-"	 31 log everything (1+2+4+8+16=31) \n" + 
-"	 13 log errors, information and audit success (1+4+8=13) \n" + 
-"	  3 log errors and warnings only (1+2=3) \n" + 
-"	Default is 0 which will suppress all messages printed before log level is \n" + 
-"	properly initialized by config.xml or by /logLevel:<#> parameter. \n" + 
-"\n" + 
-"/log_file_path:<path> \n" + 
-"	Path where the log files will be stored. Also allows specifying an UNC \n" + 
-"	path (e.g. '\\server\share\directory'). Make sure the path exists and \n" + 
-"	that the executing user has write access to it. \n" + 
-"	NOTE: If you set this parameter within config.xml please note that you \n" + 
-"			need to escape backslashes: \n" + 
-"			e.g. '\\\\server\\share\\directory'. \n" + 
-"\n" + 
-"/noforcedremove \n" + 
-"	Do not remove packages from local package database if remove fails even \n" + 
-"	if the package does not exist in the package database on the server and \n" + 
-"	is not referenced within the profile. \n" + 
-"	By default packages which have been removed from the server package \n" + 
-"	database and the profile will be uninstalled and then removed \n" + 
-"	from the local package database even if uninstall failed. \n" + 
-"	This has been introduced to prevent a package whose uninstall script \n" + 
-"	fails to repeat its uninstall procedure on each execution without the \n" + 
-"	possibility to fix the problem since the package (including its \n" + 
-"	uninstall string) is available on the local machine only. \n" + 
-"	HINT: If you like the package to stay in the local database (including \n" + 
-"	uninstall-retry on next boot) just remove it from the profile but do not \n" + 
-"	completely delete it from the package database. \n" + 
-"\n" + 
-"/noremove \n" + 
-"	Disable the removal of all packages. If used in conjunction with the \n" + 
-"	/synchronize parameter it will just add packages but never remove them. \n" + 
-"	Instead of removing a list of packages which would have been removed \n" + 
-"	during that session is printed on exit. Packages are not removed from \n" + 
-"	the local settings database (wpkg.xml). Therefore it will contain a list \n" + 
-"	of all packages ever installed. \n" + 
-"	Note that each package which is requested to be removed (manually or by \n" + 
-"	a synchronization request) will be checked for its state by executing its \n" + 
-"	included package checks. If the package has been removed manually it will \n" + 
+"\n" +
+"/applymultiple \n" +
+"	Apply profiles of all host nodes with matching attributes. \n" +
+"	Only first matching host node is returned if not switched on. \n" +
+"	This parameter must be used with caution, it can break existing setup. \n" +
+"\n" +
+"Rarely used parameters (mainly for testing): \n" +
+"============================================ \n" +
+"\n" +
+"/config:<path> \n" +
+"	Path to the configuration file to be used. The path might be absolute \n" +
+"	or relative but including the XML file name. This parameter is entirely \n" +
+"	OPTIONAL and should normally not be specified at all. \n" +
+"	If not specified the configuration will be searched at: \n" +
+"	<script-path>\\config.xml \n" +
+"	where <script-path> is the directory from which the script is executed. \n" +
+"		e.g. '\\\\server\\share\\directory\\config.xml'. \n" +
+"		e.g. 'directory\\config.xml'. \n" +
+"\n" +
+"/debug or /verbose \n" +
+"	Enable debug output. Please note that this parameter only influences \n" +
+"	notification and event log output. It does not affect the logging level. \n" +
+"	It is possible to get debug-level output even without using this \n" +
+"	switch. \n" +
+"\n" +
+"/force \n" +
+"	When used in conjunction with /synchronize WPKG will ignore the local \n" +
+"	settings file (wpkg.xml) and re-build the database with installed \n" +
+"	packages. \n" +
+"	When used in conjunction with /remove forces removal of the specified \n" +
+"	package even if not all packages which depend on the one to be removed \n" +
+"	could be removed. \n" +
+"\n" +
+"/forceinstall \n" +
+"	Force installation over existing packages. \n" +
+"\n" +
+"/host:<hostname> \n" +
+"	Use the specified hostname instead of reading it from the executing host. \n" +
+"\n" +
+"/os:<hostos> \n" +
+"	Use the specified operating system string instead of reading it from the. \n" +
+"   executing host. \n" +
+"\n" +
+"/ip:<ip-address-1,ip-address-2,...,ip-address-n> \n" +
+"	Use the specified ipaddresses instead of reading it from the executing host. \n" +
+"\n" +
+"/domainname:<domaine> \n" +
+"	Name of the windows domain the computer belongs to. \n" +
+"	This permit to use group membership even on a non-member workstation. \n" +
+"\n" +
+"/group:<group-name-1,group-name-2,...,group-name-n>\n" +
+"	Name of the group the computer must belongs to insteead of reading it from \n" +
+"	the executing host. \n" +
+"\n" +
+"/ignoreCase\n" +
+"	Disable case sensitivity of packages and profiles. Therefore you can \n" +
+"	assign the package 'myapp' to a profile while only a package 'MyApp' is \n" +
+"	defined within the packages. \n" +
+"	Note that this change requires modification of the package/profile/host nodes \n" +
+"	read from the XML files. All IDs are converted to lowercase. \n" +
+"	Note: This requires converting all profile/package IDs to lowercase. \n" +
+"		  Therefore you will only see lowercase entries within the log files \n" +
+"		  and also within the local package database. \n" +
+"\n" +
+"/logAppend \n" +
+"	Append log files instead of overwriting existing files. \n" +
+"	NOTE: You can specify a log file pattern which will create a new file on \n" +
+"	each run. Appending logs might cause problems with some log rotation \n" +
+"	scripts as well. So use it with caution. \n" +
+"\n" +
+"/logfilePattern:<pattern> \n" +
+"	Pattern for log file naming: \n" +
+"	Recognized patterns: \n" +
+"	 [HOSTNAME]  replaced by the executing hostname \n" +
+"	 [PROFILE]   replaced by the  name \n" +
+"	 [YYYY]      replaced by year (4 digits) \n" +
+"	 [MM]        replaced by month number (2 digits) \n" +
+"	 [DD]        replaced by the day of the month (2 digits) \n" +
+"	 [hh]        replaced by hour of the day (24h format, 2 digits) \n" +
+"	 [mm]        replaced by minutes (2 digits) \n" +
+"	 [ss]        replaced by seconds (2 digits) \n" +
+"\n" +
+"	 Examples: \n" +
+"	 'wpkg-[YYYY]-[MM]-[DD]-[HOSTNAME].log' \n" +
+"			 results in a name like 'wpkg-2007-11-04-myhost.log' \n" +
+"	NOTE: Using [PROFILE] causes all log messages before reading profiles.xml \n" +
+"			to be temporarily written to local %TEMP% folder. So they might \n" +
+"			appear on the final log file with some delay. \n" +
+"\n" +
+"/logLevel:[0-31] \n" +
+"	Level of detail for log file: \n" +
+"	use the following values: \n" +
+"	Log level is defined as a bitmask. Just sum up the values of each log \n" +
+"	severity you would like to include within the log file and add this value \n" +
+"	to your config.xml or specify it at /logLevel:<#>. \n" +
+"	Specify 0 to disable logging. \n" +
+"	  1: log errors only \n" +
+"	  2: log warnings \n" +
+"	  4: log information \n" +
+"	  8: log audit success \n" +
+"	 16: log audit failure \n" +
+"	Example: \n" +
+"	 31 log everything (1+2+4+8+16=31) \n" +
+"	 13 log errors, information and audit success (1+4+8=13) \n" +
+"	  3 log errors and warnings only (1+2=3) \n" +
+"	Default is 0 which will suppress all messages printed before log level is \n" +
+"	properly initialized by config.xml or by /logLevel:<#> parameter. \n" +
+"\n" +
+"/log_file_path:<path> \n" +
+"	Path where the log files will be stored. Also allows specifying an UNC \n" +
+"	path (e.g. '\\server\share\directory'). Make sure the path exists and \n" +
+"	that the executing user has write access to it. \n" +
+"	NOTE: If you set this parameter within config.xml please note that you \n" +
+"			need to escape backslashes: \n" +
+"			e.g. '\\\\server\\share\\directory'. \n" +
+"\n" +
+"/noforcedremove \n" +
+"	Do not remove packages from local package database if remove fails even \n" +
+"	if the package does not exist in the package database on the server and \n" +
+"	is not referenced within the profile. \n" +
+"	By default packages which have been removed from the server package \n" +
+"	database and the profile will be uninstalled and then removed \n" +
+"	from the local package database even if uninstall failed. \n" +
+"	This has been introduced to prevent a package whose uninstall script \n" +
+"	fails to repeat its uninstall procedure on each execution without the \n" +
+"	possibility to fix the problem since the package (including its \n" +
+"	uninstall string) is available on the local machine only. \n" +
+"	HINT: If you like the package to stay in the local database (including \n" +
+"	uninstall-retry on next boot) just remove it from the profile but do not \n" +
+"	completely delete it from the package database. \n" +
+"\n" +
+"/noremove \n" +
+"	Disable the removal of all packages. If used in conjunction with the \n" +
+"	/synchronize parameter it will just add packages but never remove them. \n" +
+"	Instead of removing a list of packages which would have been removed \n" +
+"	during that session is printed on exit. Packages are not removed from \n" +
+"	the local settings database (wpkg.xml). Therefore it will contain a list \n" +
+"	of all packages ever installed. \n" +
+"	Note that each package which is requested to be removed (manually or by \n" +
+"	a synchronization request) will be checked for its state by executing its \n" +
+"	included package checks. If the package has been removed manually it will \n" +
 "	also be removed from the settings database. This does not apply to packages \n" +
 "   which do not specify any checks. Such packages will remain in the local \n" +
 "   settings database even if the software has been removed manually. \n" +
-"\n" + 
-"/norunningstate \n" + 
-"	Do not export the running state to the registry. \n" + 
-"\n" + 
-"/profile:<profile> \n" + 
-"	Force the name of the profile to use. If not specified, the profile to use \n" + 
-"	is looked up in hosts.xml. \n" + 
-"\n" + 
-"/rebootcmd:<option> \n" + 
-"	Use the specified boot command, either with full path or \n" + 
-"	relative to the location of wpkg.js \n" + 
-"	Specifying 'special' as option uses tools\psshutdown.exe \n" + 
+"\n" +
+"/norunningstate \n" +
+"	Do not export the running state to the registry. \n" +
+"\n" +
+"/profile:<profile> \n" +
+"	Force the name of the profile to use. If not specified, the profile to use \n" +
+"	is looked up in hosts.xml. \n" +
+"\n" +
+"/rebootcmd:<option> \n" +
+"	Use the specified boot command, either with full path or \n" +
+"	relative to the location of wpkg.js \n" +
+"	Specifying 'special' as option uses tools\psshutdown.exe \n" +
 "	from www.sysinternals.com - if it exists - and a notification loop \n";
 
 	alert(message);
@@ -296,7 +314,7 @@ var config_file_name = "config.xml";
 var packages_file_name = "packages.xml";
 /** name of profiles database file */
 var profiles_file_name = "profiles.xml";
-/** name of hosts definitnion database file */
+/** name of hosts definition database file */
 var hosts_file_name = "hosts.xml";
 
 /** specify if manually installed packages should be kept during synchronization
@@ -381,6 +399,9 @@ var settings_file_path = null;
 /** defines if package/profile IDs are handled case sensitively */
 var caseSensitivity = true;
 
+/** set to true to want to apply profiles of all matching host nodes */
+var applyMultiple = false;
+
 /*******************************************************************************
  *
  * Caching variables - used by internal functions.
@@ -412,8 +433,12 @@ var packagesInstalled = new Array();
  */
 var packagesRemoved = new Array();
 
-/** hostname used within script */
-var hostname = null;
+/** host properties used within script */
+var hostName = null;
+var hostOs = null;
+var domainName = null;
+var ipAddresses = null;
+var hostGroups = null;
 
 /** FS object where the settings are stored */
 var settings_file = null;
@@ -428,8 +453,8 @@ var config = null;
 /** profiles applying to the current host */
 var applyingProfiles = null;
 
-/** caches the host node entry in order not to be re-evaluated each time */
-var applyingHostNode = null;
+/** caches the host node entries applying to the current host */
+var applyingHostNodes = null;
 
 /** stores the locale ID (LCID) which applies for the local machine */
 var LCID = null;
@@ -531,7 +556,7 @@ function main() {
 
 	// Save a snapshot of the current environment
 	saveEnv();
-	
+
 	// Process command line arguments to determine course of action.
 	// Get special purpose argument lists.
 	var argv = getArgv();
@@ -714,12 +739,14 @@ function checkCondition(checkNode) {
 				return true;
 			} else if(getRegistryValue(checkPathExpanded) != null) {
 				dinfo("The expanded registry path '" + checkPathExpanded + "' exists: the check was successful");
+				return true;
 			} else {
 				// path does not exist
 				dinfo("Neither the registry path '" + checkPath + "' nor its expanded value of '" +
 						checkPathExpanded + "' exist: the check failed");
 				return false;
 			}
+            break;
 		case "equals":
 			// read registry value and convert it to string in order to compare to supplied
 			// string within the 'value' attribute
@@ -772,9 +799,11 @@ function checkCondition(checkNode) {
 					return false;
 				}
 			}
+            break;
 		default:
 			throw new Error("Check condition " + checkCond + " unknown " +
 							"for type registry.");
+			break;
 		}
 
 	// check type: file
@@ -791,7 +820,7 @@ function checkCondition(checkNode) {
 		// expand environment variables
 		// use only expanded value here
 		checkPath = checkPathExpanded;
-		
+
 		if (checkCond == "exists") {
 			var fso = new ActiveXObject("Scripting.FileSystemObject");
 			if (fso.FileExists(checkPath)) {
@@ -999,6 +1028,7 @@ function checkCondition(checkNode) {
 			throw new Error("Check condition " + checkCond + " unknown for " +
 							"type uninstall.");
 		}
+		break;
 
 	// check type: execution
 	case "execute":
@@ -1006,11 +1036,16 @@ function checkCondition(checkNode) {
 		if (checkPath == null) {
 			throw new Error("No path is specified for execute check!");
 		}
+		if (checkCond == null) {
+			dinfo("No execute condition specified, assuming 'exitcodeequalto'");
+			checkCond = "exitcodeequalto";
+		}
 		if (checkValueExpanded == null || checkValueExpanded == "") {
+			dinfo("No execute value specified, assuming '0'.");
 			checkValueExpanded = 0;
 		} else {
 			checkValueExpanded = parseInt(checkValueExpanded);
-			if(isNaN(checkValueExpanded)) { 
+			if(isNaN(checkValueExpanded)) {
 				checkValueExpanded = 0;
 			}
 		}
@@ -1048,13 +1083,9 @@ function checkCondition(checkNode) {
 				}
 				break;
 			default:
-				dinfo("No execute condition specified, assuming exit code of 0 to be" +
-					" successful, everything else to be unsuccessful");
-				if (exitCode == 0) {
-					executeResult = true;
-				} else {
-					executeResult = false;
-				}
+				dinfo("Invalid execute condition specified '" + checkCond
+					+ "', check failed.");
+				executeResult = false;
 				break;
 		}
 
@@ -1582,165 +1613,408 @@ function getFileVersion (file) {
  * be overwritten by the /host:<hostname> switch.
  */
 function getHostname() {
-	if (hostname == null) {
+	if (hostName == null) {
 		var WshNetwork = WScript.CreateObject("WScript.Network");
 		setHostname(WshNetwork.ComputerName.toLowerCase());
 	}
-	return hostname;
+	return hostName;
 }
 
 /**
- * Returns a string representing the regular expresion associated to the host
+ * Returns the operating system of the machine running this script.
+ * The return format is:
+ * "<OS-caption>, <OS-description>, <CSD-version>, <OS-version>"
+ * e.g.
+ *  "microsoft windows 7 professional , , sp1, 6.1.7601"
+ * It might be overwritten by the /os:<hostos> switch.
+ * Note:
+ * Some values might be empty.
+ *
+ * @returns Host operating system specification as a plain string converted to
+ * 			lower case letters to ease parsing
+ */
+function getHostOS() {
+	if (hostOs == null) {
+		var strComputer = ".";
+		var strQuery = "Select * from Win32_OperatingSystem";
+			try {
+				var objWMIService = GetObject("winmgmts:{impersonationLevel=impersonate}!\\\\" +
+												strComputer + "\\root\\cimv2");
+				var colOSes = objWMIService.ExecQuery(strQuery,"WQL",48);
+				var osEnum = new Enumerator(colOSes);
+				for (; !osEnum.atEnd(); osEnum.moveNext()) {
+					var osItem = osEnum.item();
+					var OtherTypeDescription = "";
+					var CSDVersion = "";
+						if (osItem.OtherTypeDescription != null) {
+							OtherTypeDescription = osItem.OtherTypeDescription;
+						}
+						if (osItem.CSDVersion != null) {
+							CSDVersion = osItem.CSDVersion.replace(/Service Pack /i,"SP");
+						}
+						var strSystem = trim(osItem.Caption) + ", "
+								+ OtherTypeDescription + ", "
+								+ CSDVersion + ", "
+								+ osItem.Version;
+						hostOs = strSystem.toLowerCase();
+						dinfo("Host operating system: " + hostOs);
+				}
+			} catch (e) {
+				dinfo("Warning: unable to get operating system information.");
+			}
+	}
+	return hostOs;
+}
+
+/**
+ * Returns name of domain on which the executing host is member of.
+ *
+ * @returns Returns domain name string.
+ */
+function getDomainName() {
+	if (domainName == null) {
+		try {
+			var strComputer = "." ;
+
+			// Get WMI object to read information from.
+			var WMIServiceStr = "winmgmts:{impersonationLevel=impersonate}!\\\\"
+								+ strComputer + "\\root\\cimv2";
+			var objWMIService = GetObject(WMIServiceStr) ;
+
+			// Query domain namefrom WMI.
+			var QueryRes = objWMIService.ExecQuery("Select * from Win32_ComputerSystem where PartOfDomain=True ");
+			var items=new Enumerator(QueryRes);
+			items.moveFirst();
+			if (items.atEnd() ) {
+				//  Not a domain member
+				dinfo("Not a domain member");
+			} else {
+				var First = items.item();
+				domainName = First.Domain.toLowerCase();
+				dinfo("Domain Name: " + domainName);
+			}
+		} catch (e) {
+			dinfo("Message: Unable to get domain information.");
+		}
+	}
+	return domainName;
+}
+
+/**
+ * Returns array of group names where the executing host is member of.
+ *
+ * @returns Returns list of membership groups.
+ */
+function getHostGroups() {
+	if (hostGroups == null) {
+		hostGroups = new Array();
+		try {
+			hostGroups = new Array();
+			var HostName = getHostname();
+			var DomainName = getDomainName();
+			var obj = GetObject("WinNT://" + DomainName + "/" + HostName + "$,user") ;
+			var Groups = obj.Groups();
+			for (var item =new Enumerator(Groups); !item.atEnd(); item.moveNext() ) {
+				var group = item.item();
+				dinfo("Found computer group: " + group.Name);
+				hostGroups.push(group.Name);
+			}
+		} catch (e) {
+			dinfo("Message: Error fetching computer groups.");
+		}
+	}
+	return hostGroups;
+}
+
+/**
+ * Returns a list of attribute/value pair associated to the host
  * definition in hosts.xml.
+ *
+ * @param hostNode XML node of the host definition
+ * @return dictionary of attribute/value pair at exception of
+ *         profile-id.
  */
-function getHostNameAttribute(hostNode) {
-	return hostNode.getAttribute("name");
+function getHostAttributes(hostNode) {
+	var hostAttributes = new  ActiveXObject("Scripting.Dictionary");
+
+	for (i=0; i<hostNode.attributes.length; i++) {
+		if (hostNode.attributes[i].name != "profile-id") {
+			if (hostNode.attributes[i].value != null) {
+				hostAttributes.Add(hostNode.attributes[i].name, hostNode.attributes[i].value);
+			}
+		}
+	}
+	return  hostAttributes;
 }
 
+/**
+ * Returns a string identifying a host node by its attributes values.
+ *
+ * @param hostNodeAttrs dictionary of attribute/value pair
+ * @return a string of concatenate 'attribute=value'
+ */
+function getHostAttrsDesc(hostNodeAttrs) {
+	var attrsKeys = hostNodeAttrs.keys().toArray();
+	var attrDesc = new Array();
+	for (var i=0; i<attrsKeys.length; i++) {
+		var attrName = attrsKeys[i];
+		var attrValue = hostNodeAttrs.Item(attrName);
+		attrDesc.push(attrName + "=" + attrValue);
+	}
+	// 'attr1=value1','attr2=value2'
+	return "'" + attrDesc.join("','") + "'";
+}
 
 /**
- * Retrieves profile from given "hosts" XML document.
- * Searches for node having attribute "name" matching
- * given hostName. Returns it's attribute "profile-id".
+ * Returns a string identifying a host node.
  *
- * Check is performed using regular expression object:
- * "name" attribute value as the pattern and
- * hostName as matched string.
- * First matching profile is returned.
- *
- * @param hostName Name of host to retrieve the profile node for. If null is
- *                 supplied the host node of the current host will be used.
- * @return returns the matching host XML node. Returns null if no host node
- *                 matches.
+ * @param hostNode XML node of the host definition
+ * @return a string of concatenate 'attribute=value'
  */
-function getHostNode() {
-	if (applyingHostNode == null) {
-		var hostName = getHostname();
-		if(hostName == null) {
+function getHostNodeDescription(hostNode) {
+	var hostNodeAttrs = getHostAttributes(hostNode);
+	return getHostAttrsDesc(hostNodeAttrs);
+}
+
+/**
+ * Retrieves host nodes from given "hosts" XML documents.
+ * Searches for nodes having matching attributes and returns their array.
+ *
+ * First matching host node is returned by default.
+ * If switch /applymultiple is used all matching host nodes are returned.
+ *
+ * @return returns the first matching host XML node or the list of all
+ *                 matching host XML nodes if applymultiple is
+ *                 true. Returns null if no host node matches.
+ */
+function getHostsApplying() {
+	if (applyingHostNodes == null) {
+		// create array to store applying host nodes
+		applyingHostNodes = new Array();
+		// get properties of machine running this script (some can
+		// also be defined by command line switches)
+
+		var host = new ActiveXObject("Scripting.Dictionary");
+		host.Add("name", getHostname());
+		host.Add("os", getHostOS());
+		host.Add("ipaddresses", getIPAddresses());
+		host.Add("domainname", getDomainName());
+		host.Add("groups", getHostGroups());
+
+		// Host name match is not required any more. Matching entirely by
+		// OS, IP-adresses or similar is possible.
+		/*
+		if(host.name == null) {
 			// Error! Lack of host name.
 			throw new Error("Error! Lack of host name!");
 		}
+		*/
+		dinfo("Host properties:\n"
+			+ "name = " + host.Item("name") + "\n"
+			+ "os = " + host.Item("os") + "\n"
+			+ "ipaddresses = " + host.Item("ipaddresses").join(", ") + "\n"
+			+ "domain name = " + host.Item("domainname") + "\n"
+			+ "groups = " + host.Item("groups").join(",")
+		);
+
 		// get available host definitions
 		var hostNodes = getHostNodes();
 
-		// try non-regular-expression matching
-		for (var iHosts=0; iHosts < hostNodes.length; iHosts++) {
-			var hostNodeDirectMatch = hostNodes[iHosts];
+		// check if any of the patterns within the host definition matches nodes:
+		for (var i=0; i < hostNodes.length; i++) {
+			var hostNode = hostNodes[i];
+			// Set to true if all host attributes from XML specification match this host
+			var hostMatchFound = true;
 
-			if (hostNodeDirectMatch != null) {
-				var hostNameAttribute = getHostNameAttribute(hostNodeDirectMatch);
+			if (hostNode != null) {
+				// get attributes of current host definition
+				var hostNodeAttrs = getHostAttributes(hostNode);
 
-				if (hostNameAttribute != null) {
-
-					if (hostName.toUpperCase() == hostNameAttribute.toUpperCase()) {
-						applyingHostNode = hostNodeDirectMatch;
-						return hostNodeDirectMatch;
-					}
+				// check if exists any attribute for matching in current host definition
+				if (hostNodeAttrs.count <= 0) {
+					dinfo("Empty host node number " + i + "\n");
+					continue;
 				}
-			}
-		}
 
-		// try IPv4-address matching
-		try {
-			// get IPv4 addresses (might be multiple)
-			var ipAddresses = getIPAddresses();
+				// Chech whether all of the attributes from hosts.xml match the current host.
+				var attrsKeys = hostNodeAttrs.keys().toArray();
+				// Holds true if a match could be matched to the local hist.
+				for (var iAttr=0; iAttr<attrsKeys.length; iAttr++) {
+					var hostNodeAttrName = attrsKeys[iAttr];
+					var hostNodeAttrValue = hostNodeAttrs.Item(hostNodeAttrName);
+					// Set to true if attribute matches to current host.
+					var attributeMatchFound = false;
 
-			// check for each address if a host node matches
-			// try non-regular-expression matching
-			for (var iIPAdresses=0; iIPAdresses < ipAddresses.length; iIPAdresses++) {
-				var ipAddress = ipAddresses[iIPAdresses];
+					dinfo("Test match '" + hostNodeAttrName + "=" + host.Item(hostNodeAttrName)
+                                              + "' against '" + hostNodeAttrValue + "'");
 
-				// check if any of the patterns within the hosts definition matches
-				for (var iHostMatch=0; iHostMatch < hostNodes.length; iHostMatch++) {
-					var hostNode = hostNodes[iHostMatch];
+					// If host specification requires an attribute which does not exist on current host, then
+					// continue with next host specification.
+					if (host.Item(hostNodeAttrName) == null || host.Item(hostNodeAttrName) == ""
+						|| (typeof(host.Item(hostNodeAttrName)) == "object" && host.Item(hostNodeAttrName).length <= 0) ) {
+						break;
+					}
 
-					if (hostNode != null) {
-						var matchPattern = getHostNameAttribute(hostNode);
+					var attrMatchExpression = new RegExp(hostNodeAttrValue);
 
-						if (matchPattern != null) {
-							// splitvalues
-							// dinfo("Trying to match IP '" + ipAddress + "' to " +
-							// 	  "'" + matchPattern + "'");
-							var splitIP = ipAddress.split(".");
-							var splitPattern = matchPattern.split(".");
-							// check if format was correct
-							if (splitIP.length == 4 &&
-								splitPattern.length == 4) {
-								var firstValue = 0;
-								var secondValue = 0;
-								var match = false;
-								for (var k=0; k < splitIP.length; k++) {
-									// get first range value
-									var ipOctet = parseInt(splitIP[k]);
-									var matchOctet = splitPattern[k];
+					// First try to match array objects.
+					if (typeof(host.Item(hostNodeAttrName)) == "object" && host.Item(hostNodeAttrName).length > 0) {
+						var attributeObject = host.Item(hostNodeAttrName);
+						for (var iHostAttribute=0; iHostAttribute < attributeObject.length; iHostAttribute++) {
+							// Get value from attribute array
+							var attributeElement = attributeObject[iHostAttribute];
+							dinfo("Test multi-valued attribute '" + hostNodeAttrName + "' with value: " + attributeElement);
 
-									// check if ip octet defines a range
-									var splitMatchOctet = matchOctet.split("-");
-									firstValue = parseInt(splitMatchOctet[0]);
+							// Compare attribute array element with expected value.
+							if ( attrMatchExpression.test(attributeElement)) {
+								dinfo("Match for attribute '" + hostNodeAttrName + "' with value '" + hostNodeAttrValue + "' found.");
+								// Found match in host.xml definition with local host attribute.
+								attributeMatchFound = true;
+								break;
+							}
+						}
+					// } else if (typeof(host[hostNodeAttrName]) != "object") {
+					} else {
+						// Match simple attributes.
+						var hostAttributeValue = host.Item(hostNodeAttrName);
+						switch (hostNodeAttrName) {
+							// The name attribute is handled differently according to legacy WPKG behavior.
+							// Name can be matched against exact host name, regexp match of hostname and ip-address match.
+							case "name":
+								// If no host name could be found skip to next attribute.
 
-									if (splitMatchOctet.length > 1) {
-										secondValue = parseInt(splitMatchOctet[1]);
-									} else {
-										secondValue = firstValue;
+								// First try direct match of host name.
+								if (hostAttributeValue == hostNodeAttrValue) {
+									attributeMatchFound = true;
+								} else {
+									// Try IP-address match of "name" attribute.
+									// try IPv4-address matching
+									try {
+										// Get IPv4 addresses (might be multiple).
+										var hostIpAddresses = host.Item("ipaddresses");
+
+										// Check for each address if a host node matches.
+										// Try non-regular-expression matching first.
+										for (var iIPAdresses=0; iIPAdresses < hostIpAddresses.length; iIPAdresses++) {
+											var ipAddress = hostIpAddresses[iIPAdresses];
+
+											// splitvalues
+											// dinfo("Trying to match IP '" + ipAddress + "' to " +
+											// 	  "'" + matchPattern + "'");
+											var splitIP = ipAddress.split(".");
+											var splitPattern = hostNodeAttrValue.split(".");
+											// check if format was correct
+											if (splitIP.length == 4 &&
+												splitPattern.length == 4) {
+												var firstValue = 0;
+												var secondValue = 0;
+												var ipMatch = false;
+												for (var k=0; k < splitIP.length; k++) {
+													// get first range value
+													var ipOctet = parseInt(splitIP[k]);
+													var matchOctet = splitPattern[k];
+
+													// check if ip octet defines a range
+													var splitMatchOctet = matchOctet.split("-");
+													firstValue = parseInt(splitMatchOctet[0]);
+
+													if (splitMatchOctet.length > 1) {
+														secondValue = parseInt(splitMatchOctet[1]);
+													} else {
+														secondValue = firstValue;
+													}
+													if (firstValue > secondValue) {
+														// swap values
+														var temp = firstValue;
+														firstValue = secondValue;
+														secondValue = temp;
+													}
+
+													// verify type of values
+													if (isNaN(firstValue) || isNaN(secondValue)) {
+														throw new Error("Non-numeric value: " + matchOctet);
+													}
+
+													// let's finally see if the ip octet is outside the range
+													if ((ipOctet < firstValue || ipOctet > secondValue)) {
+														// if octet did not match the requirements
+														// dinfo("no match!");
+														ipMatch = false;
+														// no need to continue
+														break;
+													}
+												}
+												// If all matched then this attribute matches the local IP.
+												if (ipMatch) {
+													dinfo("Found profile '" + hostNodeAttrValue +
+															"' matching IP '" + ipAddress + "'");
+													attributeMatchFound = true;
+													break;
+												}
+											}
+										}
+									} catch(e) {
+										dinfo("IP-Address match failed: " + e.description);
 									}
-									if (firstValue > secondValue) {
-										// swap values
-										var temp = firstValue;
-										firstValue = secondValue;
-										secondValue = temp;
-									}
+									// Still no match is found. Try regular expression host name match.
+									var regHostNode = new RegExp("^" + hostNodeAttrValue + "$", "i");
 
-									// verify type of values
-									if (isNaN(firstValue) || isNaN(secondValue)) {
-										throw new Error("Non-numeric value: " + matchOctet);
-									}
-									
-									// let's finally see if the ip octet is outside the range
-									if ((ipOctet < firstValue || ipOctet > secondValue)) {
-										// if octet did not match the requirements
-										// dinfo("no match!");
-										match = false;
-										// no need to continue
+									if (regHostNode.test(host.Item(hostNodeAttrName))) {
+										// Regular expression host name matched.
+										attributeMatchFound = true;
 										break;
 									}
 								}
-								// if all matched, take this profile
-								if (match) {
-									dinfo("Found profile '" + matchPattern +
-											"' matching IP '" + ipAddress + "'");
-									applyingHostNode = hostNode;
-									return hostNode;
+								break;
+
+							default:
+								// perform simple regular expression match of attribute
+								if (attrMatchExpression.test(host.Item(hostNodeAttrName))) {
+									attributeMatchFound = true;
+									break;
 								}
-							}
+								break;
 						}
 					}
-				}
-			}
-		} catch(e) {
-			dinfo("IP-Address match failed: " + e.description);
-		}
-
-		// if direct match did not work, try regular expression match
-		for (var i=0; i < hostNodes.length; i++) {
-			hostNode = hostNodes[i];
-
-			if (hostNode != null) {
-				var hostNameAttrExpr = getHostNameAttribute(hostNode);
-
-				if (hostNameAttrExpr != null) {
-					var reg = new RegExp("^" + hostNameAttrExpr + "$", "i");
-
-					if (reg.test(hostName)) {
-						applyingHostNode = hostNode;
-						return hostNode;
+					// Verify if the attribute does match to current host.
+					if (attributeMatchFound != true) {
+						// No match found. Advance to next host.
+						dinfo("No value of '" + hostNodeAttrName + "' matched '" + hostNodeAttrValue + "'. Skipping to next host definition.");
+						hostMatchFound = false;
+						break;
 					}
+					/*
+					 else {
+						// This attribute matched, continue with next attribute
+						hostMatchFound = true;
+						continue;
+					}
+					*/
+				}
+
+				// If no attribute match could be found then host definition does not match
+				// execution host. So we continue to the next host definition.
+				if (!hostMatchFound) {
+					dinfo("Could not match all attributes of host XML node to current host. Skipping to next host definition.");
+					continue;
+				}
+
+				// All attributes matched
+				dinfo("Found matching host node: " + getHostAttrsDesc(hostNodeAttrs));
+				applyingHostNodes.push(hostNode);
+				if (isApplyMultiple()) {
+					dinfo("Applying multiple profiles. Continue search for matching hostnames definitions.");
+				} else {
+					dinfo("Single-match mode. Host match finished.");
+					break;
 				}
 			}
 		}
-
-		throw new Error("Could not find profile for host " + hostName + ".");
 	}
-	return applyingHostNode;
+	if ( ! applyingHostNodes.length > 0) {
+		throw new Error("Could not find profile for host " + getHostname() + ".");
+	}
+	return applyingHostNodes;
 }
 
 /**
@@ -1821,26 +2095,31 @@ function getHosts() {
 }
 
 /**
- * Returns a list of variables from the applying host definition.
+ * Returns a list of variables from the applying hosts definition.
  *
  * @param dictionary Dictionary of type Scripting.Dictionary to which the the
  *        variables are written to (existing values are overwritten).
  *        In case null is supplied it returns a new dictionary object.
  * @return Object of type Scripting.Dictionary which contains all key/value
- *         pairs from the applying host.
+ *         pairs from the applying hosts.
  */
-function getHostVariables(dictionary) {
-	dinfo("Reading variables from host " + getHostNameAttribute(getHostNode()));
-	// make sure variables is either assigned or created
-	var variables;
-	if (dictionary == null) {
-		variables = new ActiveXObject("Scripting.Dictionary"); 
-	} else {
-		variables = dictionary;
-	}
+function getHostsVariables(dictionary) {
+	var hostNodes = getHostsApplying() ;
 
-	// read variables from host XML node
-	variables = getVariables(getHostNode(), variables);
+	for (var iHostNode=0; iHostNode < hostNodes.length; iHostNode++) {
+		var hostNodeDescr = getHostNodeDescription(hostNodes[iHostNode]);
+		dinfo("Reading variables from host: " + hostNodeDescr + "\n");
+		// make sure variables is either assigned or created
+		var variables;
+		if (dictionary == null) {
+			variables = new ActiveXObject("Scripting.Dictionary");
+		} else {
+			variables = dictionary;
+		}
+
+		// Add variables from host XML node
+		variables = getVariables(hostNodes[iHostNode], variables);
+	}
 	return variables;
 }
 
@@ -2105,7 +2384,7 @@ function getPackageIncludes(packageNode, packageList) {
 /**
  * Returns Date representation of 'installdate' attribute from the given
  * package.
- * 
+ *
  * @param packageNode the package node to read the 'installdate' attribute from
  * @return Date object representing installation date of the given package.
  *         Returns null in case the 'installdate' attribute is not set.
@@ -2228,7 +2507,7 @@ function getPackageNodeFromAnywhere(packageID) {
  * Returns an array of all package nodes that can be installed. This list
  * includes all packages found in the package database. It does not include
  * local packages from the settings file (currently installed ones).
- * 
+ *
  * @return Array containing XML nodes (package nodes). Array might be of size 0
  */
 function getPackageNodes() {
@@ -2347,7 +2626,7 @@ function getPackageReboot(packageNode) {
  * of the given node will be appended to the array. If you specify null or an
  * empty array the array returned will contain all packages from the dependency
  * tree of the given package node.
- * 
+ *
  * @param packageNode full dependency tree of the specified package will be
  *                    added to the given array.
  * @param packageArray Array to which all referenced packages are added to.
@@ -2407,14 +2686,14 @@ function getPackageRevision(packageNode) {
 		if( packageRevision.match(new RegExp("%.+%"), "ig") ) {
 			// Generate the correct environment.
 			saveEnv();
-	
+
 			// set package specific environment
 			loadPackageEnv(packageNode);
-	
+
 			// expand environment strings
 			var wshObject = new ActiveXObject("WScript.Shell");
 			packageRevision = wshObject.ExpandEnvironmentStrings(packageRevision);
-	
+
 			// reset environment
 			loadEnv();
 		}
@@ -2425,7 +2704,7 @@ function getPackageRevision(packageNode) {
 /**
  * Returns Date representation of 'uninstalldate' attribute from the given
  * package.
- * 
+ *
  * @param packageNode the package node to read the 'uinstalldate'
  *        attribute from
  * @return Date object representing uninstall date of the given package.
@@ -2524,13 +2803,16 @@ function getProfileList() {
 	if (profilesApplying == null) {
 		// get arguments
 		var argn = getArgv().Named;
+		profilesApplying = new Array();
 
 		// Set the profile from either the command line or the hosts file.
 		if (argn("profile") != null) {
-			profilesApplying = new Array();
 			profilesApplying.push(argn("profile"));
 		} else {
-			profilesApplying = getHostProfiles(getHostNode());
+			var hostNodes = getHostsApplying();
+			for (var ihostNode=0; ihostNode < hostNodes.length; ihostNode++) {
+				profilesApplying = profilesApplying.concat(getHostProfiles(hostNodes[ihostNode]));
+			}
 
 			if (profilesApplying.length <= 0) {
 				throw new Error("Could not find any profile for host " + getHostname() + ".");
@@ -2720,7 +3002,7 @@ function getProfilePackageNodes() {
 /**
  * Returns Date representation of 'uninstalldate' attribute from the given
  * package definition as specified within the profile.
- * 
+ *
  * @param packageNode the package node to read the 'uinstalldate'
  *        attribute from
  * @return Date object representing uninstall date of the given package.
@@ -3074,7 +3356,7 @@ function installPackage(packageNode) {
 						info(packageMessage +
 						"Installed but at least one chained package is missing.");
 					}
-					
+
 					bypass = true;
 					installType = typeInstall;
 
@@ -3107,7 +3389,7 @@ function installPackage(packageNode) {
 					bypass = false;
 					success = false;
 					installType = typeUpgrade;
-	
+
 				// downgrade
 				} else if (comparisonResult < 0) {
 					// ONE-TIME INSTALL PACKAGE, DOWNGRADE
@@ -3121,11 +3403,11 @@ function installPackage(packageNode) {
 					bypass = false;
 					success = false;
 					installType = typeDowngrade;
-	
+
 				// skip in case of execute=once, otherwise check.
 				} else {
 					// ONE-TIME INSTALL PACKAGE, ALREADY INSTALLED
-	
+
 					if (isForceInstall()) {
 						// if installation is forced, install anyway
 						info(packageMessage + "Already installed. Forcing re-installation");
@@ -3320,7 +3602,7 @@ function installPackage(packageNode) {
 				success = true;
 				// append new node to local xml
 				addSettingsNode(packageNode, true);
-				
+
 				// install chained packages
 				var chainedStatus = installPackageReferences(packageNode, "chained");
 				if (chainedStatus) {
@@ -3331,7 +3613,7 @@ function installPackage(packageNode) {
 					info(packageMessage +
 					"Package installed but at least one chained package failed to install.");
 				}
-				
+
 				// Reboot the system if needed.
 				if (rebootRequired || rebootAttr == "true") {
 					info("Installation of " + packageName + " successful, system " +
@@ -3358,7 +3640,7 @@ function installPackage(packageNode) {
 			dinfo("Cleaning up temporary downloaded files");
 			// clean downloads
 			downloadsClean(downloadNodes);
-			
+
 			// restore old environment
 			dinfo("Restoring previous environment.");
 			// restore previous environment
@@ -3497,6 +3779,16 @@ function is64bit() {
 	}
 	return x64;
 }
+
+/**
+ * Returns the current setting of apply multiple configuration.
+ *
+ * @returns Current state of apply multiple setting.
+ */
+function isApplyMultiple() {
+	return applyMultiple;
+}
+
 
 /**
  * returns current state of case sensitivity flag
@@ -3679,7 +3971,7 @@ function isSystemChanged() {
 
 /**
  * Returns the current value of the upgrade-before-remove feature flag.
- * 
+ *
  * @return true in case upgrade-before-remove should be enabled, otherwise returns false.
  */
 function isUpgradeBeforeRemove() {
@@ -3896,7 +4188,7 @@ function removePackage(packageNode) {
 	// string to print in events which identifies the package
 	var packageMessage = "Package '" + packageName + "' (" + packageID + ")" +
 						": ";
-	
+
 	// check if package has been processed already
 	if(searchArray(packagesRemoved, packageNode)) {
 		// package has been removed during this session already
@@ -3925,7 +4217,7 @@ function removePackage(packageNode) {
 		dinfo(packageMessage + "Not yet processed during this session.")
 	}
 
-	
+
 	if (!bypass) {
 		// set package as processed in order to prevent processing multiple times
 		packagesRemoved.push(packageNode);
@@ -3938,7 +4230,7 @@ function removePackage(packageNode) {
 				dinfo(message + "Package " + packageName +  " (" + packageID +
 					") will not be removed.");
 				addSkippedRemoveNodes(packageNode);
-	
+
 				// package is not effectively removed
 				success = false;
 			} else {
@@ -3971,7 +4263,7 @@ function removePackage(packageNode) {
 						+ "remember that the package depending on this one might "
 						+ "stop working.";
 				success = false;
-	
+
 				if (isQuitOnError()) {
 					throw new Error(0, failedRemove);
 				} else {
@@ -3980,19 +4272,19 @@ function removePackage(packageNode) {
 			} else {
 				try {
 					info("Removing " + packageName + " (" + packageID + ")...");
-		
+
 					// select command lines to remove
 					var cmds = getPackageCmdRemove(packageNode);
-		
+
 					// stores if the package needs a reboot after removing
 					var rebootRequired = false;
-		
+
 					// stores if a postponed reboot should be scheduled
 					var rebootPostponed = false;
-		
+
 					// set package specific environment
 					loadPackageEnv(packageNode);
-		
+
 					// execute all remove commands
 					for (var iCommand = 0; iCommand  < cmds.length; iCommand++) {
 						// execute commands
@@ -4000,20 +4292,20 @@ function removePackage(packageNode) {
 						var cmd = getCommandCmd(cmdNode);
 						var timeout = getCommandTimeout(cmdNode);
 						var workdir = getCommandWorkdir(cmdNode);
-		
+
 						// mark system as changed (command execution in progress)
 						setSystemChanged();
 						if(notifyAttr) {
 							notifyUserStart();
 						}
-		
+
 						var result = exec(cmd, timeout, workdir);
-		
+
 						dinfo("Command returned result: " + result);
-		
+
 						// check if there is an exit code defined
 						var exitAction = getCommandExitCodeAction(cmdNode, result);
-		
+
 						// Check for special exit codes.
 						if (exitAction != null) {
 							if (exitAction == "reboot") {
@@ -4021,7 +4313,7 @@ function removePackage(packageNode) {
 								info("Command in removal of " + packageName + " returned " +
 									"exit code [" + result + "]. This exit code " +
 									"requires an immediate reboot.");
-		
+
 								if(isZombie(packageNode)) {
 									// check if still referenced within the profile
 									var profilePackageArray = getProfilePackageNodes();
@@ -4041,7 +4333,7 @@ function removePackage(packageNode) {
 												"Package initiated immediate reboot and is a zombie.");
 									}
 								}
-		
+
 								reboot();
 							} else if(exitAction == "delayedReboot") {
 								// This exit code schedules a reboot
@@ -4079,7 +4371,7 @@ function removePackage(packageNode) {
 								result + "\nPackage: " + packageName + ".\nCommand:\n" + cmd;
 							// error occured during remove
 							success = false;
-		
+
 							if (isQuitOnError()) {
 								throw new Error(0, failedCmd);
 							} else {
@@ -4099,22 +4391,22 @@ function removePackage(packageNode) {
 				} finally {
 					// restore old environment
 					dinfo("Restoring previous environment.");
-	
+
 					// restore previous environment
 					loadEnv();
 				}
 			}
-	
+
 			// read reboot attribute
 			var rebootAttr = getPackageReboot(packageNode);
-	
+
 			// Use package checks to prove if package has been removed.
 			// Zombies are removed in any case (even if uninstall failed) except if the
 			// "/noforcedremoval" parameter was set
 			if (!isInstalled(packageNode)) {
 				// Remove package node from local xml.
 				removeSettingsNode(packageNode, true);
-	
+
 				if (rebootRequired || rebootAttr == "true") {
 					info("Removal of " + packageName + " successful, system " +
 						"rebooting.");
@@ -4183,11 +4475,11 @@ function removePackageName(name) {
 
 	// return code
 	var success = false;
-	
+
 	dinfo("Removing package '" + name + "'.");
-	
+
 	if (node == null) {
-		
+
 		// check if the package has been removed during this session
 		var alreadyRemoved = false;
 		for (var iRemovedPkg = 0; iRemovedPkg < packagesRemoved.length; iRemovedPkg++) {
@@ -4301,6 +4593,15 @@ function removeSettingsNode(packageNode, saveImmediately) {
 }
 
 /**
+ * Sets state of multiple profile assignment.
+ *
+ * @param newState new debug state
+ */
+function setApplyMultiple(newState) {
+	applyMultiple = newState;
+}
+
+/**
  * Sets new status of the case-sensitive flag
  *
  * @param newSensitivity true to enable case sensitivity,
@@ -4317,6 +4618,15 @@ function setCaseSensitivity(newSensitivity) {
  */
 function setDebug(newState) {
 	debug = newState;
+}
+
+/**
+ * Sets domain name used by the script.
+ *
+ * @param newDomainName new domain name
+ */
+function setDomainName(newDomainName) {
+	domainName = newDomainName;
 }
 
 /**
@@ -4347,14 +4657,33 @@ function setForceInstall(newState) {
 }
 
 /**
+ * Set new group names the host belongs to.
+ *
+ * @param newGroupNames Array of group names the host belongs to.
+ */
+function setHostGroups(newGroupNames) {
+	hostGroups = newGroupNames;
+}
+
+/**
  * Set a new host name which will be used by the script. This is uesful for
  * debugging purposes.
  *
  * @param newHostname host name to be used
  */
 function setHostname(newHostname) {
-	hostname = newHostname;
+	hostName = newHostname;
 }
+
+/**
+ * Set new host OS variable overwriting automatically-detected value.
+ *
+ * @param newHostOS host OS name
+ */
+function setHostOS(newHostOS) {
+	hostOs = newHostOS;
+}
+
 
 /**
  * Sets a new profile-id attribute to the given host XML node
@@ -4375,6 +4704,14 @@ function setHosts(newHosts) {
 	hosts = newHosts;
 }
 
+/**
+ * Set a new IP address list array.
+ *
+ * @param newIPAdresses Array of IP addresses to be used by script.
+ */
+function setIPAddresses(newIPAdresses) {
+	ipAddresses = newIPAdresses;
+}
 
 /**
  * Set new value for log file pattern
@@ -4582,7 +4919,7 @@ function setSystemChanged() {
 
 /**
  * Set new value for the boolean flag to disable/enable event log logging.
- * 
+ *
  * @param newValue value to be used for the skip event log flag from now on.
  */
 function setSkipEventLog(newValue) {
@@ -4805,7 +5142,7 @@ function synchronizeProfile() {
 			packagesToInstall.push(packageNode);
 		}
 	}
-	
+
 	/* Loop over each available package and install it. No check required if
 	 * package is already installed or not. The install method will check by
 	 * itself if the package needs to be installed/upgraded or no action is
@@ -4833,7 +5170,7 @@ function synchronizeProfile() {
 					"' (" + (packagesToInstall.length + iChangeAwait + 1) + "/" + sortedPackages.length + ")");
 		}
 	}
-	
+
 	logStatus("Finished software synchronization");
 
 	// If we had previously warned the user about an impending installation, let
@@ -5246,7 +5583,7 @@ function initialize() {
 		var hst = getHostNodes();
 		message = "Hosts file contains " + hst.length + " hosts:";
 		for (var iHost = 0; iHost < hst.length; iHost++ ) {
-			message += "\n" + getHostNameAttribute(hst[iHost]);
+			message += "\n" + getHostNodeDescription(hst[iHost]);
 		}
 		dinfo(message);
 
@@ -5541,6 +5878,24 @@ function parseArguments(argv) {
 		setHostname(argn("host"));
 	}
 
+	if (argn("os") != null) {
+		setHostOS(argn("os"));
+	}
+
+	if (argn("ip") != null) {
+		var ipListParam = argn("ip").split(",");
+		setIPAddresses(ipListParam);
+	}
+
+	if (argn("domainname") != null) {
+		setDomainName(argn("domainname"));
+	}
+
+	if (argn("group") != null) {
+		var hostGroupParam = argn("group").split(",");
+		setHostGroups(hostGroupParam);
+	}
+
 	// Process log file pattern
 	if (argn("logfilePattern") != null) {
 		setLogfilePattern(argn("logfilePattern"));
@@ -5629,6 +5984,11 @@ function parseArguments(argv) {
 	// do we want case insensitivity?
 	if (isArgSet(argv, "/ignoreCase")) {
 		setCaseSensitivity(false);
+	}
+
+	// do we want multiple host definition applying
+	if (isArgSet(argv, "/applymultiple")) {
+		setApplyMultiple(true);
 	}
 }
 
@@ -5970,7 +6330,7 @@ function setNoNotify(newState) {
 
 /**
  * Sets new state for the upgrade-before-remove flag.
- * 
+ *
  * @param newState set to true if you want to enable the
  *                 upgraede-before-remove feature. Otherwise set false.
  */
@@ -6109,7 +6469,7 @@ function downloadFile(url, target, timeoutValue) {
 /**
  * This method is used to return an XMLHTTP object. Depending on the MSXML
  * version used the factory is different.
- * 
+ *
  * @return XMLHTTP object
  */
 function createXmlHttp() {
@@ -6171,7 +6531,7 @@ function exec(cmd, timeout, workdir) {
 		// close STDIN channel as we won't write to it and some command like
 		// PowerShell might wait for it to be closed on exit
 		shellExec.StdIn.close();
-		
+
 		var count = 0;
 		while (shellExec.status == 0) {
 			WScript.sleep(1000);
@@ -6237,44 +6597,56 @@ function getArgv() {
  * @return array of IP address strings, array can be of length 0
  */
 function getIPAddresses() {
-	var addresses = new Array;
+	if (ipAddresses == null) {
+		ipAddresses = new Array();
 
-	var shell = new ActiveXObject("WScript.Shell");
+		var shell = new ActiveXObject("WScript.Shell");
 
-	var netCards = "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\NetworkCards\\";
-	var netInterfaces = "SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters\\Interfaces\\";
+		var netCards = "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\NetworkCards\\";
+		var netInterfaces = "SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters\\Interfaces\\";
 
-	var subKeys = getRegistrySubkeys(netCards, 0);
-	if (subKeys != null) {
-		for (var i=0; i < subKeys.length; i++) {
-			// get service name entry
-			var service = getRegistryValue("HKLM\\" + netCards + subKeys[i] + "\\ServiceName");
-			if (service != null && service != "") {
-				dinfo("Found network service: " + service);
+		var subKeys = getRegistrySubkeys(netCards, 0);
+		if (subKeys != null) {
+			for (var i=0; i < subKeys.length; i++) {
+				// get service name entry
+				var service = getRegistryValue("HKLM\\" + netCards + subKeys[i] + "\\ServiceName");
+				 if (service != null && service != "") {
+					dinfo("Found network service: " + service);
 
-				// check if DHCP is enabled
-				var regBase = "HKLM\\" + netInterfaces +  service + "\\";
-				var isDHCP = getRegistryValue(regBase + "EnableDHCP");
-				if (isDHCP != null && isDHCP > 0) {
-					dinfo("Reading DHCP address.");
-					// read DHCP address
-					var dhcpIP = getRegistryValue(regBase + "DhcpIPAddress");
-					if (dhcpIP != null && dhcpIP != "") {
-						addresses.push(dhcpIP);
-						dinfo("Found DHCP address: " + dhcpIP);
-					}
-				} else {
-					// try reading fixed IP
-					dinfo("Reading fixed IP address(es).");
+					var regBase = "HKLM\\" + netInterfaces +  service + "\\";
+					var isInterface = getRegistryValue(regBase);
+					if (isInterface == null) {
+						dinfo("No TCP/IP Parameters for network service " + service);
+					} else {
+						// check if DHCP is enabled
+						var isDHCP = getRegistryValue(regBase + "EnableDHCP");
+						if (isDHCP != null && isDHCP > 0) {
+							dinfo("Reading DHCP address.");
+							// read DHCP address
+							var dhcpIP = getRegistryValue(regBase + "DhcpIPAddress");
+							if (dhcpIP != null && dhcpIP != "") {
+								ipAddresses.push(dhcpIP);
+								dinfo("Found DHCP address: " + dhcpIP);
+							}
+						} else {
+							// try reading fixed IP
+							dinfo("Reading fixed IP address(es).");
 
-					var fixedIPs = getRegistryValue(regBase + "IPAddress").toArray();
-					if (fixedIPs != null) {
-						for (var j=0; j < fixedIPs.length; j++) {
-							if (fixedIPs[j] != null &&
-								fixedIPs[j] != "" &&
-								fixedIPs[j] != "0.0.0.0") {
-								addresses.push(fixedIPs[j]);
-								dinfo("Found fixed IP address: " + fixedIPs[j]);
+							var fixedIPsRegs = getRegistryValue(regBase + "IPAddress");
+							if (fixedIPsRegs == null || fixedIPsRegs == "") {
+								dinfo("Error reading fixed IP address(es).");
+							} else {
+								var fixedIPs = fixedIPsRegs.toArray();
+								if (fixedIPs != null) {
+									for (var j=0; j < fixedIPs.length; j++) {
+										if (fixedIPs[j] != null &&
+										fixedIPs[j] != "" &&
+										fixedIPs[j] != "0.0.0.0") {
+										ipAddresses.push(fixedIPs[j]);
+										dinfo("Found fixed IP address: " + fixedIPs[j]);
+										}
+									}
+								}
 							}
 						}
 					}
@@ -6282,7 +6654,7 @@ function getIPAddresses() {
 			}
 		}
 	}
-	return addresses;
+	return ipAddresses;
 }
 
 /**
@@ -6323,7 +6695,7 @@ function getLocale() {
 
 /**
  * Returns the logfile pattern currently in use
- * 
+ *
  * @return current value of logfilePattern
  */
 function getLogfilePattern() {
@@ -6514,9 +6886,9 @@ function isArgSet(argv, arg) {
 }
 
 /**
- * Loads environment for the specified package (including applying host and
+ * Loads environment for the specified package (including applying hosts and
  * profile variables).
- * 
+ *
  * NOTE: You should invoke saveEnv() before loading the package environment.
  * This allows you to call loadEnv() after operations are done to restore
  * the previous environment.
@@ -6525,7 +6897,7 @@ function isArgSet(argv, arg) {
  * loadPackageEnv(package);
  * // do some actions
  * loadEnv();
- * 
+ *
  * @param packageNode The package definition to load the environment from
  */
 function loadPackageEnv(packageNode) {
@@ -6536,7 +6908,7 @@ function loadPackageEnv(packageNode) {
 		getProfileVariables(variables);
 
 		// ...and lastly host variables.
-		getHostVariables(variables);
+		getHostsVariables(variables);
 
 		var procEnv=new ActiveXObject("WScript.Shell").Environment("Process");
 		// apply variable keys to environment
@@ -6933,7 +7305,7 @@ function scanUninstallKeys(nameSearched) {
 					try {
 						// try regular-expression matching
 						var displayNameRegExp = new RegExp("^" + nameSearched + "$");
-	
+
 						if (displayNameRegExp.test(displayName)) {
 							dinfo("Uninstall entry '" + displayName +
 									"' matches expression '" + nameSearched+  "'.");
@@ -7107,10 +7479,10 @@ function versionCompare(a, b) {
 				result = ANEWER;
 				break;
 			}
-			
+
 			// both versions have such a part, compare them
 			dinfo("Comparing version fragments: '" + versionPartA + "' <=> '" + versionPartB + "'");
-			
+
 			// first split the part into number/character parts
 			var numCharSplitter = new RegExp("([0-9]+)|([a-zA-Z]+)", "g");
 			var numCharPartsA = versionPartA.match(numCharSplitter);
@@ -7165,7 +7537,7 @@ function versionCompare(a, b) {
 					}
 					break;
 				}
-				
+
 				// both versions have such a part, compare them
 				// strip off leading zeroes first
 				var stripExpression = new RegExp("^[0 \t]*(.+)$");
@@ -7186,7 +7558,7 @@ function versionCompare(a, b) {
 					result = ANEWER;
 					break;
 				}
-				
+
 				// both versions seem to have equal length, compare them
 				for (var l = 0; l < numCharSplitA.length; l++) {
 					var characterA = numCharSplitA[l];
@@ -7201,19 +7573,19 @@ function versionCompare(a, b) {
 						break;
 					}
 				}
-				
+
 				// stop evaluating
 				if(result != EQUAL) {
 					break;
 				}
 			}
-			
+
 			// stop evaluating
 			if(result != EQUAL) {
 				break;
 			}
 		}
-		
+
 		// stop evaluating
 		if(result != EQUAL) {
 			break;
@@ -7222,4 +7594,3 @@ function versionCompare(a, b) {
 
 	return result;
 }
-
