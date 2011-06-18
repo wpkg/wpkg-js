@@ -214,6 +214,23 @@
 
 	<!--
 		****************************************************************************
+		* True : Match multiple host entries to a single host. 
+		* False: Only match one host entry to the executing host. If a matching host
+		*        entry is found the algorithm stops looking for further matches.
+		*        This way only one profile is assigned to a host.
+		*
+		* Default value      : false
+		* Command-line switch: /applymultiple
+		****************************************************************************
+	-->
+	<!--
+		<param name='applyMultiple'  value='false' />
+	-->
+
+
+
+	<!--
+		****************************************************************************
 		* Use the specified command for rebooting, either with full path or relative
 		* to the location of wpkg.js.
 		* Setting rebootCmd to "special" will use tools\psshutdown.exe from
