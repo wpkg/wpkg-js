@@ -1,6 +1,42 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2011-06-19, v1.1.3-RC8 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: Extended host attribute match now allows to match architecture using
+     architecture="<arc>" attribute. The following architectures are currently
+     supported:
+     x86      32-bit operating system
+     x64      64-bit operating system
+     Note: You will have to match x86 also if you run Windows 32-bit on
+     AMD64/EMT64/x64 hardware.
+NEW: Extended host attribute match allows to match environment variables using
+     environment="variable1=^regexp$|variable2=regexp..." attribute.
+     Please note that regular expressions are matched case-insensitive and
+     multiple variables have to be separated by the pipe ('|') character.
+     Please also note that in case you use WPKG-client the system-user
+     environment might differ from the environment you see when opening a
+     command prompt and typing 'set'. Some variables might be missing and
+     others might have different content. So use with caution.
+NEW: Extended use of host matches. Now WPKG supports host matches from previous
+     update not only in <host /> definitions but also in <package />
+     definitions used within <profile /> nodes. This allows profiles where
+     certain packages are applied only if specific host-conditions match.
+     For example:
+     <profile id='default'>
+       <package package-id='AdobeReader' os="windows 7" architecture="x64" />
+       <package package-id='audacity' />
+       <package package-id='pidgin' os="windows 7" />
+       <package package-id='firefox' environment="NUMBER_OF_PROCESSORS=^4$" />
+     </profile>
+     This example would install "AdobeReader" only on systems with Windows 7
+     64-bit edition running while "pidgin" is installed on all Windows 7 hosts
+     regardless of the architecture. The "firefox" package would be installed
+     only if WPKG runs within an environment which defines the
+     NUMBER_OF_PROCESSORS environment variable to the value "4".
+     The "audacity" packages would be installed on any host which gets the
+     'default' profile assigned.
+MOD: Some smaller fixes and optimizations.
+
 Changes 2011-06-18, v1.1.3-RC7 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: Many extensions in host matching. Now a host entry in hosts.xml is allowed
      to include the following attributes:

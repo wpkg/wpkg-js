@@ -13,7 +13,7 @@
 		*******************************************************************************
 		*
 		* If you use wpkg_web, you can set wpkg_base to the base URL of your
-		* WPKG_Web installation.  NO TRAILING SLASH (/).  This will allow WPKG to
+		* WPKG_Web installation. NO TRAILING SLASH (/). This will allow WPKG to
 		* use the web generated XML file and not require further XML Exports to the
 		* file system.
 		*
@@ -192,7 +192,7 @@
 		****************************************************************************
 	-->
 	<!--
-		<param name='noRunningState'  value='false' />
+		<param name='noRunningState' value='false' />
 	-->
 
 
@@ -208,7 +208,7 @@
 		****************************************************************************
 	-->
 	<!--
-		<param name='caseSensitivity'  value='true' />
+		<param name='caseSensitivity' value='true' />
 	-->
 
 
@@ -224,7 +224,7 @@
 		****************************************************************************
 	-->
 	<!--
-		<param name='applyMultiple'  value='false' />
+		<param name='applyMultiple' value='false' />
 	-->
 
 
