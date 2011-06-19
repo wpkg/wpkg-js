@@ -371,7 +371,7 @@ var noUpgradeBeforeRemove = false;
  * <pre>
  * 31 log everything (1+2+4+8+16=32)
  * 13 logs errors, information and audit success (1+4+8=13)
- * 3 logs errors and warnings only (1+2=3)
+ *  3 logs errors and warnings only (1+2=3)
  * </pre>
  * 
  * Default is 0 which will suppress all messages printed before log level is
@@ -534,11 +534,11 @@ var volatileReleaseMarkers = ["rc", "i", "m", "alpha", "beta", "pre", "prereleas
 /** stores if system is running on a 64-bit OS */
 var x64 = null;
 
-/* *****************************************************************************
+/***********************************************************************************************************************
  * 
  * Program execution
  * 
- ******************************************************************************/
+ **********************************************************************************************************************/
 
 /**
  * Call the main function with arguments while catching all errors and
@@ -1678,12 +1678,8 @@ function getHostname() {
  * format is:
  * 
  * <pre>
- * &lt;OS-caption&gt;, &lt;OS-description&gt;, &lt;CSD-version&gt;, &lt;OS-version&gt;
- * </pre>
- * 
- * e.g.
- * 
- * <pre>
+ * <OS-caption>, <OS-description>, <CSD-version>, <OS-version>
+ * example output:
  * microsoft windows 7 professional, , sp1, 6.1.7601
  * </pre>
  * 
@@ -1840,10 +1836,10 @@ function getHostNodeDescription(hostNode) {
  * E.g.
  * 
  * <pre>
- * &lt;host name="nodename" os="windows" attributeX="value" profile-id="default" /&gt;
- * &lt;host name="nodename" profile-id="default" /&gt;
- * &lt;package os="windows" package-id="value" ipaddresses="192\.168\.1\..*" /&gt;
- * &lt;package package-id="value" /&gt;
+ * <host name="nodename"; os="windows"; attributeX="value" profile-id="default" />
+ * <host name="nodename" profile-id="default" />
+ * <package os="windows" package-id="value" ipaddresses="192\.168\.1\..*" />
+ * <package package-id="value" />
  * </pre>
  * 
  * The last example matches since there is no limitation to host attributes in the definition.
@@ -1883,8 +1879,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 	// Host name match is not required any more. Matching entirely by
 	// OS, IP-adresses or similar is possible.
 	/*
-	 * if(host.name == null) { // Error! Lack of host name. throw new
-	 * Error("Error! Lack of host name!"); }
+	 * if(host.name == null) { // Error! Lack of host name. throw new Error("Error! Lack of host name!"); }
 	 */
 	dinfo("Host properties:\n"
 		+ "name='" + host.Item("name") + "'"
@@ -2123,8 +2118,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 				break;
 			}
 			/*
-			 * else { // This attribute matched, continue with next
-			 * attribute hostMatchFound = true; continue; }
+			 * else { // This attribute matched, continue with next attribute hostMatchFound = true; continue; }
 			 */
 		}
 
@@ -2646,9 +2640,8 @@ function getPackageNodeFromAnywhere(packageID) {
 		// error package not in package database
 		// looking for package node within the local settings file
 		/*
-		 * var packageNotFoundMessage = "Profile inconsistency: Package '" +
-		 * packageID + "' does not exist within the package database. " +
-		 * "Please contact your system administrator!";
+		 * var packageNotFoundMessage = "Profile inconsistency: Package '" + packageID + "' does not exist within the
+		 * package database. " + "Please contact your system administrator!";
 		 * 
 		 * warning(packageNotFoundMessage);
 		 */
@@ -2989,8 +2982,8 @@ function getProfileID(profileNode) {
  * Returns an array of strings which represents the profiles direcly referenced
  * by the applying host node. The profiles are evaluated as follows:
  * <pre>
- * - /profile:&lt;profile&gt; parameter
- * - /host:&lt;hostname&gt; parameter matching within hosts.xml
+ * - /profile:<profile> parameter
+ * - /host:<hostname> parameter matching within hosts.xml
  * - profiles defined within host.xml which are assigned to the matching hosts entry
  * </pre>
  *
@@ -3188,9 +3181,8 @@ function getProfilePackageNodes() {
 		var profilePackageNodes = new Array();
 
 		/*
-		 * get package IDs which apply to the profile (without dependencies,
-		 * includes and chained packages) regardless if the package definition
-		 * is available or not.
+		 * get package IDs which apply to the profile (without dependencies, includes and chained packages) regardless
+		 * if the package definition is available or not.
 		 */
 		var packageIDs = getProfilePackageIDs();
 
@@ -3204,8 +3196,7 @@ function getProfilePackageNodes() {
 			if (packageNode != null) {
 				getPackageReferences(packageNode, profilePackageNodes);
 				if (!searchArray(profilePackageNodes, packageNode)) {
-					// Add the new node to the array _after_ adding
-					// dependencies.
+					// Add the new node to the array _after_ adding dependencies.
 					profilePackageNodes.push(packageNode);
 				}
 			}
@@ -3331,9 +3322,8 @@ function getProfileVariables(dictionary) {
 	}
 
 	/*
-	 * add each profile's variables to the array in reverse order reversing the
-	 * order is done in order to allow overwriting of variables from dependent
-	 * profiles
+	 * add each profile's variables to the array in reverse order reversing the order is done in order to allow
+	 * overwriting of variables from dependent profiles
 	 */
 	for (var i=profileArray.length-1; i >= 0; i--) {
 		var profileNode = profileArray[i];
@@ -3532,8 +3522,7 @@ function installPackage(packageNode) {
 		if (executeAttr == "always") {
 			// ALWAYS EXECUTION PACKAGE
 			/*
-			 * packages with exec attribute "always" will be installed on each
-			 * turn regardless of their version.
+			 * packages with exec attribute "always" will be installed on each turn regardless of their version.
 			 */
 			bypass = false;
 			installType = typeInstall;
@@ -3548,11 +3537,9 @@ function installPackage(packageNode) {
 				// install the package after checking that it is not installed
 				// already
 				/*
-				 * there is a slight chance that the package check of a new
-				 * package returns true in case an old package is installed. In
-				 * such case the package will be marked as "installed"
-				 * immediately. Next update will update it to the new version
-				 * then.
+				 * there is a slight chance that the package check of a new package returns true in case an old package
+				 * is installed. In such case the package will be marked as "installed" immediately. Next update will
+				 * update it to the new version then.
 				 */
 				dinfo(packageMessage + "Not in local package database.");
 
@@ -5366,18 +5353,16 @@ function synchronizeProfile() {
 	dinfo("Number of packages to remove: " + removablesArray.length);
 	logStatus("Number of packages to be removed: " + removablesArray.length);
 	/*
-	 * upgrade packages to be removed to latest version first. This allows
-	 * system administrators to provide a fixed version of the package which
-	 * allows clean uninstall.
+	 * upgrade packages to be removed to latest version first. This allows system administrators to provide a fixed
+	 * version of the package which allows clean uninstall.
 	 * 
-	 * This was done to allow fixing a broken uninstall-procedure on server
-	 * side. Without upgrading to the latest version here it might happen that
-	 * the package cannot be removed without the possibility to fix it. If you
-	 * remove the package completely from the package database it will be forced
-	 * to be removed from the local settings file even if uninstall fails.
+	 * This was done to allow fixing a broken uninstall-procedure on server side. Without upgrading to the latest
+	 * version here it might happen that the package cannot be removed without the possibility to fix it. If you remove
+	 * the package completely from the package database it will be forced to be removed from the local settings file
+	 * even if uninstall fails.
 	 * 
-	 * NOTE: This is not done within the same loop as the removal (see below) in
-	 * order to prevent re-installing already removed dependencies.
+	 * NOTE: This is not done within the same loop as the removal (see below) in order to prevent re-installing already
+	 * removed dependencies.
 	 */
 	// sort packages to upgrade the ones with highest priority first
 	if (isUpgradeBeforeRemove()) {
@@ -5414,8 +5399,8 @@ function synchronizeProfile() {
 	var sortedPackages = sortPackageNodes(profilePackageNodes, "PRIORITY", 2);
 
 	/*
-	 * Move packages with execute=changed attribute to independent array in
-	 * order to allow them to be executed after the other packages.
+	 * Move packages with execute=changed attribute to independent array in order to allow them to be executed after the
+	 * other packages.
 	 */
 	var packagesToInstall = new Array();
 	var packagesAwaitingChange = new Array();
@@ -5431,10 +5416,8 @@ function synchronizeProfile() {
 	}
 
 	/*
-	 * Loop over each available package and install it. No check required if
-	 * package is already installed or not. The install method will check by
-	 * itself if the package needs to be installed/upgraded or no action is
-	 * needed.
+	 * Loop over each available package and install it. No check required if package is already installed or not. The
+	 * install method will check by itself if the package needs to be installed/upgraded or no action is needed.
 	 */
 	for (var iInstallPkg=0; iInstallPkg < packagesToInstall.length; iInstallPkg++) {
 		// install/upgrade package
@@ -5444,8 +5427,7 @@ function synchronizeProfile() {
 	}
 
 	/*
-	 * Install packages which might have been postponed because no other change
-	 * has been done to the system.
+	 * Install packages which might have been postponed because no other change has been done to the system.
 	 */
 	for(var iChangeAwait = 0; iChangeAwait < packagesAwaitingChange.length; iChangeAwait++) {
 		// try applying this packages again now.
@@ -6058,12 +6040,10 @@ function initializeLog() {
 			logFileName = logFileName.replace(new RegExp("\\[ss\\]", "g"), second);
 			// only apply profile if required
 			/*
-			 * NOTE: In case profiles.xml is not valid this will quit the script
-			 * on getProfile() call while keeping the temporary local log file
-			 * handler. As a result errors at initialization will be logged to
-			 * local log only. So make sure not to use the [PROFILE] placeholder
-			 * if you like to remote- initialization logs (e.g. missing XML
-			 * files).
+			 * NOTE: In case profiles.xml is not valid this will quit the script on getProfile() call while keeping the
+			 * temporary local log file handler. As a result errors at initialization will be logged to local log only.
+			 * So make sure not to use the [PROFILE] placeholder if you like to remote- initialization logs (e.g.
+			 * missing XML files).
 			 */
 			var regularExp = new RegExp("\\[PROFILE\\]", "g");
 			if (regularExp.test(logFileName)) {
@@ -6862,28 +6842,21 @@ function exec(cmd, timeout, workdir) {
 			count++;
 
 			/*
-			 * Unfortunately WSH is terribly broken when handling I/O streams
-			 * from processes. AtEndOfStream blocks as well as ReadAll(),
-			 * Read(x) and ReadLine(). So it's impossible to fetch STDOUT/
-			 * STDERR without blocking the main WPKG program. So either you can
-			 * fetch the output or wait for the program to terminate, but not
-			 * both. For WPKG it's more important to handle a timeout in order
-			 * to handle programs which do not terminate properly or
-			 * interactively ask for input. Unfortunately sub-processes seem to
-			 * be blocked if they write more than 4k of data to STDOUT and/or
-			 * STDERR buffer. So make sure your commands do not print too much
-			 * on the console. If in doubt you might redirect STDOUT/STDERR to a
-			 * file. For example by adding "> %TEMP%\myprog-out.txt 2>&1" to the
-			 * command line. See
-			 * <http://www.tech-archive.net/Archive/Scripting/microsoft.public.scripting.wsh/2004-10/0204.html>
-			 * for a discussion on this topic.
+			 * Unfortunately WSH is terribly broken when handling I/O streams from processes. AtEndOfStream blocks as
+			 * well as ReadAll(), Read(x) and ReadLine(). So it's impossible to fetch STDOUT/ STDERR without blocking
+			 * the main WPKG program. So either you can fetch the output or wait for the program to terminate, but not
+			 * both. For WPKG it's more important to handle a timeout in order to handle programs which do not terminate
+			 * properly or interactively ask for input. Unfortunately sub-processes seem to be blocked if they write
+			 * more than 4k of data to STDOUT and/or STDERR buffer. So make sure your commands do not print too much on
+			 * the console. If in doubt you might redirect STDOUT/STDERR to a file. For example by adding ">
+			 * %TEMP%\myprog-out.txt 2>&1" to the command line. See
+			 * <http://www.tech-archive.net/Archive/Scripting/microsoft.public.scripting.wsh/2004-10/0204.html> for a
+			 * discussion on this topic.
 			 */
 			// Read and discard the output buffers to prevent process blocking
 			/*
-			 * if (!shellExec.StdOut.AtEndOfStream) { dinfo("STDOUT: " +
-			 * shellExec.StdOut.ReadAll()); } if
-			 * (!shellExec.StdErr.AtEndOfStream) { dinfo("STDERR: " +
-			 * shellExec.StdErr.ReadAll()); }
+			 * if (!shellExec.StdOut.AtEndOfStream) { dinfo("STDOUT: " + shellExec.StdOut.ReadAll()); } if
+			 * (!shellExec.StdErr.AtEndOfStream) { dinfo("STDERR: " + shellExec.StdErr.ReadAll()); }
 			 */
 
 			if (count >= timeout) {
@@ -7117,8 +7090,7 @@ function getRegistrySubkeys(parentKey, subLevels) {
 			}
 		} catch (readError) {
 			/*
-			 * a read error on outputParam.sNames typically means that there are
-			 * no sub-keys available.
+			 * a read error on outputParam.sNames typically means that there are no sub-keys available.
 			 */
 		}
 
@@ -7275,8 +7247,7 @@ function loadPackageEnv(packageNode) {
 			// yields warning in my IDE:
 			procEnv(key) = value;
 			/*
-			 * if (procEnv.Exist(key)) { procEnv.Remove(key); } procEnv.add(key,
-			 * value);
+			 * if (procEnv.Exist(key)) { procEnv.Remove(key); } procEnv.add(key, value);
 			 */
 		}
 }
@@ -7645,17 +7616,14 @@ function scanUninstallKeys(nameSearched) {
 	for (var i=0; i < scanKeys.length; i++) {
 		var regPath = scanKeys[i];
 		/*
-		 * recursive registry reading is very slow with WSH. Therefore
-		 * supporting Sub-keys in uninstall entries slows down uninstall key
-		 * scanning dramatically. So I leave it off for the moment. Please use
-		 * registry key checks if you need to check an uninstall key defined
-		 * within a sub-key of the uninstall registry location
+		 * recursive registry reading is very slow with WSH. Therefore supporting Sub-keys in uninstall entries slows
+		 * down uninstall key scanning dramatically. So I leave it off for the moment. Please use registry key checks if
+		 * you need to check an uninstall key defined within a sub-key of the uninstall registry location
 		 */
 		// var keyNames = getRegistrySubkeys(regPath, -1);
 		var keyNames = getRegistrySubkeys(regPath, 0);
 		/*
-		 * for (var k=0; k < keyNames.length; k++) { dinfo("Uninstall key: " +
-		 * keyNames[k]); }
+		 * for (var k=0; k < keyNames.length; k++) { dinfo("Uninstall key: " + keyNames[k]); }
 		 */
 
 		for (var j=0; j < keyNames.length; j++) {
