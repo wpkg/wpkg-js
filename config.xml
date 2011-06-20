@@ -228,6 +228,27 @@
 	-->
 
 
+	<!--
+		****************************************************************************
+		* True : Disable all downloads. In this mode all download instructions
+		*        will be simply ignored. Exactly the same way as if they were not
+		*        specified in the XML at all. Use this option with caution as your
+		*        install commands might require the files downloaded in download
+		*        specifications.
+		*        This switch/setting might be used on hosts which get the packages
+		*        synchronized to the download target so the download files already
+		*        exist before WPKG execution.
+		* False: Default behavior. All downloads are executed as specified within
+		*        the XML files.
+		*
+		* Default value      : false
+		* Command-line switch: /noDownload
+		****************************************************************************
+	-->
+	<!--
+		<param name='noDownload' value='false' />
+	-->
+
 
 	<!--
 		****************************************************************************

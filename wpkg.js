@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.1.3-RC8";
+var WPKG_VERSION = "1.1.3-RC9";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -113,6 +113,10 @@ var message = "" +
 "	where <script-path> is the directory from which the script is executed. \n" +
 "		e.g. '\\\\server\\share\\directory\\config.xml'. \n" +
 "		e.g. 'directory\\config.xml'. \n" +
+"\n" +
+"/profile:<profile> \n" +
+"	Force the name of the profile to use. If not specified, the profile to use \n" +
+"	is looked up in hosts.xml. \n" +
 "\n" +
 "/debug or /verbose \n" +
 "	Enable debug output. Please note that this parameter only influences \n" +
@@ -240,12 +244,12 @@ var message = "" +
 "   which do not specify any checks. Such packages will remain in the local \n" +
 "   settings database even if the software has been removed manually. \n" +
 "\n" +
+"/noDownload \n" +
+"	Ignore all download nodes in packages. \n" +
+"	Useful for testing and in case your download targets already exist. \n" +
+"\n" +
 "/norunningstate \n" +
 "	Do not export the running state to the registry. \n" +
-"\n" +
-"/profile:<profile> \n" +
-"	Force the name of the profile to use. If not specified, the profile to use \n" +
-"	is looked up in hosts.xml. \n" +
 "\n" +
 "/rebootcmd:<option> \n" +
 "	Use the specified boot command, either with full path or \n" +
@@ -420,6 +424,9 @@ var caseSensitivity = true;
 
 /** set to true to want to apply profiles of all matching host nodes */
 var applyMultiple = false;
+
+/** globally disable any downloads */
+var noDownload = false;
 
 /*******************************************************************************
  * 
@@ -1561,10 +1568,14 @@ function getDownloads(xmlNode, downloadsArray) {
 	if (downloadsArray == null) {
 		downloadsArray = new Array();
 	}
-	var downloads = xmlNode.selectNodes("download");
-	if (downloads != null && downloads.length > 0) {
-		for(var i=0; i<downloads.length; i++) {
-			downloadsArray.push(downloads[i]);
+	// Only fetch download nodes if downloads are not disabled.
+	// Just hide download nodes in case downloads are disabled.
+	if (!isNoDownload()) {
+		var downloads = xmlNode.selectNodes("download");
+		if (downloads != null && downloads.length > 0) {
+			for(var i=0; i<downloads.length; i++) {
+				downloadsArray.push(downloads[i]);
+			}
 		}
 	}
 	return downloadsArray;
@@ -4116,6 +4127,15 @@ function isInstalled(packageNode) {
 }
 
 /**
+ * Returns current status of /noDownload parameter
+ * 
+ * @return true in case downloads shall be disabled, false if downloads are enabled
+ */
+function isNoDownload() {
+	return noDownload;
+}
+
+/**
  * Returns current status of /forceremove parameter
  * 
  * @return true in case forced remove is enabled, false if it is disabled
@@ -4976,6 +4996,17 @@ function setLogfilePattern(pattern) {
 	var wshShell = new ActiveXObject("WScript.Shell");
 	logfilePattern = wshShell.ExpandEnvironmentStrings(pattern);
 	return logfilePattern;
+}
+
+/**
+ * Sets new value for the no-download flag.
+ * 
+ * @param newState
+ *            new value for the no-download flag (boolean).
+ *            If set to true then all downloads are disabled (just skipped).
+ */
+function setNoDownload(newState) {
+	noDownload = newState;
 }
 
 /**
@@ -6278,6 +6309,11 @@ function parseArguments(argv) {
 	// do we want multiple host definition applying
 	if (isArgSet(argv, "/applymultiple")) {
 		setApplyMultiple(true);
+	}
+
+	// Check whether user likes to disable all downloads.
+	if (isArgSet(argv, "/noDownload")) {
+		setNoDownload(true);
 	}
 }
 
