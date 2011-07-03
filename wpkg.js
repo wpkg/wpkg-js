@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.1.3-RC9";
+var WPKG_VERSION = "1.1.3-RC10";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -467,6 +467,7 @@ var hostOs = null;
 var domainName = null;
 var ipAddresses = null;
 var hostGroups = null;
+var hostAttributes = null;
 
 /** FS object where the settings are stored */
 var settings_file = null;
@@ -1806,9 +1807,11 @@ function getHostGroups() {
 function getHostAttributes(hostNode) {
 	var hostAttributes = new  ActiveXObject("Scripting.Dictionary");
 
-	for (i=0; i<hostNode.attributes.length; i++) {
-		if (hostNode.attributes[i].value != null) {
-			hostAttributes.Add(hostNode.attributes[i].name, hostNode.attributes[i].value);
+	if(hostNode.attributes != null) {
+		for (i=0; i<hostNode.attributes.length; i++) {
+			if (hostNode.attributes[i].value != null) {
+				hostAttributes.Add(hostNode.attributes[i].name, hostNode.attributes[i].value);
+			}
 		}
 	}
 	return  hostAttributes;
@@ -1824,7 +1827,7 @@ function getHostAttributes(hostNode) {
 function getHostNodeDescription(hostNode) {
 	// Get dictionary object of all attributes.
 	var hostNodeAttrs = getHostAttributes(hostNode);
-	
+
 	// Fill all attributes into array.
 	var attrsKeys = hostNodeAttrs.keys().toArray();
 	var attrDesc = new Array();
@@ -1876,31 +1879,35 @@ function getHostMatches(xmlNodes, getAllMatches) {
 	if (xmlNodes == null || xmlNodes.length <= 0) {
 		return applyingNodes;
 	}
-	// get properties of machine running this script (some can
-	// also be defined by command line switches)
-	var host = new ActiveXObject("Scripting.Dictionary");
-	host.Add("name", getHostname());
-	host.Add("architecture", getArchitecture());
-	host.Add("os", getHostOS());
-	host.Add("ipaddresses", getIPAddresses());
-	host.Add("domainname", getDomainName());
-	host.Add("groups", getHostGroups());
-	host.Add("environment", "");
+	
+	// Fetch host information if not already collected.
+	// This information is supposed to be static during execution and
+	// therefore it will be cacheed.
+	if (hostAttributes == null) {
+		hostAttributes = new ActiveXObject("Scripting.Dictionary");
+		hostAttributes.Add("name", getHostname());
+		hostAttributes.Add("architecture", getArchitecture());
+		hostAttributes.Add("os", getHostOS());
+		hostAttributes.Add("ipaddresses", getIPAddresses());
+		hostAttributes.Add("domainname", getDomainName());
+		hostAttributes.Add("groups", getHostGroups());
+		hostAttributes.Add("environment", "");
+	
+		// Host name match is not required any more. Matching entirely by
+		// OS, IP-adresses or similar is possible.
+		/*
+		 * if(host.name == null) { // Error! Lack of host name. throw new Error("Error! Lack of host name!"); }
+		 */
+		dinfo("Host properties: "
+			+ "name='" + hostAttributes.Item("name") + "'\n"
+			+ "architecture='" + hostAttributes.Item("architecture") + "'\n"
+			+ "os='" + hostAttributes.Item("os") + "'\n"
+			+ "ipaddresses='" + hostAttributes.Item("ipaddresses").join(",") + "'\n"
+			+ "domain name='" + hostAttributes.Item("domainname") + "'\n"
+			+ "groups='" + hostAttributes.Item("groups").join(",") + "'"
+		);
 
-	// Host name match is not required any more. Matching entirely by
-	// OS, IP-adresses or similar is possible.
-	/*
-	 * if(host.name == null) { // Error! Lack of host name. throw new Error("Error! Lack of host name!"); }
-	 */
-	dinfo("Host properties:\n"
-		+ "name='" + host.Item("name") + "'"
-		+ "architecture='" + host.Item("architecture") + "'\n"
-		+ "os='" + host.Item("os") + "'\n"
-		+ "ipaddresses='" + host.Item("ipaddresses").join(",") + "'\n"
-		+ "domain name='" + host.Item("domainname") + "'\n"
-		+ "groups='" + host.Item("groups").join(",") + "'"
-	);
-
+	}
 	// Check all nodes whether they match the current host.
 	for (var i=0; i < xmlNodes.length; i++) {
 		var xmlNode = xmlNodes[i];
@@ -1915,7 +1922,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 		// Fetch all XML attributes which correspond to a defined host property.
 		var xmlNodeAttrs = new  ActiveXObject("Scripting.Dictionary");
 		for (var iAttribute=0; iAttribute < xmlNode.attributes.length; iAttribute++) {
-			if( host.Item(xmlNode.attributes[iAttribute].name) != null ) {
+			if( hostAttributes.Item(xmlNode.attributes[iAttribute].name) != null ) {
 				xmlNodeAttrs.Add(xmlNode.attributes[iAttribute].name, xmlNode.attributes[iAttribute].value);
 			}
 		}
@@ -1931,8 +1938,8 @@ function getHostMatches(xmlNodes, getAllMatches) {
 			// If host specification requires an attribute which does
 			// not exist on current host, then continue with next host specification and
 			// state that this XML node does not match the current host.
-			if (host.Item(xmlNodeAttrName) == null
-				|| (typeof(host.Item(xmlNodeAttrName)) == "object" && host.Item(xmlNodeAttrName).length <= 0) ) {
+			if (hostAttributes.Item(xmlNodeAttrName) == null
+				|| (typeof(hostAttributes.Item(xmlNodeAttrName)) == "object" && hostAttributes.Item(xmlNodeAttrName).length <= 0) ) {
 				dinfo("Host match requires attribute '" + xmlNodeAttrName + "' "
 						+ "which is not defined for current host. No match found."); 
 				attributeMatchFound = false;
@@ -1942,8 +1949,8 @@ function getHostMatches(xmlNodes, getAllMatches) {
 
 			var attrMatchExpression = new RegExp(xmlNodeAttrValue, "i");
 			// First try to match array objects.
-			if (typeof(host.Item(xmlNodeAttrName)) == "object" && host.Item(xmlNodeAttrName).length > 0) {
-				var attributeObject = host.Item(xmlNodeAttrName);
+			if (typeof(hostAttributes.Item(xmlNodeAttrName)) == "object" && hostAttributes.Item(xmlNodeAttrName).length > 0) {
+				var attributeObject = hostAttributes.Item(xmlNodeAttrName);
 				for (var iHostAttribute=0; iHostAttribute < attributeObject.length; iHostAttribute++) {
 					// Get value from attribute array
 					var attributeElement = attributeObject[iHostAttribute];
@@ -1962,7 +1969,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 			// } else if (typeof(host[hostNodeAttrName]) != "object") {
 			} else {
 				// Match simple attributes.
-				var hostAttributeValue = host.Item(xmlNodeAttrName);
+				var hostAttributeValue = hostAttributes.Item(xmlNodeAttrName);
 				switch (xmlNodeAttrName) {
 					// The name attribute is handled differently
 					// according to legacy WPKG behavior.
@@ -1981,7 +1988,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 							try {
 								// Get IPv4 addresses (might be
 								// multiple).
-								var hostIpAddresses = host.Item("ipaddresses");
+								var hostIpAddresses = hostAttributes.Item("ipaddresses");
 
 								// Check for each address if a host node
 								// matches.
@@ -2060,7 +2067,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 							// expression host name match.
 							var regHostNode = new RegExp("^" + xmlNodeAttrValue + "$", "i");
 
-							if (regHostNode.test(host.Item(xmlNodeAttrName))) {
+							if (regHostNode.test(hostAttributes.Item(xmlNodeAttrName))) {
 								// Regular expression host name matched.
 								attributeMatchFound = true;
 								break;
@@ -2114,7 +2121,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 					default:
 						// perform simple regular expression match of
 						// attribute
-						if (attrMatchExpression.test(host.Item(xmlNodeAttrName))) {
+						if (attrMatchExpression.test(hostAttributes.Item(xmlNodeAttrName))) {
 							attributeMatchFound = true;
 							break;
 						}
@@ -2387,6 +2394,135 @@ function getPackageChained(packageNode, packageList) {
 }
 
 /**
+ * Defines how package checks are used during package installation.
+ * 
+ * Currently supported values:
+ *
+ * "always" (default):
+ * When a package is new to the host then first the checks are run in order to
+ * verify whether the package is already installed. If the checks succeed then
+ * it is assumed that no further installation is needed. The package is silently
+ * added to the host without executing any commands.
+ * 
+ * "never":
+ * When a package is new to the host then the install commands are run in any
+ * case (without doing checks first). Note: Checks will still be done after
+ * package installation to verify whether installation was successful.
+ *
+ * @param packageNode Package XML node to read ttribute from.
+ * @returns "always" or "never" according to precheck-install attribute of
+ *           package.
+ */
+function getPackagePrecheckPolicyInstall(packageNode) {
+	var checkPolicy = "always";
+	var installCheckPolicy = packageNode.getAttribute("precheck-install");
+	if (installCheckPolicy != null) {
+		checkPolicy = installCheckPolicy;
+	}
+	return checkPolicy;
+}
+
+/**
+ * Defines how package checks are used during package removal.
+ * 
+ * Currently supported values:
+ * 
+ * "always":
+ * When a package is removed from a host then the checks will be executed
+ * before removal is processes. If the checks fail this potentially means that
+ * the package has been removed already. In such case the package remove
+ * commands will be skipped.
+ * 
+ * "never" (default):
+ * When a package is about to be removed from the host then WPKG will execute
+ * the remove commands in any case without executing the checks first.
+ * Note: Checks will still be done after package removal to verify whether the
+ * removal was successful.
+ * 
+ * @param packageNode Package XML node to read ttribute from.
+ * @returns "always" or "never" according to precheck-remove attribute of
+ *           package.
+ */
+function getPackagePrecheckPolicyRemove(packageNode) {
+	var checkPolicy = "never";
+	var removeCheckPolicy = packageNode.getAttribute("precheck-remove");
+	if (removeCheckPolicy != null) {
+		checkPolicy = removeCheckPolicy;
+	}
+	return checkPolicy;
+}
+
+/**
+ * Defines how package checks are used during package upgrade.
+ * 
+ * Currently supported values:
+ *
+ * "always":
+ * When a package is upgraded the checks specified will be be executed before
+ * the upgrade takes place. If checks succeed, then the upgrade will not be
+ * performed (WPKG just assumes that the new version is already applied
+ * correctly.
+ * Please note that your checks shall verify a specific software version and
+ * not just a generic check which is true for all versions. If your checks
+ * are true for the old version too then WPKG would never perform the upgrade
+ * in this mode.
+ * 
+ * "never" (default):
+ * When a package is about to be upgraded then WPKG will execute the upgrade
+ * commands in any case without executing the checks first. This is the
+ * recommended behavior.
+ * Note: Checks will still be done after packgae upgrade to verify whether the
+ * upgrade was successful.
+ * 
+ * @param packageNode Package XML node to read ttribute from.
+ * @returns "always" or "never" according to precheck-upgrade attribute of
+ *           package.
+ */
+function getPackagePrecheckPolicyUpgrade(packageNode) {
+	var checkPolicy = "never";
+	var upgradeCheckPolicy = packageNode.getAttribute("precheck-upgrade");
+	if (upgradeCheckPolicy != null) {
+		checkPolicy = upgradeCheckPolicy;
+	}
+	return checkPolicy;
+}
+
+/**
+ * Defines how package checks are used during package downgrade.
+ * 
+ * Currently supported values:
+ *
+ * "always":
+ * When a package is downgraded the checks specified will be be executed before
+ * the downgrade takes place. If checks succeed, then the downgrade will not be
+ * performed (WPKG just assumes that the old version is already applied
+ * correctly.
+ * Please note that your checks shall verify a specific software version and
+ * not just a generic check which is true for all versions. If your checks
+ * are true for the new/current version too then WPKG would never perform the
+ * downgrade in this mode.
+ * 
+ * "never" (default):
+ * When a package is about to be downgraded then WPKG will execute the
+ * downgrade commands in any case without executing the checks first. This is
+ * the recommended behavior.
+ * Note: Checks will still be done after packgae downgrade to verify whether
+ * the downgrade was successful.
+ * 
+ * @param packageNode Package XML node to read ttribute from.
+ * @returns "always" or "never" according to precheck-downgrade attribute of
+ *           package.
+ */
+function getPackagePrecheckPolicyDowngrade(packageNode) {
+	var checkPolicy = "never";
+	var downgradeCheckPolicy = packageNode.getAttribute("precheck-downgrade");
+	if (downgradeCheckPolicy != null) {
+		checkPolicy = downgradeCheckPolicy;
+	}
+	return checkPolicy;
+}
+
+/**
  * Returns 'check' XML node array on a given package XML node
  * 
  * @return XML node array on a given package XML node containing all package
@@ -2405,11 +2541,13 @@ function getPackageChecks(packageNode) {
  *         defined
  */
 function getPackageCmdDowngrade(packageNode) {
-	var nodes = packageNode.selectNodes("downgrade");
-	if (nodes == null) {
-		nodes = new Array();
-	}
-	return nodes;
+	// Fetch commands from package node
+	var downgradeNodes = packageNode.selectNodes("downgrade");
+	// Filter out all packages which do not apply to current host.
+	downgradeNodes = getHostMatches(downgradeNodes, true);
+
+	// Return list of applying install commands.
+	return downgradeNodes;
 }
 
 /**
@@ -2421,11 +2559,13 @@ function getPackageCmdDowngrade(packageNode) {
  *         defined
  */
 function getPackageCmdInstall(packageNode) {
-	var nodes = packageNode.selectNodes("install");
-	if (nodes == null) {
-		nodes = new Array();
-	}
-	return nodes;
+	// Fetch commands from package node
+	var installNodes = packageNode.selectNodes("install");
+	// Filter out all packages which do not apply to current host.
+	installNodes = getHostMatches(installNodes, true);
+
+	// Return list of applying install commands.
+	return installNodes;
 }
 
 /**
@@ -2437,11 +2577,13 @@ function getPackageCmdInstall(packageNode) {
  *         defined
  */
 function getPackageCmdRemove(packageNode) {
-	var nodes = packageNode.selectNodes("remove");
-	if (nodes == null) {
-		nodes = new Array();
-	}
-	return nodes;
+	// Fetch commands from package node
+	var removeNodes = packageNode.selectNodes("remove");
+	// Filter out all packages which do not apply to current host.
+	removeNodes = getHostMatches(removeNodes, true);
+
+	// Return list of applying install commands.
+	return removeNodes;
 }
 
 /**
@@ -2453,11 +2595,13 @@ function getPackageCmdRemove(packageNode) {
  *         defined
  */
 function getPackageCmdUpgrade(packageNode) {
-	var nodes = packageNode.selectNodes("upgrade");
-	if (nodes == null) {
-		nodes = new Array();
-	}
-	return nodes;
+	// Fetch commands from package node
+	var upgradeNodes = packageNode.selectNodes("upgrade");
+	// Filter out all packages which do not apply to current host.
+	upgradeNodes = getHostMatches(upgradeNodes, true);
+
+	// Return list of applying install commands.
+	return upgradeNodes;
 }
 
 /**
@@ -3053,7 +3197,7 @@ function getProfileNodes() {
 
 /**
  * Returns an array of strings which contains a list of package IDs referenced
- * by the currently applied profile.
+ * by the currently applied profile(s).
  * 
  * The list will contain all referenced IDs within profile.xml which apply to
  * the current profile(s) (including profile dependencies). Packages which are
@@ -3430,8 +3574,42 @@ function getVariables(XMLNode, dictionary) {
 	var shell = new ActiveXObject("WScript.Shell");
 	var variableNodes = XMLNode.selectNodes("variable");
 	for (var i=0; i < variableNodes.length; i++) {
+		var variableLCID = trimLeadingZeroes(trim(variableNodes[i].getAttribute("lcid")));
+		dinfo("LCID: " + variableLCID);
+		if (variableLCID != null && variableLCID != getLocale()) {
+			// Variable is set only for specific LCID which does not match the current system.
+			// Skip to next variable
+			continue;
+		}
 		var variableName = variableNodes[i].getAttribute("name");
 		var variableValue = variableNodes[i].getAttribute("value");
+
+		// Check if variable shall be defined for specific LCID/language only.
+		var applyVariable = true;
+		var variableLCID = variableNodes[i].getAttribute("lcid");
+		if (variableLCID != null) {
+			var variableLCIDs = variableLCID.split(",");
+			for (var k=0; k < variableLCIDs.length; k++) {
+				applyVariable = false;
+				// check if it corresponds to the system LCID
+				var currentLcid = trimLeadingZeroes(trim(variableLCIDs[k]));
+				if (currentLcid == getLocale()) {
+					dinfo("Found language-specific variable '" + variableName + "=" + variableValue
+							+ "' which applies to current system locale (" + currentLcid + ").");
+					applyVariable = true;
+					break;
+				}
+			}
+		}
+
+		// If variable shall not be applied (LCID specified but does not match current system)
+		// then continue with the next variable.
+		if (!applyVariable) {
+			dinfo("Skipping variable '" + variableName + "=" + variableValue
+					+ "' which does not apply to current system locale (" + currentLcid + ").");
+			continue;
+		}
+		
 		variableValue = shell.ExpandEnvironmentStrings(variableValue);
 		dinfo("Got variable '" + variableName + "' of value '" + variableValue + "'");
 
@@ -3476,6 +3654,11 @@ function installPackage(packageNode) {
 	var executeAttr = getPackageExecute(packageNode);
 	var notifyAttr  = getPackageNotify(packageNode);
 	var rebootAttr  = getPackageReboot(packageNode);
+
+	// Get check policies.
+	var installCheckPolicy = getPackagePrecheckPolicyInstall(packageNode);
+	var upgradeCheckPolicy = getPackagePrecheckPolicyUpgrade(packageNode);
+	var downgradeCheckPolicy = getPackagePrecheckPolicyDowngrade(packageNode);
 
 	dinfo("Going to install package '" + packageName + "' (" + packageID +
 		"), Revision " + packageRev + ", (execute flag is '" + executeAttr +
@@ -3554,49 +3737,57 @@ function installPackage(packageNode) {
 				 */
 				dinfo(packageMessage + "Not in local package database.");
 
-				if (isInstalled(packageNode)) {
-					info(packageMessage +
-						"Already installed (checks succeeded). Checking dependencies and chained packages.");
-
-					// append new node to local xml
-					addSettingsNode(packageNode, true);
-
-					// install all dependencies
-					var depSuccess = installPackageReferences(packageNode, "dependencies");
-					if (depSuccess) {
-						info(packageMessage +
-							 "Package and all dependencies are already installed. Skipping.");
-
-					} else {
-						info(packageMessage +
-							"Installed but at least one dependency is missing.");
-					}
-
-					// install all chained packages
-					var chainedSuccess = installPackageReferences(packageNode, "chained");
-					if (chainedSuccess) {
-						info(packageMessage +
-							 "Package and all chained packages are already installed. Skipping.");
-
-					} else {
-						info(packageMessage +
-						"Installed but at least one chained package is missing.");
-					}
-
-					bypass = true;
-					installType = typeInstall;
-
-					// still set success to true since the package seems to be
-					// installed properly (check succeed)
-					success = true;
-
-				} else {
-					// package not installed
+				if (installCheckPolicy == "never") {
+					// Checks shall be bypassed and package is installed in any case.
 					bypass = false;
 					success = false;
 					installType = typeInstall;
-					info(packageMessage +
-						"Not installed (checks failed). Preparing installation.");
+					dinfo(packageMessage + "Skipping checks whether package is already installed.");
+				} else {
+					if (isInstalled(packageNode)) {
+						info(packageMessage +
+							"Already installed (checks succeeded). Checking dependencies and chained packages.");
+	
+						// append new node to local xml
+						addSettingsNode(packageNode, true);
+	
+						// install all dependencies
+						var depSuccess = installPackageReferences(packageNode, "dependencies");
+						if (depSuccess) {
+							info(packageMessage +
+								 "Package and all dependencies are already installed. Skipping.");
+	
+						} else {
+							info(packageMessage +
+								"Installed but at least one dependency is missing.");
+						}
+	
+						// install all chained packages
+						var chainedSuccess = installPackageReferences(packageNode, "chained");
+						if (chainedSuccess) {
+							info(packageMessage +
+								 "Package and all chained packages are already installed. Skipping.");
+	
+						} else {
+							info(packageMessage +
+							"Installed but at least one chained package is missing.");
+						}
+	
+						bypass = true;
+						installType = typeInstall;
+	
+						// still set success to true since the package seems to be
+						// installed properly (check succeed)
+						success = true;
+	
+					} else {
+						// package not installed
+						bypass = false;
+						success = false;
+						installType = typeInstall;
+						info(packageMessage +
+							"Not installed (checks failed). Preparing installation.");
+					}
 				}
 
 			// upgrade
@@ -3611,10 +3802,20 @@ function installPackage(packageNode) {
 						"Available revision: '" + packageRev + "'.\n" +
 						"Preparing upgrade."
 						);
-					// package needs to be upgraded
-					bypass = false;
-					success = false;
-					installType = typeUpgrade;
+					// Verify whether the package shall use the checks defined to verify if it is up-to-date already.
+					if (upgradeCheckPolicy == "always" && isInstalled(packageNode)) {
+						dinfo(packageMessage +
+								"Forced checks on upgrades succeeded. Package already up to date.");
+						// Package does not need to be upgraded.
+						bypass = true;
+						success = true;
+						installType = typeUpgrade;						
+					} else {
+						// Package needs to be upgraded.
+						bypass = false;
+						success = false;
+						installType = typeUpgrade;						
+					}
 
 				// downgrade
 				} else if (comparisonResult < 0) {
@@ -3625,10 +3826,21 @@ function installPackage(packageNode) {
 						"Available revision: '" + packageRev + "'.\n" +
 						"Preparing downgrade."
 						);
-					// package needs to be downgraded
-					bypass = false;
-					success = false;
-					installType = typeDowngrade;
+					// Verify whether the package shall use the checks defined to verify if it is already downgraded.
+					if (downgradeCheckPolicy == "always" && isInstalled(packageNode)) {
+						dinfo(packageMessage +
+							"Forced checks on downgrade succeeded. Package already downgraded.");
+						// Package does not need to be downgraded.
+						bypass = true;
+						success = true;
+						installType = typeDowngrade;
+						
+					} else {
+						// Package needs to be downgraded.
+						bypass = false;
+						success = false;
+						installType = typeDowngrade;
+					}
 
 				// skip in case of execute=once, otherwise check.
 				} else {
@@ -4429,6 +4641,9 @@ function removePackage(packageNode) {
 	var packageID = getPackageID(packageNode);
 	var notifyAttr = getPackageNotify(packageNode);
 
+	// Get package removal check policy.
+	var checkPolicy = getPackagePrecheckPolicyRemove(packageNode);
+
 	var success = true;
 	var bypass = false;
 
@@ -4462,6 +4677,24 @@ function removePackage(packageNode) {
 		}
 	} else {
 		dinfo(packageMessage + "Not yet processed during this session.");
+	}
+
+	// Verify whether checks shall be used to verify if the package
+	// has been removed already.
+	if (checkPolicy == "always" && !isInstalled(packageNode)) {
+		dinfo(packageMesseage + "Package already removed from system. Skipping removal.");
+		// Package already removed. Skip removal.
+		success = true;
+
+		// Remove package node from local xml.
+		removeSettingsNode(packageNode, true);
+
+		// set package as processed in order to prevent processing multiple
+		// times
+		packagesRemoved.push(packageNode);
+
+		// Cancel further removal processing.
+		bypass = true;
 	}
 
 
@@ -5896,7 +6129,7 @@ function initialize() {
 		var hst = getHostNodes();
 		message = "Hosts file contains " + hst.length + " hosts:";
 		for (var iHost = 0; iHost < hst.length; iHost++ ) {
-			message += "\n'" + getHostNodeDescription(hst[iHost] + "'");
+			message += "\n'" + getHostNodeDescription(hst[iHost]) + "'";
 		}
 		dinfo(message);
 
@@ -5904,7 +6137,7 @@ function initialize() {
 		message = "Settings file contains " + settingsPkg.length + " packages:";
 		for (var iSettings = 0; iSettings < settingsPkg.length; iSettings++) {
 			if (settingsPkg[iSettings] != null) {
-				 message += "\n" + getPackageID(settingsPkg[iSettings]);
+				 message += "\n'" + getPackageID(settingsPkg[iSettings]) + "'";
 			}
 		}
 		dinfo(message);
@@ -5913,7 +6146,7 @@ function initialize() {
 		message = "Packages file contains " + packageNodes.length + " packages:";
 		for (var iPackage = 0; iPackage < packageNodes.length; iPackage++) {
 			if (packageNodes[iPackage] != null) {
-				 message += "\n" + getPackageID(packageNodes[iPackage]);
+				 message += "\n'" + getPackageID(packageNodes[iPackage]) + "'";
 			}
 		}
 		dinfo(message);
@@ -5922,16 +6155,16 @@ function initialize() {
 		message = "Profile file contains " + profileNodes.length + " profiles:";
 		for (var iProfile = 0; iProfile < profileNodes.length; iProfile++) {
 			if (profileNodes[iProfile] != null) {
-				 message += "\n" + getProfileID(profileNodes[iProfile]);
+				 message += "\n'" + getProfileID(profileNodes[iProfile]) + "'";
 			}
 		}
 		dinfo(message);
 
 		// get profile list
 		var profiles = getProfileList();
-		message = "Using profile(s):\n";
+		message = "Using profile(s):";
 		for (var i=0; i<profiles.length; i++) {
-			message += profiles[i] + "\n";
+			message += "\n'" + profiles[i] + "'";
 		}
 		dinfo(message);
 	}
@@ -5943,7 +6176,6 @@ function initialize() {
 	for (var iProf = 0; iProf<profileList.length; iProf++) {
 		var currentProfile = getProfileNode(profileList[iProf]);
 		if (currentProfile == null) {
-
 			error = true;
 			message += profileList[iProf] + "\n";
 		}

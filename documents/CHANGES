@@ -30,6 +30,11 @@ Summary:
 - Support for host attribute matches in <package/> definitions within profiles.
 - Small fixes and optimizations.
 - New /noDownload switch.
+- Fixed debug mode (broken since introduced advanced host checks).
+- Added extended host attribute match for package commands.
+- Added package pre-check attributes to package nodes.
+- Fixed ignore of lcid in package variables.
+- Cosmetic fix in extended host matching debug output.
 
 NEW: Updated IP matching algorithm to prevent accidental matching if regexp or
      host name is used which uses exactly 3 "." within the string.
@@ -140,6 +145,185 @@ NEW: Added /noDownload option (and noDownload property in config.xml) to
      commands might depend on downloaded files. So make sure that you fetch
      the files which would be downloaded prior to WPKG execution.
      Thanks to Marco Gaiarin.
+FIX: Fixed using of lcid="<lcid>" attribute within variable definition in
+     packages. It was documented in packages.xsd but not implemented in wpkg.js.
+     Fixes bug 206.
+     Thanks to Stefan Pendl.
+FIX: Fixed bug when using /debug switch (or implicit enable of /debug by using
+     /dryrun switch or config.xml flag). The issue was introduced with new host
+     attribute matching and advanced host identification in debug messages.
+     Fixes bug 210. Thanks to Stefan Pendl for reporting.
+NEW: Extended host attribute verification is now allowed to be used in package
+     commands too. Commands which specify additional host attributes are
+     ignored if one of the extended attributes do not match the executing host.
+     e.g.
+       <install cmd="command"
+         ...
+         os="windows 7"
+         ipaddresses="^192\.168\.1\..*"
+         domainname="^domain$"
+         groups="^group.*$"
+         architecture="x86" />
+     Note: All special parameters (os, ipaddresses, domainname, groups) are
+     specified as regular expressions. Especially keep this in mind when
+     specifying IP-addresses or any parameter including periods (.). As a
+     period in regular expression means "any character". So keep in mind to
+     escape special regular expression characters.
+     As a result you can use extended host check attributes in the following
+     locations:
+     - host matching
+       <host name="hostname"
+             priofile-id="profile"
+             ...
+             architecture="x64"
+             ...
+       />
+     - profile packages
+       <package package-id="package"
+                ...
+                architecture="x64"
+                ...
+       />
+     - package commands
+       <install cmd="command-line"
+                ...
+                architecture="x64"
+                ...
+       />
+       <remove cmd="command-line"
+                ...
+                architecture="x64"
+                ...
+       />
+       <upgrade cmd="command-line"
+                ...
+                architecture="x64"
+                ...
+       />
+       <downgrade cmd="command-line"
+                ...
+                architecture="x64"
+                ...
+       />
+NEW: Added attributes to package nodes which allow to control whether checks
+     shall be execute before install/upgrade/downgrade/remove. By default WPKG
+     only executes checks before first installation in order to prevent re-
+     installing a package which is already installed. Using the new attributes
+     it allows you to enable these checks before upgrade/downgrade/remove too.
+     For example if you use precheck-upgrade="always" and upgrade a package,
+     then WPKG will first run the checks and if they succeed WPKG will skip
+     the execution of upgrade commands and just assume this version is already
+     installed.
+     Be careful when using these attributes as it might lead WPKG to skip
+     upgrades/downgrades if your checks are not sufficiently specific. For
+     example if your check just checks for an uninstall entry existence which
+     is true for the old and the new version, then precheck-upgrade="always"
+     would make WPKG believe that the upgrade has been performed already as
+     the uninstall check from the updated package succeeds. So make sure to
+     include some checks which are true for the new package, but not for the
+     old one.
+     Here is some documentation on the attributes (all of them are optional):
+     <package ...
+     	precheck-install="never|always"
+     	precheck-remove="never|always"
+     	precheck-upgrade="never|always"
+     	precheck-downgrade="never|always"
+     />
+     Notes on "precheck-install":
+        Defines how package checks are used during package
+        installation.
+        
+        Currently supported values:
+        
+        "always" (default): When a package is new to the
+        host then first the checks are run in order to
+        verify whether the package is already installed. If
+        the checks succeed then it is assumed that no
+        further installation is needed. The package is
+        silently added to the host without executing any
+        commands.
+        
+        "never": When a package is new to the host then the
+        install commands are run in any case (without doing
+        checks first). Note: Checks will still be done after
+        package installation to verify whether installation
+        was successful.
+
+     Notes on "precheck-remove":
+        Defines how package checks are used during package
+        removal.
+        
+        Currently supported values:
+        
+        "always": When a package is removed from a
+        host then the checks will be executed before removal
+        is processes. If the checks fail this potentially
+        means that the package has been removed already. In
+        such case the package remove commands will be
+        skipped.
+        
+        "never" (default): When a package is about
+        to be removed from the host then WPKG will execute
+        the remove commands in any case without executing
+        the checks first. Note: Checks will still be done
+        after package removal to verify whether the removal
+        was successful.
+
+     Notes on "precheck-upgrade":
+        Defines how package checks are used during package
+        upgrade.
+        
+        Currently supported values:
+        
+        "always": When a package is upgraded the
+        checks specified will be be executed before the
+        upgrade takes place. If checks succeed, then the
+        upgrade will not be performed (WPKG just assumes
+        that the new version is already applied correctly.
+        Please note that your checks shall verify a specific
+        software version and not just a generic check which
+        is true for all versions. If your checks are true
+        for the old version too then WPKG would never
+        perform the upgrade in this mode.
+        
+        "never" (default): When a package is about
+        to be upgraded then WPKG will execute the upgrade
+        commands in any case without executing the checks
+        first. This is the recommended behavior. Note:
+        Checks will still be done after package upgrade to
+        verify whether the upgrade was successful.
+
+     Notes on "precheck-downgrade":
+        Defines how package checks are used during package
+        downgrade.
+        
+        Currently supported values:
+        
+        "always": When a package is downgraded the
+        checks specified will be be executed before the
+        downgrade takes place. If checks succeed, then the
+        downgrade will not be performed (WPKG just assumes
+        that the old version is already applied correctly.
+        Please note that your checks shall verify a specific
+        software version and not just a generic check which
+        is true for all versions. If your checks are true
+        for the new/current version too then WPKG would
+        never perform the downgrade in this mode.
+        
+        &quot;never&quot; (default): When a package is about
+        to be downgraded then WPKG will execute the
+        downgrade commands in any case without executing the
+        checks first. This is the recommended behavior.
+        Note: Checks will still be done after package
+        downgrade to verify whether the downgrade was
+        successful.
+     This implements a change request reported in Bugzilla report 180.
+FIX: Fixed using of lcid="<lcid>" attribute within variable definition in
+     packages. It was documented in packages.xsd but not implemented in wpkg.js.
+     Fixes bug 206.
+     Thanks to Stefan Pendl.
+FIX: Fixed cosmetic issue in host matching output.
+     Fixes bug 211. Thanks to Stefan Pendl for reporting.
 
 
 Change notes

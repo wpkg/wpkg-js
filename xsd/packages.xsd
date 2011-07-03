@@ -260,6 +260,135 @@
 			</xsd:annotation>
 		</xsd:attribute>
 		<xsd:attribute name="uninstalldate" type="xsd:dateTime"></xsd:attribute>
+		<xsd:attribute name="precheck-install">
+			<xsd:annotation>
+				<xsd:documentation>
+					Defines how package checks are used during package
+					installation.
+
+					Currently supported values:
+
+					"always" (default): When a package is new to the
+					host then first the checks are run in order to
+					verify whether the package is already installed. If
+					the checks succeed then it is assumed that no
+					further installation is needed. The package is
+					silently added to the host without executing any
+					commands.
+
+					"never": When a package is new to the host then the
+					install commands are run in any case (without doing
+					checks first). Note: Checks will still be done after
+					package installation to verify whether installation
+					was successful.
+				</xsd:documentation>
+			</xsd:annotation>
+			<xsd:simpleType>
+				<xsd:restriction base="xsd:string">
+					<xsd:enumeration value="always"></xsd:enumeration>
+					<xsd:enumeration value="never"></xsd:enumeration>
+				</xsd:restriction>
+			</xsd:simpleType>
+		</xsd:attribute>
+		<xsd:attribute name="precheck-remove">
+			<xsd:annotation>
+				<xsd:documentation>
+					Defines how package checks are used during package
+					removal.
+
+					Currently supported values:
+
+					&quot;always&quot;: When a package is removed from a
+					host then the checks will be executed before removal
+					is processes. If the checks fail this potentially
+					means that the package has been removed already. In
+					such case the package remove commands will be
+					skipped.
+
+					&quot;never&quot; (default): When a package is about
+					to be removed from the host then WPKG will execute
+					the remove commands in any case without executing
+					the checks first. Note: Checks will still be done
+					after package removal to verify whether the removal
+					was successful.
+				</xsd:documentation>
+			</xsd:annotation>
+			<xsd:simpleType>
+				<xsd:restriction base="xsd:string">
+					<xsd:enumeration value="always"></xsd:enumeration>
+					<xsd:enumeration value="never"></xsd:enumeration>
+				</xsd:restriction>
+			</xsd:simpleType>
+		</xsd:attribute>
+		<xsd:attribute name="precheck-upgrade">
+			<xsd:annotation>
+				<xsd:documentation>
+					Defines how package checks are used during package
+					upgrade.
+
+					Currently supported values:
+
+					&quot;always&quot;: When a package is upgraded the
+					checks specified will be be executed before the
+					upgrade takes place. If checks succeed, then the
+					upgrade will not be performed (WPKG just assumes
+					that the new version is already applied correctly.
+					Please note that your checks shall verify a specific
+					software version and not just a generic check which
+					is true for all versions. If your checks are true
+					for the old version too then WPKG would never
+					perform the upgrade in this mode.
+
+					&quot;never&quot; (default): When a package is about
+					to be upgraded then WPKG will execute the upgrade
+					commands in any case without executing the checks
+					first. This is the recommended behavior. Note:
+					Checks will still be done after package upgrade to
+					verify whether the upgrade was successful.
+				</xsd:documentation>
+			</xsd:annotation>
+			<xsd:simpleType>
+				<xsd:restriction base="xsd:string">
+					<xsd:enumeration value="always"></xsd:enumeration>
+					<xsd:enumeration value="never"></xsd:enumeration>
+				</xsd:restriction>
+			</xsd:simpleType>
+		</xsd:attribute>
+		<xsd:attribute name="precheck-downgrade">
+			<xsd:annotation>
+				<xsd:documentation>
+					Defines how package checks are used during package
+					downgrade.
+
+					Currently supported values:
+
+					&quot;always&quot;: When a package is downgraded the
+					checks specified will be be executed before the
+					downgrade takes place. If checks succeed, then the
+					downgrade will not be performed (WPKG just assumes
+					that the old version is already applied correctly.
+					Please note that your checks shall verify a specific
+					software version and not just a generic check which
+					is true for all versions. If your checks are true
+					for the new/current version too then WPKG would
+					never perform the downgrade in this mode.
+
+					&quot;never&quot; (default): When a package is about
+					to be downgraded then WPKG will execute the
+					downgrade commands in any case without executing the
+					checks first. This is the recommended behavior.
+					Note: Checks will still be done after package
+					downgrade to verify whether the downgrade was
+					successful.
+				</xsd:documentation>
+			</xsd:annotation>
+			<xsd:simpleType>
+				<xsd:restriction base="xsd:string">
+					<xsd:enumeration value="always"></xsd:enumeration>
+					<xsd:enumeration value="never"></xsd:enumeration>
+				</xsd:restriction>
+			</xsd:simpleType>
+		</xsd:attribute>
 	</xsd:complexType>
 	<xsd:element name="package" type="package">
 		<xsd:annotation>
@@ -866,7 +995,61 @@
 				</xsd:documentation>
 			</xsd:annotation>
 		</xsd:attribute>
+    	<xsd:attribute name="ipaddresses" type="xsd:string"
+    		use="optional">
+    		<xsd:annotation>
+    			<xsd:documentation>
+    				Regular expression matching machine IP address. Any
+    				IP address of the host (if it has multiple) will
+    				have to match this expression. e.g. ^192\.168\.1\..*
+    			</xsd:documentation>
+    		</xsd:annotation>
+    	</xsd:attribute>
+    	<xsd:attribute name="domainname" type="xsd:string"
+    		use="optional">
+    		<xsd:annotation>
+    			<xsd:documentation>
+    				Regular expression matching domain name of the host.
+    				e.g. ^domain$
+    			</xsd:documentation>
+    		</xsd:annotation>
+    	</xsd:attribute>
+    	<xsd:attribute name="groups" type="xsd:string" use="optional">
+    		<xsd:annotation>
+    			<xsd:documentation>
+    				Regular expression matching group membership of
+    				host. At least one group has to match the regular
+    				expression. e.g. ^group.*$
+    			</xsd:documentation>
+    		</xsd:annotation>
+    	</xsd:attribute>
+    	<xsd:attribute name="architecture" use="optional">
+    		<xsd:annotation>
+    			<xsd:documentation>
+    				Regular expression matching the host architecture.
+    				Currently the following architecture are supported:
+    				x86: 32-bit Windows operating system x64: 64-bit
+    				Windows operating system
 
+    				Note: Note: You will have to match x86 also if you
+    				run Windows 32-bit on AMD64/EMT64/x64 hardware.
+    			</xsd:documentation>
+    		</xsd:annotation>
+    		<xsd:simpleType>
+    			<xsd:restriction base="xsd:string">
+    				<xsd:enumeration value="x86"></xsd:enumeration>
+    				<xsd:enumeration value="x64"></xsd:enumeration>
+    			</xsd:restriction>
+    		</xsd:simpleType>
+    	</xsd:attribute>
+    	<xsd:attribute name="environment" type="xsd:string" use="optional">
+    		<xsd:annotation>
+    			<xsd:documentation>Define environment variables which have to match in order to match the host. Environment variables need to be specified in the following format:
+environment="variable1=^regexp$|variable2=regexp..."
+
+Please note that regular expressions are matched case-insensitive and multiple variables have to be separated by the pipe ('|') character.
+Please also note that in case you use WPKG-client the system-user environment might differ from the environment you see when opening a command prompt and typing 'set'. Some variables might be missing and others might have different content. So use with caution.</xsd:documentation>
+    		</xsd:annotation></xsd:attribute>
 	</xsd:complexType>
 
 
