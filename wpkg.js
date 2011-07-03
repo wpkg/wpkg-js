@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.1.3-RC11";
+var WPKG_VERSION = "1.1.3-RC12";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -3583,12 +3583,14 @@ function getVariables(XMLNode, dictionary) {
 	var shell = new ActiveXObject("WScript.Shell");
 	var variableNodes = XMLNode.selectNodes("variable");
 	for (var i=0; i < variableNodes.length; i++) {
-		var variableLCID = trimLeadingZeroes(trim(variableNodes[i].getAttribute("lcid")));
-		dinfo("LCID: " + variableLCID);
-		if (variableLCID != null && variableLCID != getLocale()) {
-			// Variable is set only for specific LCID which does not match the current system.
-			// Skip to next variable
-			continue;
+		var variableLCID = variableNodes[i].getAttribute("lcid");
+		if (variableLCID != null) {
+			variableLCID = trimLeadingZeroes(trim(variableLCID));
+			if (variableLCID != null && variableLCID != getLocale()) {
+				// Variable is set only for specific LCID which does not match the current system.
+				// Skip to next variable
+				continue;
+			}
 		}
 		var variableName = variableNodes[i].getAttribute("name");
 		var variableValue = variableNodes[i].getAttribute("value");
@@ -7958,14 +7960,22 @@ function searchArray(array, element) {
  * Removes leading / trailing spaces.
  */
 function trim(string) {
-	return(string.replace(new RegExp("(^\\s+)|(\\s+$)"),""));
+	if(string != null) {
+		return(string.replace(new RegExp("(^\\s+)|(\\s+$)"),""));
+	} else {
+		return null;
+	}
 }
 
 /**
  * Removes leading zeroes from a string (does not touch trailing zeroes)
  */
 function trimLeadingZeroes(string) {
-	return(string.replace(new RegExp("^[0]*"),""));
+	if(string != null) {
+		return(string.replace(new RegExp("^[0]*"),""));
+	} else {
+		return null;
+	}
 }
 
 /**

@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.3-RC11
+WPKG Version: 1.1.3-RC12
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-07-03
+Date        : 2011-07-04
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -37,6 +37,7 @@ Summary:
 - Cosmetic fix in extended host matching debug output.
 - Allow multiple packages to be installed/removed/upgraded in one-shot.
 - Allow variable expansion in file size checks.
+- Fix for null-reference exception if package variable did not specify lcid.
 
 NEW: Updated IP matching algorithm to prevent accidental matching if regexp or
      host name is used which uses exactly 3 "." within the string.
@@ -336,6 +337,10 @@ NEW: Allowing use of environment variables in file size checks:
             path="%ProgramFiles%\%PKG_DST%"
             value="%PKG_SIZE%" />
      Fixes bug report 212. Thanks to Stefan Pendl for reporting.
+FIX: Fixed additional issue in package variable LCID matching in case variable
+     was defined but no lcid attribute was present (which should be fully
+     supported).
+     Fixes bug 206.
 
 
 Change notes
