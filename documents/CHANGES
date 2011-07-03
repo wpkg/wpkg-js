@@ -340,6 +340,7 @@ NEW: Allowing use of environment variables in file size checks:
 FIX: Fixed additional issue in package variable LCID matching in case variable
      was defined but no lcid attribute was present (which should be fully
      supported).
+     Support for multiple comma-separated LCID values added.
      Fixes bug 206.
 
 

@@ -3583,17 +3583,28 @@ function getVariables(XMLNode, dictionary) {
 	var shell = new ActiveXObject("WScript.Shell");
 	var variableNodes = XMLNode.selectNodes("variable");
 	for (var i=0; i < variableNodes.length; i++) {
+		var variableName = variableNodes[i].getAttribute("name");
+		var variableValue = variableNodes[i].getAttribute("value");
 		var variableLCID = variableNodes[i].getAttribute("lcid");
+
 		if (variableLCID != null) {
-			variableLCID = trimLeadingZeroes(trim(variableLCID));
-			if (variableLCID != null && variableLCID != getLocale()) {
-				// Variable is set only for specific LCID which does not match the current system.
-				// Skip to next variable
+			var variableAppliesToHost = false;
+			var lcids = variableLCID.split(",");
+			for (var k=0; k < lcids.length; k++) {
+				// check if it corresponds to the system LCID
+				var currentLcid = trimLeadingZeroes(trim(lcids[k]));
+				if (currentLcid == getLocale()) {
+					dinfo("Found language-specific variable '" + variableName + "' to match current host LCID.");
+					variableAppliesToHost = true;
+					break;
+				}
+			}
+			// If variable does not apply to current host, skip to next variable.
+			if (!variableAppliesToHost) {
+				dinfo("Language-specific variable '" + variableName + "' does not match current host LCID.");
 				continue;
 			}
 		}
-		var variableName = variableNodes[i].getAttribute("name");
-		var variableValue = variableNodes[i].getAttribute("value");
 
 		// Check if variable shall be defined for specific LCID/language only.
 		var applyVariable = true;
