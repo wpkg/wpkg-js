@@ -1,7 +1,19 @@
 ===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
-Changes 2011-06-28, v1.1.3-RC10 by Rainer Meier <r.meier (at) wpkg.org>
+Changes 2011-07-03, v1.1.3-RC11 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: Allow to specify multiple packages to be installed/removed/upgraded on
+     command-line. Just specify a comma-separated list of packages:
+     cscript wpkg.js /install:package1,package2,...
+     Implements bugzilla 204. Thanks to Michael Croes for reporting.
+NEW: Allowing use of environment variables in file size checks:
+     <check type="file"
+            condition="sizeequals"
+            path="%ProgramFiles%\%PKG_DST%"
+            value="%PKG_SIZE%" />
+     Fixes bug report 212. Thanks to Stefan Pendl for reporting.
+
+Changes 2011-07-03, v1.1.3-RC10 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed bug when using /debug switch (or implicit enable of /debug by using
      /dryrun switch or config.xml flag). The issue was introduced with new host
      attribute matching and advanced host identification in debug messages.

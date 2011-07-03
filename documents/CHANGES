@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.3-RC9
+WPKG Version: 1.1.3-RC11
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-06-20
+Date        : 2011-07-03
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -35,6 +35,8 @@ Summary:
 - Added package pre-check attributes to package nodes.
 - Fixed ignore of lcid in package variables.
 - Cosmetic fix in extended host matching debug output.
+- Allow multiple packages to be installed/removed/upgraded in one-shot.
+- Allow variable expansion in file size checks.
 
 NEW: Updated IP matching algorithm to prevent accidental matching if regexp or
      host name is used which uses exactly 3 "." within the string.
@@ -324,6 +326,16 @@ FIX: Fixed using of lcid="<lcid>" attribute within variable definition in
      Thanks to Stefan Pendl.
 FIX: Fixed cosmetic issue in host matching output.
      Fixes bug 211. Thanks to Stefan Pendl for reporting.
+NEW: Allow to specify multiple packages to be installed/removed/upgraded on
+     command-line. Just specify a comma-separated list of packages:
+     cscript wpkg.js /install:package1,package2,...
+     Implements bugzilla 204. Thanks to Michael Croes for reporting.
+NEW: Allowing use of environment variables in file size checks:
+     <check type="file"
+            condition="sizeequals"
+            path="%ProgramFiles%\%PKG_DST%"
+            value="%PKG_SIZE%" />
+     Fixes bug report 212. Thanks to Stefan Pendl for reporting.
 
 
 Change notes

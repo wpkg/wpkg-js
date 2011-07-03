@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.1.3-RC10";
+var WPKG_VERSION = "1.1.3-RC11";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -33,8 +33,8 @@ var message = "" +
 "Frequently used parameters (package operations, you need to choose one): \n" +
 "======================================================================== \n" +
 "\n" +
-"/install:<package> \n" +
-"	Install the specified package on the system. \n" +
+"/install:<package>[,package2[,package3,[...]]] \n" +
+"	Install the specified package(s) on the system. \n" +
 "\n" +
 "/query:<option> \n" +
 "	Display a list of packages matching the specified criteria. Valid \n" +
@@ -45,14 +45,14 @@ var message = "" +
 "	x - packages that are currently not installed on the system \n" +
 "	u - packages that can be upgraded \n" +
 "\n" +
-"/remove:<package> \n" +
-"	Remove the specified package from the system. \n" +
+"/remove:<package>[,package2[,package3,[...]]] \n" +
+"	Remove the specified package(s) from the system. \n" +
 "\n" +
 "/show:<package> \n" +
 "	Display a summary of the specified package, including it's state. \n" +
 "\n" +
-"/upgrade:<package> \n" +
-"	Upgrade the already installed package on the system. \n" +
+"/upgrade:<package>[,package2[,package3,[...]]] \n" +
+"	Upgrade the already installed package(s) on the system. \n" +
 "\n" +
 "/synchronize \n" +
 "	Synchronize the current program state with the suggested program state \n" +
@@ -614,11 +614,20 @@ function main() {
 		var message = queryPackage(getPackageNodeFromAnywhere(requestedPackageName));
 		info(message);
 	} else if (argn("install") != null) {
-		installPackageName(argn("install"));
+		var packageList = argn("install").split(",");
+		for (var iPackage=0; iPackage < packageList.length; iPackage++) {
+			installPackageName(packageList[iPackage]);
+		}
 	} else if (argn("remove") != null) {
-		removePackageName(argn("remove"));
+		var packageList = argn("remove").split(",");
+		for (var iPackage=0; iPackage < packageList.length; iPackage++) {
+			removePackageName(packageList[iPackage]);
+		}
 	} else if (argn("upgrade") != null) {
-		installPackageName(argn("upgrade"));
+		var packageList = argn("upgrade").split(",");
+		for (var iPackage=0; iPackage < packageList.length; iPackage++) {
+			installPackageName(packageList[iPackage]);
+		}
 	} else if (isArgSet(argv, "/synchronize")) {
 		synchronizeProfile();
 	} else {
@@ -888,12 +897,12 @@ function checkCondition(checkNode) {
 			}
 
 			var filesize = getFileSize(checkPath);
-			if (filesize == checkValue) {
+			if (filesize == checkValueExpanded) {
 				dinfo("The file '" + checkPath + "' has size " + filesize + ": the test was successful");
 				return true;
 			} else {
 				dinfo("The file '" + checkPath + "' has size " + filesize + " - wanted " +
-						checkValue + ": the test fails");
+						checkValueExpanded + ": the test fails");
 			}
 		} else if (checkCond.substring(0,7) == "version") {
 			// Sanity check: Must have a value set for version check.
