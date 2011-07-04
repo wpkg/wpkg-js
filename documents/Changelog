@@ -2,6 +2,15 @@
 = CHANGES FOR 1.1 release
 ===============================================================================
 Changes 2011-07-04, v1.1.3-RC12 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: Added tabular output for the listing to report.pl script.
+     Thanks to Stefan Pendl for providing the update.
+     Fixes bug 213.
+FIX: Fixed profiles.xsd reference to example.org instead of wpkg.org.
+     Thanks to Stefan Pendl for reporting. Fixes bug 214.
+FIX: Fixed typos in change log files.
+     Thanks to Stefan Pendl for review. Fixes bug 215.
+
+Changes 2011-07-04, v1.1.3-RC12 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed additional issue in package variable LCID matching in case variable
      was defined but no lcid attribute was present (which should be fully
      supported).
@@ -45,7 +54,7 @@ NEW: Extended host attribute verification is now allowed to be used in package
      locations:
      - host matching
        <host name="hostname"
-             priofile-id="profile"
+             profile-id="profile"
              ...
              architecture="x64"
              ...
@@ -265,7 +274,7 @@ FIX: Included fix for bug 199 where registry exist checks did not return true.
 FIX: Included fix for bug 200 where execute test fallback to 'exitcodeequalto'
      in 'execute' tests writes null values to the logs.
      Thanks to Daniel Dehennin again.
-FIX: Included esthetic break statement in check condition for uninstall checks.
+FIX: Included aesthetic break statement in check condition for uninstall checks.
      Thanks to Daniel Dehennin again.
 
 Changes 2010-07-24, v1.1.3-RC6 by Rainer Meier <r.meier (at) wpkg.org>
@@ -307,7 +316,7 @@ FIX: Updated "file" type checks to match folders too. Now a check of type file
 
 Changes 2009-10-06, v1.1.3-RC2 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed package removal procedure in case /noremove flag is set. WPKG would
-     have failed (exception thrown) in case /notemove was used and a package
+     have failed (exception thrown) in case /noremove was used and a package
      is detected NOT to be installed.
 FIX: In case /noremove is used and the package does not define any checks WPKG
      is unable to detect if the package is still installed or not. Previously
@@ -316,7 +325,7 @@ FIX: In case /noremove is used and the package does not define any checks WPKG
      be removed from the settings file if it defines some checks which allow
      WPKG to clearly detect that the package is not installed on the system.
      So if the package does not define any checks WPKG assumes it's still
-     installed on the systme and does not remove its entry from the local
+     installed on the system and does not remove its entry from the local
      settings file (wpkg.xml).
 
 Changes 2009-09-29, v1.1.3-RC1 by Rainer Meier <r.meier (at) wpkg.org>
@@ -370,7 +379,7 @@ NEW: Added support for Windows Vista/7 msg.exe-based user notification
      automatically on those systems has been added (notificationDisplayTime).
      This defaults to 10 which will make the message to be automatically
      discarded after 10 seconds.
-     Adresses report 171. Thanks to Ralf Lederle.
+     Addresses report 171. Thanks to Ralf Lederle.
 
 Changes 2009-08-29, v1.1.2-RC13 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Changed information-level output to debug-level output in registry equal
@@ -388,7 +397,7 @@ NEW: Added expression matching to uninstall key scanner. This allows to specify
      <check type='uninstall' condition='exists'
      	path='Mozilla Firefox \(3\.5\.[0-9]*\)' />
      This would allow any Firefox 3.5.x version to be installed by the user.
-     Plese note that this does not prevent WPKG to upgrade the package when
+     Please note that this does not prevent WPKG to upgrade the package when
      the administrator provides a new version.
      For example the Administrator might install Firefox 3.5.1. Then version
      3.5.2 is released and manually installed by the user. WPKG will accept
@@ -439,12 +448,12 @@ FIX: Fixed bug where "versionsmallerthan" version comparison on uninstall
      Thanks to Falko Trojahn for reporting.
 
 Changes 2009-08-10, v1.1.2-RC9 by Rainer Meier <r.meier (at) wpkg.org>
-FIX: Version checks on uninstall enttries could evaluate "true" in case the
+FIX: Version checks on uninstall entries could evaluate "true" in case the
      software is not installed at all.
      Fixes Bug 170. Thanks to Malte Starostik for reporting and discussion.
 
 Changes 2009-08-09, v1.1.2-RC8 by Rainer Meier <r.meier (at) wpkg.org>
-FIX: The change introduced to save the settings on each change inroduced some
+FIX: The change introduced to save the settings on each change introduced some
      problems in case the settings (wpkg.xml) are created from scratch.
      In this case the settings were not saved at all until a change (package
      added to or package removed from) was done during WPKG operation.
@@ -463,7 +472,7 @@ FIX: The environment set changes done in previous release did not work as
      environment. Maybe I will find a work-around later...
 
 Changes 2009-07-28, v1.1.2-RC5 by Rainer Meier <r.meier (at) wpkg.org>
-MOD: Modified bahavior of WPKG whensaving settings (wpkg.xml). Now the settings
+MOD: Modified behavior of WPKG when saving settings (wpkg.xml). Now the settings
      are saved immediately after modification instead of just when WPKG
      terminates. Mainly this helps in case of unexpected reboot (initiated
      outside WPKG) to prevent loss of some progress in case of unexpected
@@ -546,14 +555,14 @@ NEW: Added the possibility to define "volatileReleaseMarker" parameters within
 
 Changes 2009-06-15, v1.1.1-RC4 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Updated version comparison algorithm to treat some version appendixes as
-     "volatile". Volatile means that WPKG would claim that a revision witout
+     "volatile". Volatile means that WPKG would claim that a revision without
      that suffix is newer than the one which carries this suffix. Usually a
      version is assumed to be higher if it has an additional suffix but in case
      of RC (Release Candidate), M (Milestone) and I (Integration) releases it's
      usually the opposite way around. For example:
      A        B              Result
      "1.0RC2" "1.0"          B us newer (A is an "RC" version)
-     "1.5"    "1.5I3656"     A is newer (B is an "I"/intgration version)
+     "1.5"    "1.5I3656"     A is newer (B is an "I"/integration version)
      "1.5"    "1.5M3656"     A is newer (B is an "M"/milestone version)
      but (still)
      "1.5"    "1.5u3656"     B is newer (B is an update version)
@@ -613,11 +622,11 @@ MOD: Enhanced variable expansion within <variable /> nodes. If the value
 
 Changes 2009-05-23, v1.1.0 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: WPKG 1.1.0 is finally released!
-     WPKG 1.1.0 now becomse the stable branch and WPKG 1.0 releases are marked
-     as end of life. WPKG 1.1.0 is fully backwards compatible and entirely
+     WPKG 1.1.0 now becomes the stable branch and WPKG 1.0 releases are marked
+     as end of life. WPKG 1.1.0 is fully backward compatible and entirely
      replaces WPKG 1.0. Basically all you need to do in order to upgrade is to
      replace wpkg.js in your installation. It is recommended to migrate
-     config.xml too because of a few new prameters.
+     config.xml too because of a few new parameters.
      Package, host and profile definitions can be kept from previous WPKG
      versions.
 
@@ -648,7 +657,7 @@ FIX: Dependency removal was not fully fixed. Actually the bug has been fixed
      but the fix contained another issue which caused the same exception.
      In fact WPKG was comparing the package name with the package ID during
      the check if the package has been removed already during this session.
-     This of course caused WPKG to belive that it's the first time the package
+     This of course caused WPKG to believe that it's the first time the package
      is attempted to be removed and returned a failure code.
      Fixes Bug 137 and 145.
 
@@ -758,14 +767,14 @@ FIX: Fixed removal of package dependencies by fixing up removePackage() return
      Fixes Bug 150. Thanks to Jason Oster.
 
 Changes 2009-03-29, v1.1.0-M13 by Rainer Meier <r.meier (at) wpkg.org>
-MOD: Fixed typo when reading fixed IP adresses from registry. It looks like
+MOD: Fixed typo when reading fixed IP addresses from registry. It looks like
      it did not have any effect on the functionality.
      Changed
      var fixedIPs = getRegistryValue(regBase, "IPAddress").toArray();
      to
      var fixedIPs = getRegistryValue(regBase + "IPAddress").toArray();
      Thanks to Alan for reporting it.
-NEW: Added possiblity to chain packages. Use the following synatx:
+NEW: Added possibility to chain packages. Use the following syntax:
 	 <chain package-id="some-id" />
 	 A chained package is pretty much similar to the
 	 <depends package-id="some-id" />
@@ -862,7 +871,7 @@ FIX: Fixed Bug 107. Registry equality checks throw an error in case of checked
      value is of type REG_DWORD or REG_BINARY. Now the values are converted to
      strings before comparing it to the 'value' attribute. REG_MULTI_SZ and
      REG_BINARY values are concatenated using newline characters. For
-     REG_BINARY values each octett is converted to its decinal number
+     REG_BINARY values each octet is converted to its decimal number
      representation. Examples:
      REG_MULTI_SZ = a
                     b
@@ -871,7 +880,7 @@ FIX: Fixed Bug 107. Registry equality checks throw an error in case of checked
      b
      c"
      will match.
-     REG_BINARY values will be converted to multiline string as well. Each octett of the binary value
+     REG_BINARY values will be converted to multiline string as well. Each octet of the binary value
      is converted to its decimal representation.
      REG_BINARY = "11 22 33 44"
      value = "17
@@ -902,20 +911,20 @@ MOD: Download XML nodes are now allowed as sub-nodes of any command (install/
      same kind before starting to execute the commands in sequence.
      Example:
      <package...>
-     <donwoad url="http://example.org/package.exe" target="package.exe" />
+     <download url="http://example.org/package.exe" target="package.exe" />
      <install cmd="%TEMP%\file.exe some arguments" ...>
-       <donwoad url="http://example.org/file.exe" target="file.exe" />
+       <download url="http://example.org/file.exe" target="file.exe" />
      </install>
      <install cmd="%TEMP%\file2.exe some arguments" ...>
-       <donwoad url="http://example.org/file2.exe" target="file2.exe" />
+       <download url="http://example.org/file2.exe" target="file2.exe" />
      </install>
      <upgrade cmd="%TEMP%\update.exe arguments" ...>
-       <donwoad url="http://example.org/update.exe" target="update.exe" />
+       <download url="http://example.org/update.exe" target="update.exe" />
      </upgrade>
      </package>
      This definition will simply download "package.exe" (global). "file.exe"
      and "file2.exe" right before the install commands are executed in
-     seuence.
+     sequence.
      In case of upgrade it will download "package.exe" (global) and
      "update.exe" before executing the upgrade command(s).
 
@@ -957,7 +966,7 @@ NEW: Added new check type: "execute". This allows you to execute any script
 
      type="execute" path="\\path\to\script.cmd"
          condition="exitcodelessorequal" value="0"
-             Evalueates true if exit code is 0 or negative
+             Evaluates true if exit code is 0 or negative
 
      type="execute" path="\\path\to\script.cmd"
          condition="exitcodeequalto" value="0"
@@ -965,7 +974,7 @@ NEW: Added new check type: "execute". This allows you to execute any script
 
      type="execute" path="\\path\to\script.cmd"
          condition="exitcodegreaterorequal" value="0"
-             Evaluates true if exit code is 0 or any poitive number
+             Evaluates true if exit code is 0 or any positive number
 
      type="execute" path="\\path\to\script.cmd"
          condition="exitcodegreaterthan" value="0"
@@ -995,7 +1004,7 @@ NEW: Added download extension as initially proposed by Tomasz Chmielewski (with
      <install cmd="msiexec /qn /i %TEMP%\subdir\file.msi">
 
 NEW: Added downgrade command nodes. These commands are executed if the version
-     installed on the client is newer thant the one on the server side.
+     installed on the client is newer than the one on the server side.
      Example:
      <downgrade cmd="&quot;\\Store1\Mozilla\Firefox Setup 2.0.0.12.exe&quot; /S"/>
 
@@ -1031,7 +1040,7 @@ FIX: Fixed Bug 103. /help screen is not showing up if config.xml is missing and
 
 Changes 2007-01-14, v1.1-M1 by Rainer Meier <skybeam (at) users.sourceforge.net>
 NEW: removePackage now removes all packages which depends on the one to be
-     removed as well (recursively). This assures that after poackage uninstall
+     removed as well (recursively). This assures that after package uninstall
      no packages are left installed which miss their required dependency.
      Please note that if a package which depends on the one to be removed
      specifies an immediate reboot the reboot takes place right after the
