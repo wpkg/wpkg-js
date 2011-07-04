@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.1.3-RC12";
+var WPKG_VERSION = "1.1.3-RC13";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -71,7 +71,7 @@ var message = "" +
 "	Can also be set to a web URL for direct XML retrieval from wpkg_web. \n" +
 "\n" +
 "/dryrun \n" +
-"	Do not execute any actions. Implicites /debug. \n" +
+"	Do not execute any actions. Implies /debug. \n" +
 "\n" +
 "/quiet \n" +
 "	Use the event log to record all error/status messages. Use this when \n" +
@@ -88,7 +88,7 @@ var message = "" +
 "	(default: install next package and show the error summary). \n" +
 "\n" +
 "/sendStatus \n" +
-"	Send status messages on STDOUT which can be parsed by calling programm to \n" +
+"	Send status messages on STDOUT which can be parsed by calling program to \n" +
 "	display status information to the user. \n" +
 "\n" +
 "/noUpgradeBeforeRemove \n" +
@@ -145,12 +145,12 @@ var message = "" +
 "/ip:<ip-address-1,ip-address-2,...,ip-address-n> \n" +
 "	Use the specified ipaddresses instead of reading it from the executing host. \n" +
 "\n" +
-"/domainname:<domaine> \n" +
+"/domainname:<domain> \n" +
 "	Name of the windows domain the computer belongs to. \n" +
 "	This permit to use group membership even on a non-member workstation. \n" +
 "\n" +
 "/group:<group-name-1,group-name-2,...,group-name-n>\n" +
-"	Name of the group the computer must belongs to insteead of reading it from \n" +
+"	Name of the group the computer must belongs to instead of reading it from \n" +
 "	the executing host. \n" +
 "\n" +
 "/ignoreCase\n" +
@@ -497,7 +497,7 @@ var logLevel = null;
 /** actual value for log level */
 var logLevelValue = 0x03;
 
-/** declare quet mode variable */
+/** declare quiet mode variable */
 var quiet = null;
 
 /** holds name of profiles applying to current host */
@@ -639,10 +639,10 @@ function main() {
 
 
 /**
- * Adds a sub-node for the given XML node antry.
+ * Adds a sub-node for the given XML node entry.
  * 
  * @param XMLNode
- *            the XML node to add to (e.g. packges or settings)
+ *            the XML node to add to (e.g. packages or settings)
  * @param subNode
  *            the node to be added to the XMLNode (for example a package node)
  *            NOTE: The node will be cloned before add
@@ -660,7 +660,7 @@ function addNode(XMLNode, subNode) {
 
 
 /**
- * Adds a package node to the setings XML node. In case a package with the same
+ * Adds a package node to the settings XML node. In case a package with the same
  * ID already exists it will be replaced.
  * 
  * @param packageNode
@@ -708,7 +708,7 @@ function addSkippedRemoveNodes(packageNode) {
 }
 
 /**
- * Appends dependent profile nodes of the specified profile to the specifed
+ * Appends dependent profile nodes of the specified profile to the specified
  * array. Recurses into self to get an entire dependency tree.
  */
 function appendProfileDependencies(profileArray, profileNode) {
@@ -739,7 +739,7 @@ function appendProfileDependencies(profileArray, profileNode) {
  * @param checkNode
  *            XML check node to be evaluated
  * @throws Error
- *             Thows error in case of invalid XML node definition
+ *             Throws error in case of invalid XML node definition
  */
 function checkCondition(checkNode) {
 	var shell = new ActiveXObject("WScript.Shell");
@@ -1001,7 +1001,7 @@ function checkCondition(checkNode) {
 			// for version checks we need a value
 			if (checkValue == null) {
 				throw new Error ("Uninstall entry version check has been specified but no" +
-						"'value' is defined. Please add a 'value=<version>' sttribute.");
+						"'value' is defined. Please add a 'value=<version>' attribute.");
 			}
 
 			if (uninstallLocations.length <= 0) {
@@ -1332,7 +1332,7 @@ function downloadClean(downloadNode) {
 
 	// evaluate target directory
 	if (target == null || target == "") {
-			error("Invaid download target specified: " + target);
+			error("Invalid download target specified: " + target);
 		target = downloadDir;
 	} else {
 		target = downloadDir + "\\" + target;
@@ -1416,7 +1416,7 @@ function getCommandCmd(cmdNode) {
  *         as soon as possible<br>
  *         returns string "postponedReboot" in case a reboot after installing
  *         all packages is required<br>
- *         returns string "success" in case exit code specifies sccessful
+ *         returns string "success" in case exit code specifies successful
  *         installation.<br>
  *         returns null in case the exit code is not defined.
  */
@@ -1436,12 +1436,12 @@ function getCommandExitCodeAction(cmdNode, exitCode) {
 		} else if (exitNode.getAttribute("reboot") == "delayed")  {
 			info("Command '" + getCommandCmd(cmdNode) + "' returned " +
 				" exit code [" + exitCode + "]. This exit code " +
-				"shedules a reboot after execution of all commands.");
+				"schedules a reboot after execution of all commands.");
 			returnValue = "delayedReboot";
 		} else if (exitNode.getAttribute("reboot") == "postponed")  {
 			info("Command '" + getCommandCmd(cmdNode) + "' returned " +
 				" exit code [" + exitCode + "]. This exit code " +
-				"shedules a reboot after execution of all packages.");
+				"schedules a reboot after execution of all packages.");
 			returnValue = "postponedReboot";
 		} else {
 			// This exit code is successful.
@@ -1511,7 +1511,7 @@ function getConfig() {
 			var wshObject = new ActiveXObject("WScript.Shell");
 			var expConfigPath = wshObject.ExpandEnvironmentStrings(configPath);
 			config_file = fso.GetAbsolutePathName(expConfigPath);
-			// config was explicitely specified - I think we should quit if it
+			// config was explicitly specified - I think we should quit if it
 			// is not available
 			exitIfNotFound = true;
 		} else {
@@ -1531,7 +1531,7 @@ function getConfig() {
 					throw new Error("Unable to parse config file!");
 				}
 			} catch (e) {
-				// There was an error proccessing the config.xml file. Alert the
+				// There was an error processing the config.xml file. Alert the
 				// user
 				error("Error reading "+ config_file + ": " + e.description);
 				exit(99); // Exit code 99 means config.xml read error.
@@ -1572,7 +1572,7 @@ function getConfigParamArray() {
  *            array of downloads to be extended with the ones from the given XML
  *            node, specify null to return a new array.
  * @return XML node array on a given package XML node containing all package
- *         downloads. returns emtpy array if no downloads are defined
+ *         downloads. returns empty array if no downloads are defined
  */
 function getDownloads(xmlNode, downloadsArray) {
 	if (downloadsArray == null) {
@@ -1617,7 +1617,7 @@ function getDownloadTimeout(downloadNode) {
 		try {
 			returnValue = parseInt(timeout);
 		} catch(e) {
-			error("Erorr parsing timeout attribute: " + e.description);
+			error("Error parsing timeout attribute: " + e.description);
 		}
 	}
 
@@ -1759,7 +1759,7 @@ function getDomainName() {
 								+ strComputer + "\\root\\cimv2";
 			var objWMIService = GetObject(WMIServiceStr) ;
 
-			// Query domain namefrom WMI.
+			// Query domain name from WMI.
 			var QueryRes = objWMIService.ExecQuery("Select * from Win32_ComputerSystem where PartOfDomain=True ");
 			var items=new Enumerator(QueryRes);
 			items.moveFirst();
@@ -1891,7 +1891,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 	
 	// Fetch host information if not already collected.
 	// This information is supposed to be static during execution and
-	// therefore it will be cacheed.
+	// therefore it will be cached.
 	if (hostAttributes == null) {
 		hostAttributes = new ActiveXObject("Scripting.Dictionary");
 		hostAttributes.Add("name", getHostname());
@@ -1903,7 +1903,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 		hostAttributes.Add("environment", "");
 	
 		// Host name match is not required any more. Matching entirely by
-		// OS, IP-adresses or similar is possible.
+		// OS, IP-addresses or similar is possible.
 		/*
 		 * if(host.name == null) { // Error! Lack of host name. throw new Error("Error! Lack of host name!"); }
 		 */
@@ -1936,7 +1936,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 			}
 		}
 		
-		// Chech whether all of the attributes match the current host.
+		// Check whether all of the attributes match the current host.
 		var attrsKeys = xmlNodeAttrs.keys().toArray();
 		for (var iAttr=0; iAttr<attrsKeys.length; iAttr++) {
 			var xmlNodeAttrName = attrsKeys[iAttr];
@@ -2418,7 +2418,7 @@ function getPackageChained(packageNode, packageList) {
  * case (without doing checks first). Note: Checks will still be done after
  * package installation to verify whether installation was successful.
  *
- * @param packageNode Package XML node to read ttribute from.
+ * @param packageNode Package XML node to read attribute from.
  * @returns "always" or "never" according to precheck-install attribute of
  *           package.
  */
@@ -2448,7 +2448,7 @@ function getPackagePrecheckPolicyInstall(packageNode) {
  * Note: Checks will still be done after package removal to verify whether the
  * removal was successful.
  * 
- * @param packageNode Package XML node to read ttribute from.
+ * @param packageNode Package XML node to read attribute from.
  * @returns "always" or "never" according to precheck-remove attribute of
  *           package.
  */
@@ -2480,10 +2480,10 @@ function getPackagePrecheckPolicyRemove(packageNode) {
  * When a package is about to be upgraded then WPKG will execute the upgrade
  * commands in any case without executing the checks first. This is the
  * recommended behavior.
- * Note: Checks will still be done after packgae upgrade to verify whether the
+ * Note: Checks will still be done after package upgrade to verify whether the
  * upgrade was successful.
  * 
- * @param packageNode Package XML node to read ttribute from.
+ * @param packageNode Package XML node to read attribute from.
  * @returns "always" or "never" according to precheck-upgrade attribute of
  *           package.
  */
@@ -2515,10 +2515,10 @@ function getPackagePrecheckPolicyUpgrade(packageNode) {
  * When a package is about to be downgraded then WPKG will execute the
  * downgrade commands in any case without executing the checks first. This is
  * the recommended behavior.
- * Note: Checks will still be done after packgae downgrade to verify whether
+ * Note: Checks will still be done after package downgrade to verify whether
  * the downgrade was successful.
  * 
- * @param packageNode Package XML node to read ttribute from.
+ * @param packageNode Package XML node to read attribute from.
  * @returns "always" or "never" according to precheck-downgrade attribute of
  *           package.
  */
@@ -2535,7 +2535,7 @@ function getPackagePrecheckPolicyDowngrade(packageNode) {
  * Returns 'check' XML node array on a given package XML node
  * 
  * @return XML node array on a given package XML node containing all package
- *         checks. returns emtpy array if no checks are defined
+ *         checks. returns empty array if no checks are defined
  */
 function getPackageChecks(packageNode) {
 	return packageNode.selectNodes("check");
@@ -2615,7 +2615,7 @@ function getPackageCmdUpgrade(packageNode) {
 
 /**
  * Returns array of package IDs which represent the package dependencies.
- * Returns emtpy array in case the package does not have any dependency.
+ * Returns empty array in case the package does not have any dependency.
  * 
  * @param packageNode
  *            the package node to read the list of dependencies from
@@ -2677,7 +2677,7 @@ function getPackageID(packageNode) {
 
 /**
  * Returns array of package IDs which represent the package includes. Returns
- * emtpy array in case the package does not have any dependency.
+ * empty array in case the package does not have any dependency.
  * 
  * @param packageNode
  *            the package node to read the list of includes from
@@ -2753,12 +2753,12 @@ function getPackageName(packageNode) {
  * (packages.xml). Returns null in case no such package exists.
  */
 function getPackageNode(packageID) {
-	// get first node which mached the specified ID
+	// get first node which matched the specified ID
 	return getPackages().selectSingleNode("package[@id='" + packageID +"']");
 }
 
 /**
- * Retruns the corresponding package XML node to the requested package ID by
+ * Returns the corresponding package XML node to the requested package ID by
  * searching the packages database first. If the package cannot be located
  * within the package database it prints an error and looks for the node within
  * the local settings database.
@@ -2777,7 +2777,7 @@ function getPackageNode(packageID) {
  * 		return it
  * else
  * 		print warning
- * 		loock for package within local settings
+ * 		look for package within local settings
  * 		if found
  * 			print warning
  * 			return it
@@ -2988,7 +2988,7 @@ function getPackageReferences(packageNode, packageArray) {
 		packageArray = new Array();
 	}
 
-	// get dependencies, includes and chans
+	// get dependencies, includes and chains
 	var linkedPackageIDs = getPackageDependencies(packageNode, null);
 	getPackageIncludes(packageNode, linkedPackageIDs);
 	getPackageChained(packageNode, linkedPackageIDs);
@@ -3056,13 +3056,13 @@ function getPackageRevision(packageNode) {
  * package.
  * 
  * @param packageNode
- *            the package node to read the 'uinstalldate' attribute from
+ *            the package node to read the 'uninstalldate' attribute from
  * @return Date object representing uninstall date of the given package. Returns
  *         null in case the 'uninstalldate' attribute is not set.
  */
 function getPackageUninstallDate(packageNode) {
 	var uninstallDate = null;
-	var packageUninstallDate = packageNode.getAttribute("uinstalldate");
+	var packageUninstallDate = packageNode.getAttribute("uninstalldate");
 	if (packageUninstallDate != null) {
 		uninstallDate = parseISODate(packageUninstallDate, true);
 	}
@@ -3100,7 +3100,7 @@ function getPackageVariables(packageNode, dictionary) {
 
 /**
  * Returns array of profile nodes which represent the profile dependencies.
- * Returns emtpy array in case the profile does not have any dependency.
+ * Returns empty array in case the profile does not have any dependency.
  * 
  * @return Array of strings representing the references to dependent profiles
  */
@@ -3143,7 +3143,7 @@ function getProfileID(profileNode) {
 }
 
 /**
- * Returns an array of strings which represents the profiles direcly referenced
+ * Returns an array of strings which represents the profiles directly referenced
  * by the applying host node. The profiles are evaluated as follows:
  * <pre>
  * - /profile:<profile> parameter
@@ -3178,13 +3178,13 @@ function getProfileList() {
 
 /**
  * Returns the corresponding profile XML node from the profile database
- * (profilex.xml). Returns null in case no such profile exists.
+ * (profile.xml). Returns null in case no such profile exists.
  * 
  * @param profileID
  *            String representation of profile to get the node from.
  */
 function getProfileNode(profileID) {
-	// get first node which mached the specified ID
+	// get first node which matched the specified ID
 	return getProfiles().selectSingleNode("profile[@id='" + profileID +"']");
 }
 
@@ -3216,7 +3216,7 @@ function getProfileNodes() {
  * refers to packages not available within packages.xml.
  * 
  * NOTE: The list does NOT contain IDs of package dependencies. Just the list of
- * packages as refered in profiles.xml. Dependency information is only available
+ * packages as referred in profiles.xml. Dependency information is only available
  * within the concrete package nodes within packages.xml. Refer to
  * getProfilePackageNodes() to get packages including dependencies.
  * 
@@ -3235,7 +3235,7 @@ function getProfilePackageIDs() {
 	// Create array to store all referenced package IDs
 	var packageIDs = new Array();
 
-	// New date object, used for install/uninstal date comparison.
+	// New date object, used for install/uninstall date comparison.
 	var now = new Date();
 
 	// Add each profile's package IDs to the array.
@@ -3268,7 +3268,7 @@ function getProfilePackageIDs() {
 			// Check if the package should be included regarding installation
 			// period.
 			if (installDate != null || uninstallDate != null) {
-				// eiter install or uninstall date was defined
+				// either install or uninstall date was defined
 				if (now >= installDate &&
 					now <= uninstallDate) {
 					includePackage = true;
@@ -3374,13 +3374,13 @@ function getProfilePackageNodes() {
  * package definition as specified within the profile.
  * 
  * @param packageNode
- *            the package node to read the 'uinstalldate' attribute from
+ *            the package node to read the 'uninstalldate' attribute from
  * @return Date object representing uninstall date of the given package. Returns
  *         null in case the 'uninstalldate' attribute is not set.
  */
 function getProfilePackageUninstallDate(packageNode) {
 	var uninstallDate = null;
-	var packageUninstallDate = packageNode.getAttribute("uinstalldate");
+	var packageUninstallDate = packageNode.getAttribute("uninstalldate");
 	if (packageUninstallDate != null) {
 		uninstallDate = parseISODate(packageUninstallDate, true);
 	}
@@ -3437,7 +3437,7 @@ function getProfilesApplying() {
  * Returns the log level associated with a given profile.
  * 
  * @return merged log levels from all applying profiles. For example if one
- *         profile specifies info loging and a second profile specifies error.
+ *         profile specifies info logging and a second profile specifies error.
  *         The resulting log level will be info+error. Returns null if no custom
  *         log level is specified for this profile.
  */
@@ -3509,7 +3509,7 @@ function getProfileVariables(dictionary) {
  *         if no such package exists.
  */
 function getSettingNode(packageID) {
-	// get first node which mached the specified ID
+	// get first node which matched the specified ID
 	return getSettings().selectSingleNode("package[@id='" + packageID +"']");
 }
 
@@ -3713,7 +3713,7 @@ function installPackage(packageNode) {
 		// check if installation of package node was successful
 		if ((installedPackage != null) &&
 			(versionCompare(getPackageRevision(installedPackage), packageRev) >= 0)) {
-			// packege successfully installed
+			// package successfully installed
 			dinfo(packageMessage + "Verified; " +
 				"package successfully installed during this session.");
 
@@ -3885,7 +3885,7 @@ function installPackage(packageNode) {
 							installType = typeUpgrade;
 						} else {
 							// in case the no execution attribute is defined
-							// ckeck real package state
+							// check real package state
 							if (isInstalled(installedPackage)) {
 								dinfo(packageMessage + "Already installed. Skipping.");
 								bypass = true;
@@ -4099,7 +4099,7 @@ function installPackage(packageNode) {
 				error(errorMessage);
 			}
 		} finally {
-			// cleaning up temparary downloaded files
+			// cleaning up temporary downloaded files
 			dinfo("Cleaning up temporary downloaded files");
 			// clean downloads
 			downloadsClean(downloadNodes);
@@ -4121,7 +4121,7 @@ function installPackage(packageNode) {
 	 * @param packageNode
 	 *            package to install the references of (XML node) NOTE: The
 	 *            package itself is not installed.
-	 * @param refrerenceType
+	 * @param referenceType
 	 *            select "dependencies" or "chained". Defaults to
 	 *            "dependencies".
 	 * @return true=all dependencies installed successful; false=at least one
@@ -4254,7 +4254,7 @@ function isApplyMultiple() {
 /**
  * returns current state of case sensitivity flag
  * 
- * @return true if case case sensitivity is enabled, false if it is diabled
+ * @return true if case case sensitivity is enabled, false if it is disabled
  *         (boolean)
  */
 function isCaseSensitive() {
@@ -4399,7 +4399,7 @@ function isNoReboot() {
 /**
  * Returns the current state (boolean) of the noremove flag.
  * 
- * @return true if noremove flag is set, fals if noremove is not set (boolean)
+ * @return true if noremove flag is set, false if noremove is not set (boolean)
  */
 function isNoRemove() {
 	return noRemove;
@@ -4428,7 +4428,7 @@ function isPostponedReboot() {
 /**
  * Returns current value of the sendStatus flag
  * 
- * @return true in case status schould be sent, otherwise returns false
+ * @return true in case status should be sent, otherwise returns false
  */
 function isSendStatus() {
 	return sendStatus;
@@ -4636,7 +4636,7 @@ function queryUpgradablePackages() {
 					message += "    Old Revision: " + instPackageRevision + "\n";
 					message += "    New Revision: " + availPackageRevision + "\n";
 					message += "    ExecAttribs:  " + instPackageExecAttr + "\n";
-					message += "    Status:       upgradable\n";
+					message += "    Status:       upgradeable\n";
 					message += "\n";
 				}
 			}
@@ -4875,7 +4875,7 @@ function removePackage(packageNode) {
 							// command did not succeed, log error
 							var failedCmd = "Exit code returned non-successful value: " +
 								result + "\nPackage: " + packageName + ".\nCommand:\n" + cmd;
-							// error occured during remove
+							// error occurred during remove
 							success = false;
 
 							if (isQuitOnError()) {
@@ -5080,7 +5080,7 @@ function removePackagesDependent(packageNode) {
 }
 
 /**
- * Removes a package node from the setings XML node
+ * Removes a package node from the settings XML node
  * 
  * @param packageNode
  *            The package node to be removed from settings.
@@ -5091,7 +5091,7 @@ function removePackagesDependent(packageNode) {
  *         removed
  */
 function removeSettingsNode(packageNode, saveImmediately) {
-	// make sure the settigngs node is selected
+	// make sure the settings node is selected
 	var packageID = getPackageID(packageNode);
 	dinfo("Removing package id '" + packageID + "' from settings.");
 	var settingsNode = getSettingNode(packageID);
@@ -5187,7 +5187,7 @@ function setHostGroups(newGroupNames) {
 }
 
 /**
- * Set a new host name which will be used by the script. This is uesful for
+ * Set a new host name which will be used by the script. This is useful for
  * debugging purposes.
  * 
  * @param newHostname
@@ -5903,7 +5903,7 @@ function loadXml(xmlPath, xmlDirectory, rootNode) {
  * Removes a sub-node from the given XML node entry.
  * 
  * @param XMLNode
- *            the XML node to remove from (e.g. packges or settings)
+ *            the XML node to remove from (e.g. packages or settings)
  * @param subNode
  *            the node to be removed from the XMLNode (for example a package
  *            node)
@@ -6069,14 +6069,14 @@ function initialize() {
 		var hosts_folder = fso.BuildPath(base, "hosts");
 		nodes = loadXml(profiles_file, profiles_folder, "profiles");
 		if (nodes == null) {
-			// connot continue without profiles (probably network error
+			// cannot continue without profiles (probably network error
 			// occurred)
 			throw new Error(10, "No profiles found. Aborting");
 		}
 		setProfiles(nodes);
 		nodes = loadXml(hosts_file, hosts_folder, "wpkg");
 		if (nodes == null) {
-			// connot continue without hosts (probably network error occurred)
+			// cannot continue without hosts (probably network error occurred)
 			throw new Error(10, "No hosts found. Aborting");
 		}
 		setHosts(nodes);
@@ -6088,14 +6088,14 @@ function initialize() {
 		hosts_file = base + "/" + web_hosts_file_name;
 		nodes = loadXml( profiles_file, null, null );
 		if (nodes == null) {
-			// connot continue without profiles (probably network error
+			// cannot continue without profiles (probably network error
 			// occurred)
 			throw new Error(10, "No profiles found. Aborting");
 		}
 		setProfiles(nodes);
 		nodes = loadXml( hosts_file, null, null );
 		if (nodes == null) {
-			// connot continue without hosts (probably network error occurred)
+			// cannot continue without hosts (probably network error occurred)
 			throw new Error(10, "No hosts found. Aborting");
 		}
 		setHosts(nodes);
@@ -6446,7 +6446,7 @@ function parseArguments(argv) {
 	}
 
 	// IMPORTANT: THIS NEEDS TO BE DONE BEFORE FIRST LOG OUTPUT IS WRITTEN
-	// IN ORDER TO ALLOW COORECT HOSTNAME REPLACEMENT IN LOGFILE PATTERN!
+	// IN ORDER TO ALLOW CORRECT HOSTNAME REPLACEMENT IN LOGFILE PATTERN!
 	// Set the profile from either the command line or the hosts file.
 	if (argn("host") != null) {
 		setHostname(argn("host"));
@@ -6920,7 +6920,7 @@ function setNoNotify(newState) {
  * Sets new state for the upgrade-before-remove flag.
  * 
  * @param newState
- *            set to true if you want to enable the upgraede-before-remove
+ *            set to true if you want to enable the upgrade-before-remove
  *            feature. Otherwise set false.
  */
 function setUpgradeBeforeRemove(newState) {
@@ -7271,9 +7271,9 @@ function getIPAddresses() {
  * read from "HKCU\Control Panel\International\Locale" This is the locale of the
  * user under which WPKG is run. In case WPKG GUI is used this might probably
  * differ from the real locale of the user but at least it will match the system
- * default locale. A user working on an english installation will most probably
- * be able to understand english messages even if the users locale might be set
- * to german. I was yet unable to find any other reliable way to read the
+ * default locale. A user working on an English installation will most probably
+ * be able to understand English messages even if the users locale might be set
+ * to German. I was yet unable to find any other reliable way to read the
  * locale.
  * 
  * @return LCID value corresponding to current locale. See
@@ -7443,9 +7443,9 @@ function getRegistryValue(registryPath) {
 			WshShell.RegRead("HKLM\\SOFTWARE\\NOSUCHKEY\\");
 		} catch (noKeyError) {
 			noSuchKeyError = noKeyError.description;
-			// dinfo("Error when reading inexisting key: " + noSuchKeyError);
+			// dinfo("Error when reading inexistent key: " + noSuchKeyError);
 		}
-		// check if the error message we got ist the same
+		// check if the error message we got is the same
 		if (noSuchKeyError.replace(new RegExp("HKLM\\\\SOFTWARE\\\\NOSUCHKEY\\\\"),
 			registryPath) == readError) {
 
@@ -7600,7 +7600,7 @@ function loadEnv() {
  * 	"2007-11"		=> "2007-12-01 00:00:00"
  * </pre>
  *
- * so you can specify a range in the fillowing format
+ * so you can specify a range in the following format
 * <pre>
  * if (parseISODate("2007-11", !ceil) >= currentDate &&
  *     parseISODate("2007-11", ceil) <= currentDate) {
@@ -7619,13 +7619,13 @@ function loadEnv() {
  * "+00:00" time zone offset.
  * 
  * Specifying an empty string as dateString is allowed and will results in
- * returning the first of january 00:00 of the current year (ceil=false) or
- * first of january 0:00 of the next year (ceil=true).
+ * returning the first of January 00:00 of the current year (ceil=false) or
+ * first of January 0:00 of the next year (ceil=true).
  * 
  * @param dateString
  *            the string to be parsed as ISO 8601 date
  * @param ceil
- *            definees if missing date components are "rounded-up" or "rounded
+ *            defines if missing date components are "rounded-up" or "rounded
  *            down", see above
  * @return Date object representing the specified date
  */
@@ -7746,7 +7746,7 @@ function parseISODate(dateString, ceil) {
 
 /**
  * Reboots the system using tools\psshutdown.exe from the script execution
- * directoy.
+ * directory.
  */
 function psreboot() {
 	if (!isNoReboot() ) {
@@ -8046,7 +8046,7 @@ function uniqueArray(array) {
  * "1.35-2" "1.35-2.0"     Versions are equal
  * "1.35.1" "1.35.1.0"     Versions are equal
  * "1.3RC2" "1.3"          B is newer (special case where A is an "RC" version)
- * "1.5"    "1.5I3656"     A is newer (B is an "I"/intgration version)
+ * "1.5"    "1.5I3656"     A is newer (B is an "I"/integration version)
  * "1.5"    "1.5M3656"     A is newer (B is an "M"/milestone version)
  * "1.5"    "1.5u3656"     B is newer (B is an update version)
  * </pre>

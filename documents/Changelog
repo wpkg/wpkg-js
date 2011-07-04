@@ -1,6 +1,13 @@
-===============================================================================
+﻿===============================================================================
 = CHANGES FOR 1.1 release
 ===============================================================================
+Changes 2011-07-05, v1.1.3-RC13 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed typo while reading 'uninstalldate' attribute.
+     Fixed many other typos mainly in comments within wpkg.js.
+     Fixes bug 216. Thanks to Stefan Pendl for fixing.
+FIX: Fixed additional typos in README.
+     Fixes bug 215. Thanks to Stefan Pendl for reviewing.
+
 Changes 2011-07-04, v1.1.3-RC12 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: Added tabular output for the listing to report.pl script.
      Thanks to Stefan Pendl for providing the update.
