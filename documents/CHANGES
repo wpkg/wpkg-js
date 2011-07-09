@@ -46,6 +46,7 @@ Summary:
 - Fixed additional typos in README.
 - Minor usage message formatting fixes.
 - Added printing of expanded command-line in debug message.
+- Fixed adding of packages to local DB if precheck-upgrade=always succeeds.
 
 NEW: Updated IP matching algorithm to prevent accidental matching if regexp or
      host name is used which uses exactly 3 "." within the string.
@@ -364,6 +365,11 @@ FIX: Fixed minior formatting errors in usage message.
 NEW: Printing command + expanded command in debug message when executing
      commands.
      Fixes bug 221. Thanks to Stefan Pendl.
+FIX: Packages which were already updated by the user (detected by
+     precheck-update=always) were not added to the local package database.
+     As a result such packages were checked over and over again for upgrade
+     on each WPKG-run.
+     Fixes bug 219. Thanks to Heiko Helmle.
 
 
 Change notes

@@ -3828,6 +3828,9 @@ function installPackage(packageNode) {
 					if (upgradeCheckPolicy == "always" && isInstalled(packageNode)) {
 						dinfo(packageMessage +
 								"Forced checks on upgrades succeeded. Package already up to date.");
+						// Update local package database.
+						addSettingsNode(packageNode, true);
+
 						// Package does not need to be upgraded.
 						bypass = true;
 						success = true;
