@@ -80,6 +80,8 @@ FIX: Extended host attribute matching uses "hostname" now for host name
      <host name="hostname" os="windows 7" profile-id="p" />
      Fixes additional bugs found in implementation for bug 209.
      Thanks to Stefan Pendl.
+FIX: Worked around a WSH issue of variable scopes in for loops.
+     Fixes LCID handling of extended host matches.
 
 Changes 2011-07-05, v1.1.3-RC13 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed typo while reading 'uninstalldate' attribute.

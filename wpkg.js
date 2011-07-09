@@ -2065,9 +2065,9 @@ function getHostMatches(xmlNodes, getAllMatches) {
 						if (xmlNodeAttrValue != null) {
 							attributeMatchFound = false;
 							var attributeLCIDs = xmlNodeAttrValue.split(",");
-							for (var i=0; i < attributeLCIDs.length; i++) {
+							for (var iLCID=0; iLCID < attributeLCIDs.length; iLCID++) {
 								// check if it corresponds to the system LCID
-								var currentLcid = trimLeadingZeroes(trim(attributeLCIDs[i]));
+								var currentLcid = trimLeadingZeroes(trim(attributeLCIDs[iLCID]));
 								if (currentLcid == hostInformation.Item("lcid")) {
 									dinfo("Required LCID match found. LCID '" + currentLcid + "' matches current host.");
 									attributeMatchFound = true;
@@ -2115,7 +2115,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 				for (var iAttrKeys=0; iAttrKeys<attrsKeys.length; iAttrKeys++) {
 					attrDesc.push(attrsKeys[iAttrKeys] + "=" + xmlNodeAttrs.Item(attrsKeys[iAttrKeys]));
 				}
-				dinfo("XML node with special host attribute match found: " + attrDesc.join(","));
+				dinfo("XML node with special host attribute match found: " + attrDesc.join(", "));
 			}
 			// Insert node to list of matched nodes.
 			applyingNodes.push(xmlNode);
@@ -3161,7 +3161,7 @@ function getPackages() {
  *         pairs from the given package including its dependencies
  */
 function getPackageVariables(packageNode, dictionary) {
-	dinfo("Reading variables from package " + getPackageName(packageNode));
+	dinfo("Reading variables from package '" + getPackageName(packageNode) + "'.");
 	dictionary = getVariables(packageNode, dictionary);
 	return dictionary;
 }

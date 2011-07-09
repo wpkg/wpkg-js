@@ -50,6 +50,8 @@ Summary:
 - Added extended host matching in variables.
 - Added lcid matching for all extended host match supported nodes.
 - Added host information to local <wpkg /> settings node.
+- Using "hostname" now for extended host attribute matching instead of "host".
+- Fixed LCID extended host matching variable clash.
 
 NEW: Updated IP matching algorithm to prevent accidental matching if regexp or
      host name is used which uses exactly 3 "." within the string.
@@ -415,6 +417,32 @@ NEW: Added host attributes to <wpkg /> node of local settings file (wpkg.xml).
        groups="" lcid="807"
      />
      Fixes bug 217. Thanks to Stefan Pendl. 
+FIX: Extended host attribute matching uses "hostname" now for host name
+     matching to prevent collision with name attributes in <variable />
+     nodes. Moreover this allows now to use classical "name=" attribute
+     in <host /> nodes as wel as the "hostname" extended match attribute.
+     In addition the "name=" attribute in <hosts /> have been declared as
+     optional now. This allows to use either legacy "name" matching which
+     does direct literal-match, IP-address match and regexp matching as well
+     as it allows to use extended host match attributes instead.
+
+     E.g. the following constructs are valid...
+     Classial host matching:
+     <host name="hostname" profile-id="p" />
+
+     IP-matching using classical name attribute:
+     <host name="192.168.1.1-255" profile-id="p" />
+
+     Alternative matching using extended host attributes omitting name
+     attribute:
+     <host ipaddresses="192\.168\.1\..*" profile-id="p" />
+     
+     Combining classical matching with extended host matching:
+     <host name="hostname" os="windows 7" profile-id="p" />
+     Fixes additional bugs found in implementation for bug 209.
+     Thanks to Stefan Pendl.
+FIX: Worked around a WSH issue of variable scopes in for loops.
+     Fixes LCID handling of extended host matches.
 
 
 Change notes
