@@ -25,7 +25,7 @@
 
 	<host name="name1" profile-id="name1" />
 	<host name="name.+" profile-id="all-name" />
-	<host name=".+1" profile-id="allname-1" />
+	<host name="^.+$" profile-id="allname-1" />
 	<host name="name-never-match" profile-id="name-never-match" />
 
 	<host name=".+" profile-id="allname" />
