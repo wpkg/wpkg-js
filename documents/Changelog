@@ -271,6 +271,8 @@ NEW: Many extensions in host matching. Now a host entry in hosts.xml is allowed
      specifying IP-addresses or any parameter including periods (.). As a
      period in regular expression means "any character". So keep in mind to
      escape special regular expression characters.
+     Note that the group attribute refers to regular Windows NT group
+     membership and not to Active-Directory organization units.
      Many thanks to Daniel Dehennin for continued support of this changes.
      It just almost took as long as finishing DNF to include it. *sigh*
 FIX: Included fix for bug 196 which could make WPKG crash in case no IP
