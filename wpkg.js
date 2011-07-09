@@ -1819,11 +1819,11 @@ function getHostGroups() {
 		hostGroups = new Array();
 		try {
 			hostGroups = new Array();
-			var HostName = getHostname();
-			var DomainName = getDomainName();
-			var obj = GetObject("WinNT://" + DomainName + "/" + HostName + "$,user") ;
-			var Groups = obj.Groups();
-			for (var item =new Enumerator(Groups); !item.atEnd(); item.moveNext() ) {
+			var hostName = getHostname();
+			var domainName = getDomainName();
+			var obj = GetObject("WinNT://" + domainName + "/" + hostName + "$,user") ;
+			var groups = obj.Groups();
+			for (var item =new Enumerator(groups); !item.atEnd(); item.moveNext() ) {
 				var group = item.item();
 				dinfo("Found computer group: " + group.Name);
 				hostGroups.push(group.Name);
@@ -2263,7 +2263,7 @@ function getHostsApplying() {
 		}
 		
 		// Filter host nodes by matching them to the local host.
-		applyingHostNodes = getHostMatches(hostNodes, isApplyMultiple());
+		applyingHostNodes = getHostMatches(applyingHostNodes, isApplyMultiple());
 
 		// Matches might have returned multiple matching results. In case of
 		// single-matching mode (default) only the first result shall be

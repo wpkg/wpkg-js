@@ -53,6 +53,7 @@ Summary:
 - Using "hostname" now for extended host attribute matching instead of "host".
 - Fixed LCID extended host matching variable clash.
 - Fixed termination of commands which run into timeout.
+- Fixed classic host name matching.
 
 NEW: Updated IP matching algorithm to prevent accidental matching if regexp or
      host name is used which uses exactly 3 "." within the string.
@@ -454,6 +455,8 @@ FIX: Worked around a WSH issue of variable scopes in for loops.
      Fixes LCID handling of extended host matches.
 FIX: Fixed termination of processes if timeout is reached.
      Fixes bug 222. Thanks to Stefan Pendl.
+FIX: Fixed bug that "name" attribute in host node was completely ignored in
+     previous commits. Fixes classic host-name matching.
 
 
 Change notes
