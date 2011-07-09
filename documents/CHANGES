@@ -47,6 +47,8 @@ Summary:
 - Minor usage message formatting fixes.
 - Added printing of expanded command-line in debug message.
 - Fixed adding of packages to local DB if precheck-upgrade=always succeeds.
+- Added extended host matching in variables.
+- Added lcid matching for all extended host match supported nodes.
 
 NEW: Updated IP matching algorithm to prevent accidental matching if regexp or
      host name is used which uses exactly 3 "." within the string.
@@ -370,6 +372,36 @@ FIX: Packages which were already updated by the user (detected by
      As a result such packages were checked over and over again for upgrade
      on each WPKG-run.
      Fixes bug 219. Thanks to Heiko Helmle.
+NEW: Supporting extended host matching in variables.
+     Fixes bug 209. Thanks to Stefan Pendl.
+NEW: Added generic lcid matching for all XML elements which support extended
+     host matching. Now the following attributes can be matched:
+
+     os="windows 7"
+     ipaddresses="^192\.168\.1\..*"
+     domainname="^domain$"
+     groups="^group.*$"
+     architecture="x86"
+     lcid="407,c07,1407,1007,807"
+
+     These matches can be used within the following XML elements now:
+
+     In hosts.xml:
+     <host name="..." proifile-id="..." os="..." ... />
+     <variable name="..." value="..." os="..." ... />
+
+     In profiles.xml:
+     <variable name="..." value="..." os="..." ... />
+     <package package-id="..." os="..." ... />
+
+     In packages.xml:
+     <variable name="..." value="..." os="..." ... />
+     <install cmd="..." os="..." />
+     <upgrade cmd="..." os="..." />
+     <downgrade cmd="..." os="..." />
+     <remove cmd="..." os="..." />
+
+     Implements request filed in bug 209. Thanks to Stefan Pendl.
 
 
 Change notes

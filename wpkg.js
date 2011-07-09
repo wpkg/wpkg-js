@@ -1901,6 +1901,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 		hostAttributes.Add("domainname", getDomainName());
 		hostAttributes.Add("groups", getHostGroups());
 		hostAttributes.Add("environment", "");
+		hostAttributes.Add("lcid", getLocale());
 	
 		// Host name match is not required any more. Matching entirely by
 		// OS, IP-addresses or similar is possible.
@@ -1913,7 +1914,8 @@ function getHostMatches(xmlNodes, getAllMatches) {
 			+ "os='" + hostAttributes.Item("os") + "'\n"
 			+ "ipaddresses='" + hostAttributes.Item("ipaddresses").join(",") + "'\n"
 			+ "domain name='" + hostAttributes.Item("domainname") + "'\n"
-			+ "groups='" + hostAttributes.Item("groups").join(",") + "'"
+			+ "groups='" + hostAttributes.Item("groups").join(",") + "'\n"
+			+ "lcid='" + hostAttributes.Item("lcid") + "'"
 		);
 
 	}
@@ -2124,9 +2126,31 @@ function getHostMatches(xmlNodes, getAllMatches) {
 								}
 							}
 						}
-						
 						break;
 
+					case "lcid":
+						// Check whether any LCID matches the current host.
+						if (xmlNodeAttrValue != null) {
+							attributeMatchFound = false;
+							var attributeLCIDs = xmlNodeAttrValue.split(",");
+							for (var i=0; i < attributeLCIDs.length; i++) {
+								// check if it corresponds to the system LCID
+								var currentLcid = trimLeadingZeroes(trim(attributeLCIDs[i]));
+								if (currentLcid == hostAttributes.Item("lcid")) {
+									dinfo("Required LCID match found. LCID '" + currentLcid + "' matches current host.");
+									attributeMatchFound = true;
+									break;
+								}
+							}
+							// Check if any LCID matched the current host.
+							if (!attributeMatchFound) {
+								dinfo("None of the required LCID values (" + xmlNodeAttrValue +
+										") matched the current host LCID of '" + hostAttributes.Item("lcid") + "'.");
+							}
+						}
+						break;
+
+						
 					default:
 						// perform simple regular expression match of
 						// attribute
@@ -3582,56 +3606,15 @@ function getVariables(XMLNode, dictionary) {
 	// create a shell to expand variables immediately
 	var shell = new ActiveXObject("WScript.Shell");
 	var variableNodes = XMLNode.selectNodes("variable");
+
+	// Perform host matching on variables.
+	variableNodes = getHostMatches(variableNodes, true);
+
 	for (var i=0; i < variableNodes.length; i++) {
 		var variableName = variableNodes[i].getAttribute("name");
 		var variableValue = variableNodes[i].getAttribute("value");
-		var variableLCID = variableNodes[i].getAttribute("lcid");
 
-		if (variableLCID != null) {
-			var variableAppliesToHost = false;
-			var lcids = variableLCID.split(",");
-			for (var k=0; k < lcids.length; k++) {
-				// check if it corresponds to the system LCID
-				var currentLcid = trimLeadingZeroes(trim(lcids[k]));
-				if (currentLcid == getLocale()) {
-					dinfo("Found language-specific variable '" + variableName + "' to match current host LCID.");
-					variableAppliesToHost = true;
-					break;
-				}
-			}
-			// If variable does not apply to current host, skip to next variable.
-			if (!variableAppliesToHost) {
-				dinfo("Language-specific variable '" + variableName + "' does not match current host LCID.");
-				continue;
-			}
-		}
-
-		// Check if variable shall be defined for specific LCID/language only.
-		var applyVariable = true;
-		var variableLCID = variableNodes[i].getAttribute("lcid");
-		if (variableLCID != null) {
-			var variableLCIDs = variableLCID.split(",");
-			for (var k=0; k < variableLCIDs.length; k++) {
-				applyVariable = false;
-				// check if it corresponds to the system LCID
-				var currentLcid = trimLeadingZeroes(trim(variableLCIDs[k]));
-				if (currentLcid == getLocale()) {
-					dinfo("Found language-specific variable '" + variableName + "=" + variableValue
-							+ "' which applies to current system locale (" + currentLcid + ").");
-					applyVariable = true;
-					break;
-				}
-			}
-		}
-
-		// If variable shall not be applied (LCID specified but does not match current system)
-		// then continue with the next variable.
-		if (!applyVariable) {
-			dinfo("Skipping variable '" + variableName + "=" + variableValue
-					+ "' which does not apply to current system locale (" + currentLcid + ").");
-			continue;
-		}
-		
+		// Expand environment variables in value.
 		variableValue = shell.ExpandEnvironmentStrings(variableValue);
 		dinfo("Got variable '" + variableName + "' of value '" + variableValue + "'");
 
@@ -7128,7 +7111,7 @@ function exec(cmd, timeout, workdir) {
 
 		var executeMessage = "Executing command: '" + cmd + "'";
 		if (cmd != cmdExpanded) {
-			executeMessage += " ('" + cmdExpanded "')";
+			executeMessage += " ('" + cmdExpanded + "')";
 		}
 		dinfo(executeMessage + ".");
 		var shellExec = shell.exec(cmd);
@@ -7170,7 +7153,7 @@ function exec(cmd, timeout, workdir) {
 		// handle execution exception
 		var message = "Command '" + cmd + "'";
 		if (cmd != cmdExpanded) {
-			executeMessage += " ('" + cmdExpanded "')";
+			executeMessage += " ('" + cmdExpanded + "')";
 		}
 		message += " was unsuccessful.\n" + e.description;
 		if(isQuitOnError()) {

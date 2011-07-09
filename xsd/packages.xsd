@@ -1050,6 +1050,11 @@ environment="variable1=^regexp$|variable2=regexp..."
 Please note that regular expressions are matched case-insensitive and multiple variables have to be separated by the pipe ('|') character.
 Please also note that in case you use WPKG-client the system-user environment might differ from the environment you see when opening a command prompt and typing 'set'. Some variables might be missing and others might have different content. So use with caution.</xsd:documentation>
     		</xsd:annotation></xsd:attribute>
+    	<xsd:attribute name="lcid" type="xsd:string">
+    		<xsd:annotation>
+    			<xsd:documentation>Comma-separated list of LCID values to be matched against executing host.
+A full list of LCIDs might be found at: http://www.microsoft.com/globaldev/reference/lcid-all.mspx</xsd:documentation>
+    		</xsd:annotation></xsd:attribute>
 	</xsd:complexType>
 
 
@@ -1149,17 +1154,90 @@ Please also note that in case you use WPKG-client the system-user environment mi
 				<xsd:documentation>Variable value.</xsd:documentation>
 			</xsd:annotation>
 		</xsd:attribute>
-		<xsd:attribute name="lcid" type="xsd:string" use="optional">
-			<xsd:annotation>
-				<xsd:documentation>
-					Comma-separated list of LCIDs for which the
-					specified variable should be defined. A list of
-					possible values can be found at
-					http://www.microsoft.com/globaldev/reference/lcid-all.mspx.
-					If this attribute is not specified the variable will
-					apply to any language.
-				</xsd:documentation>
-			</xsd:annotation></xsd:attribute>
+    	<xsd:attribute name="os" type="xsd:string" use="optional">
+    		<xsd:annotation>
+    			<xsd:documentation>
+    				Regular expression which matches host operating
+    				system. e.g. "microsoft windows 7 professional" Host
+    				OS description string will have the following
+    				format: "&gt;OS-caption&lt;, &gt;OS-description&lt;,
+    				&gt;CSD-version&lt;, &gt;OS-version&lt;"
+    			</xsd:documentation>
+    		</xsd:annotation>
+    	</xsd:attribute>
+    	<xsd:attribute name="ipaddresses" type="xsd:string"
+    		use="optional">
+    		<xsd:annotation>
+    			<xsd:documentation>
+    				Regular expression matching machine IP address. Any
+    				IP address of the host (if it has multiple) will
+    				have to match this expression. e.g. ^192\.168\.1\..*
+    			</xsd:documentation>
+    		</xsd:annotation>
+    	</xsd:attribute>
+    	<xsd:attribute name="domainname" type="xsd:string"
+    		use="optional">
+    		<xsd:annotation>
+    			<xsd:documentation>
+    				Regular expression matching domain name of the host.
+    				e.g. ^domain$
+    			</xsd:documentation>
+    		</xsd:annotation>
+    	</xsd:attribute>
+    	<xsd:attribute name="groups" type="xsd:string" use="optional">
+    		<xsd:annotation>
+    			<xsd:documentation>
+    				Regular expression matching group membership of
+    				host. At least one group has to match the regular
+    				expression. e.g. ^group.*$
+    			</xsd:documentation>
+    		</xsd:annotation>
+    	</xsd:attribute>
+    	<xsd:attribute name="architecture" use="optional">
+    		<xsd:annotation>
+    			<xsd:documentation>
+    				Regular expression matching the host architecture.
+    				Currently the following architecture are supported:
+    				x86: 32-bit Windows operating system x64: 64-bit
+    				Windows operating system
+
+    				Note: Note: You will have to match x86 also if you
+    				run Windows 32-bit on AMD64/EMT64/x64 hardware.
+    			</xsd:documentation>
+    		</xsd:annotation>
+    		<xsd:simpleType>
+    			<xsd:restriction base="xsd:string">
+    				<xsd:enumeration value="x86"></xsd:enumeration>
+    				<xsd:enumeration value="x64"></xsd:enumeration>
+    			</xsd:restriction>
+    		</xsd:simpleType>
+    	</xsd:attribute>
+    	<xsd:attribute name="environment" type="xsd:string"
+    		use="optional">
+    		<xsd:annotation>
+    			<xsd:documentation>
+    				Define environment variables which have to match in
+    				order to match the host. Environment variables need
+    				to be specified in the following format:
+    				environment="variable1=^regexp$|variable2=regexp..."
+
+    				Please note that regular expressions are matched
+    				case-insensitive and multiple variables have to be
+    				separated by the pipe ('|') character. Please also
+    				note that in case you use WPKG-client the
+    				system-user environment might differ from the
+    				environment you see when opening a command prompt
+    				and typing 'set'. Some variables might be missing
+    				and others might have different content. So use with
+    				caution.
+    			</xsd:documentation>
+    		</xsd:annotation>
+    	</xsd:attribute>
+    	<xsd:attribute name="lcid" type="xsd:string">
+    		<xsd:annotation>
+    			<xsd:documentation>Comma-separated list of LCID values to be matched against executing host.
+A full list of LCIDs might be found at: http://www.microsoft.com/globaldev/reference/lcid-all.mspx</xsd:documentation>
+    		</xsd:annotation></xsd:attribute>
 	</xsd:complexType>
 
 	<xsd:complexType name="packageReference">
