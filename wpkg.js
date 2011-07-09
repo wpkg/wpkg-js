@@ -1705,6 +1705,14 @@ function getHostname() {
 }
 
 /**
+ * Returns a string representing the regular expresion associated to the host
+ * definition in hosts.xml.
+ */
+function getHostNameAttribute(hostNode) {
+	return hostNode.getAttribute("name");
+}
+
+/**
  * Returns the operating system of the machine running this script. The return
  * format is:
  * 
@@ -1875,7 +1883,7 @@ function getHostInformation() {
 	// therefore it will be cached.
 	if (hostAttributes == null) {
 		hostAttributes = new ActiveXObject("Scripting.Dictionary");
-		hostAttributes.Add("name", getHostname());
+		hostAttributes.Add("hostname", getHostname());
 		hostAttributes.Add("architecture", getArchitecture());
 		hostAttributes.Add("os", getHostOS());
 		hostAttributes.Add("ipaddresses", getIPAddresses());
@@ -2010,110 +2018,6 @@ function getHostMatches(xmlNodes, getAllMatches) {
 				// Match simple attributes.
 				var hostAttributeValue = hostInformation.Item(xmlNodeAttrName);
 				switch (xmlNodeAttrName) {
-					// The name attribute is handled differently
-					// according to legacy WPKG behavior.
-					// Name can be matched against exact host name,
-					// regexp match of hostname and ip-address match.
-					case "name":
-						// If no host name could be found skip to next
-						// attribute.
-
-						// First try direct match of host name.
-						if (hostAttributeValue == xmlNodeAttrValue) {
-							attributeMatchFound = true;
-						} else {
-							// Try IP-address match of "name" attribute.
-							// try IPv4-address matching
-							try {
-								// Get IPv4 addresses (might be
-								// multiple).
-								var hostIpAddresses = hostInformation.Item("ipaddresses");
-
-								// Check for each address if a host node
-								// matches.
-								// Try non-regular-expression matching
-								// first.
-								for (var iIPAdresses=0; iIPAdresses < hostIpAddresses.length; iIPAdresses++) {
-									var ipAddress = hostIpAddresses[iIPAdresses];
-
-									// splitvalues
-									// dinfo("Trying to match IP '" +
-									// ipAddress + "' to " +
-									// "'" + matchPattern + "'");
-									var splitIP = ipAddress.split(".");
-									var splitPattern = xmlNodeAttrValue.split(".");
-									// check if format was correct
-									if (splitIP.length == 4 &&
-										splitPattern.length == 4) {
-										var firstValue = 0;
-										var secondValue = 0;
-										var ipMatch = false;
-										for (var k=0; k < splitIP.length; k++) {
-											// get first range value
-											var ipOctet = parseInt(splitIP[k]);
-											var matchOctet = splitPattern[k];
-
-											// check if ip octet defines
-											// a range
-											var splitMatchOctet = matchOctet.split("-");
-											firstValue = parseInt(splitMatchOctet[0]);
-
-											if (splitMatchOctet.length > 1) {
-												secondValue = parseInt(splitMatchOctet[1]);
-											} else {
-												secondValue = firstValue;
-											}
-											if (firstValue > secondValue) {
-												// swap values
-												var temp = firstValue;
-												firstValue = secondValue;
-												secondValue = temp;
-											}
-
-											// verify type of values
-											if (isNaN(firstValue) || isNaN(secondValue)) {
-												throw new Error("Non-numeric value: " + matchOctet);
-											}
-
-											// let's finally see if the
-											// ip octet is outside the
-											// range
-											if ((ipOctet < firstValue || ipOctet > secondValue)) {
-												// if octet did not
-												// match the
-												// requirements
-												// dinfo("no match!");
-												ipMatch = false;
-												// no need to continue
-												break;
-											}
-										}
-										// If all matched then this
-										// attribute matches the local
-										// IP.
-										if (ipMatch) {
-											dinfo("Found profile '" + xmlNodeAttrValue +
-													"' matching IP '" + ipAddress + "'");
-											attributeMatchFound = true;
-											break;
-										}
-									}
-								}
-							} catch(e) {
-								dinfo("IP-Address match failed: " + e.description);
-							}
-							// Still no match is found. Try regular
-							// expression host name match.
-							var regHostNode = new RegExp("^" + xmlNodeAttrValue + "$", "i");
-
-							if (regHostNode.test(hostInformation.Item(xmlNodeAttrName))) {
-								// Regular expression host name matched.
-								attributeMatchFound = true;
-								break;
-							}
-						}
-						break;
-
 					case "environment":
 						// Match environment condition to actual environment variable.
 						// Get condition value from from XML, could be multiple, separated by '|'.
@@ -2201,9 +2105,8 @@ function getHostMatches(xmlNodes, getAllMatches) {
 			 */
 		}
 
-		// If no attribute match could be found then host definition
-		// does not match
-		// execution host. So we continue to the next host definition.
+		// If not all attributes match the current host definition then the node is not included.
+		// All nodes which do not specify advanced host match attributes are included too.
 		if (hostMatchFound) {
 			// All attributes matched
 			if (xmlNodeAttrs.count > 0) {
@@ -2241,11 +2144,124 @@ function getHostMatches(xmlNodes, getAllMatches) {
  */
 function getHostsApplying() {
 	if (applyingHostNodes == null) {
+		// Create new array to store matching hosts.
+		applyingHostNodes = new Array();
+
 		// Get available host definitions.
 		var hostNodes = getHostNodes();
+
+		// Check each node independently.
+		for (var iHost=0; iHost < hostNodes.length; iHost++){
+			var hostNode = hostNodes[iHost];
+			
+			// Get host name attribute.
+			var hostNameAttribute = getHostNameAttribute(hostNode);
+
+			if (hostNameAttribute != null && hostNameAttribute != "") {
+				// Try direct match first (non-regular-expression matching).
+				if (hostNameAttribute.toUpperCase() == getHostname().toUpperCase()) {
+					// Append host to applying hosts.
+					applyingHostNodes.push(hostNode);
+
+				} else {
+					
+					// Flag to check if IP-address match succeeded.
+					var ipMatchSuccess = false;
+					try {
+						// Try IPv4-address matching.
+						// Get IPv4 addresses (might be multiple).
+						var ipAddresses = getIPAddresses();
 	
+						// check for each address if a host node matches
+						// try non-regular-expression matching
+						for (var iIPAdresses=0; iIPAdresses < ipAddresses.length; iIPAdresses++) {
+							var ipAddress = ipAddresses[iIPAdresses];
+	
+							// splitvalues
+							// dinfo("Trying to match IP '" + ipAddress + "' to " +
+							// 	  "'" + matchPattern + "'");
+							var splitIP = ipAddress.split(".");
+							var splitPattern = hostNameAttribute.split(".");
+							// check if format was correct
+							if (splitIP.length == 4 &&
+								splitPattern.length == 4) {
+								var firstValue = 0;
+								var secondValue = 0;
+								var match = true;
+								for (var k=0; k<splitIP.length; k++) {
+									// get first range value
+									var ipOctet = parseInt(splitIP[k]);
+									var matchOctet = splitPattern[k];
+
+									// check if ip octet defines a range
+									var splitMatchOctet = matchOctet.split("-");
+									firstValue = parseInt(splitMatchOctet[0]);
+									if (splitMatchOctet.length > 1) {
+										secondValue = parseInt(splitMatchOctet[1]);
+									} else {
+										secondValue = firstValue;
+									}
+									if (firstValue > secondValue) {
+										// swap values
+										var temp = firstValue;
+										firstValue = secondValue;
+										secondValue = temp;
+									}
+									// let's finally see if the ip octet is outside the range
+									if ((ipOctet < firstValue || ipOctet > secondValue)) {
+										// if octet did not match the requirements
+										// dinfo("no match!");
+										match = false;
+										// no need to continue
+										break;
+									}
+								}
+								// If all matched, take this profile.
+								if (match) {
+									dinfo("Found host '" + hostNameAttribute +
+											"' matching IP '" + ipAddress + "'");
+									// Append host to applying hosts.
+									applyingHostNodes.push(hostNode);
+									ipMatchSuccess = true;
+									break;
+								}
+							}
+						}
+					} catch(e) {
+						ipMatchSuccess = false;
+						dinfo("IP-Address match failed: " + e.description);
+					}
+
+					// If we still got no match with, then try regular expression matching.
+					if (!ipMatchSuccess) {
+						var hostNameAttributeMatcher = new RegExp("^" + hostNameAttribute + "$", "i");
+
+						if (hostNameAttributeMatcher.test(getHostname())) {
+							applyingHostNodes.push(hostNode);
+						}
+					}
+				}
+
+			} else {
+
+				// Host "name" attribute is missing or empty. Include host as potential match.
+				// This allows to filter this host later using extended host matching
+				applyingHostNodes.push(hostNode);
+			}
+			
+		}
+		
 		// Filter host nodes by matching them to the local host.
 		applyingHostNodes = getHostMatches(hostNodes, isApplyMultiple());
+
+		// Matches might have returned multiple matching results. In case of
+		// single-matching mode (default) only the first result shall be
+		// returned
+		if (!isApplyMultiple && applyingHostNodes.length > 1) {
+			var applyingHostNode = applyingHostNodes[0];
+			applyingHostNodes = new Array();
+			applyingHostNodes.push(applyingHostNode);
+		}
 	}
 
 	return applyingHostNodes;
