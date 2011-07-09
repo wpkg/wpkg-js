@@ -1904,7 +1904,7 @@ function getHostInformation() {
 
 		// Print information found for debug purposes.
 		dinfo("Host properties: "
-			+ "name='" + hostAttributes.Item("name") + "'\n"
+			+ "hostname='" + hostAttributes.Item("hostname") + "'\n"
 			+ "architecture='" + hostAttributes.Item("architecture") + "'\n"
 			+ "os='" + hostAttributes.Item("os") + "'\n"
 			+ "ipaddresses='" + hostAttributes.Item("ipaddresses").join(",") + "'\n"
