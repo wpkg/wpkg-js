@@ -1269,6 +1269,16 @@ function createProfiles() {
  */
 function createSettings() {
 	var newSettings = createXml("wpkg");
+	// Add host attributes.
+	// NOTE: These attributes are currently not used by WPKG but might be
+	// useful if wpkg.xml is copied to an external system so wpkg.xml
+	// will include some host information.
+	var hostInformation = getHostInformation();
+	var attributes = hostInformation.keys().toArray();
+	for (var i=0; i<attributes.length; i++) {
+		var value = hostInformation.Item(attributes[i]);
+		newSettings.setAttribute(attributes[i], value);
+	}
 	return newSettings;
 }
 
@@ -1850,6 +1860,43 @@ function getHostNodeDescription(hostNode) {
 	return attrDesc.join("','");
 }
 
+
+/**
+ * Collects information from local host and stores it into a scripting
+ * dictionary object.
+ * 
+ * @returns host attibutes stored within a dictionary object. This currently
+ *          includes the following attribues: name, architecture, os,
+ *          ipaddresses, domainname, groups, lcid
+ */
+function getHostInformation() {
+	// Fetch host information if not already collected.
+	// This information is supposed to be static during execution and
+	// therefore it will be cached.
+	if (hostAttributes == null) {
+		hostAttributes = new ActiveXObject("Scripting.Dictionary");
+		hostAttributes.Add("name", getHostname());
+		hostAttributes.Add("architecture", getArchitecture());
+		hostAttributes.Add("os", getHostOS());
+		hostAttributes.Add("ipaddresses", getIPAddresses());
+		hostAttributes.Add("domainname", getDomainName());
+		hostAttributes.Add("groups", getHostGroups());
+		hostAttributes.Add("lcid", getLocale());
+
+		// Print information found for debug purposes.
+		dinfo("Host properties: "
+			+ "name='" + hostAttributes.Item("name") + "'\n"
+			+ "architecture='" + hostAttributes.Item("architecture") + "'\n"
+			+ "os='" + hostAttributes.Item("os") + "'\n"
+			+ "ipaddresses='" + hostAttributes.Item("ipaddresses").join(",") + "'\n"
+			+ "domain name='" + hostAttributes.Item("domainname") + "'\n"
+			+ "groups='" + hostAttributes.Item("groups").join(",") + "'\n"
+			+ "lcid='" + hostAttributes.Item("lcid") + "'"
+		);
+	}
+	return hostAttributes;
+}
+
 /**
  * Accepts a list of XML nodes (Array of XML nodes) which is then filtered for
  * XML nodes which either do not specify specific host matches or all specified
@@ -1889,36 +1936,17 @@ function getHostMatches(xmlNodes, getAllMatches) {
 		return applyingNodes;
 	}
 	
-	// Fetch host information if not already collected.
-	// This information is supposed to be static during execution and
-	// therefore it will be cached.
-	if (hostAttributes == null) {
-		hostAttributes = new ActiveXObject("Scripting.Dictionary");
-		hostAttributes.Add("name", getHostname());
-		hostAttributes.Add("architecture", getArchitecture());
-		hostAttributes.Add("os", getHostOS());
-		hostAttributes.Add("ipaddresses", getIPAddresses());
-		hostAttributes.Add("domainname", getDomainName());
-		hostAttributes.Add("groups", getHostGroups());
-		hostAttributes.Add("environment", "");
-		hostAttributes.Add("lcid", getLocale());
-	
-		// Host name match is not required any more. Matching entirely by
-		// OS, IP-addresses or similar is possible.
-		/*
-		 * if(host.name == null) { // Error! Lack of host name. throw new Error("Error! Lack of host name!"); }
-		 */
-		dinfo("Host properties: "
-			+ "name='" + hostAttributes.Item("name") + "'\n"
-			+ "architecture='" + hostAttributes.Item("architecture") + "'\n"
-			+ "os='" + hostAttributes.Item("os") + "'\n"
-			+ "ipaddresses='" + hostAttributes.Item("ipaddresses").join(",") + "'\n"
-			+ "domain name='" + hostAttributes.Item("domainname") + "'\n"
-			+ "groups='" + hostAttributes.Item("groups").join(",") + "'\n"
-			+ "lcid='" + hostAttributes.Item("lcid") + "'"
-		);
+	// Fetch current host attributes.
+	var globalHostInformation = getHostInformation();
 
+	// Add "environment" key since we want to support environment matching too.
+	var hostInformation = new ActiveXObject("Scripting.Dictionary");
+	var keys = globalHostInformation.keys().toArray();
+	for (var i=0; i<keys.length; i++) {
+		hostInformation.Add(keys[i], globalHostInformation.Item(keys[i]));
 	}
+	hostInformation.Add("environment", "");
+
 	// Check all nodes whether they match the current host.
 	for (var i=0; i < xmlNodes.length; i++) {
 		var xmlNode = xmlNodes[i];
@@ -1933,7 +1961,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 		// Fetch all XML attributes which correspond to a defined host property.
 		var xmlNodeAttrs = new  ActiveXObject("Scripting.Dictionary");
 		for (var iAttribute=0; iAttribute < xmlNode.attributes.length; iAttribute++) {
-			if( hostAttributes.Item(xmlNode.attributes[iAttribute].name) != null ) {
+			if( hostInformation.Item(xmlNode.attributes[iAttribute].name) != null ) {
 				xmlNodeAttrs.Add(xmlNode.attributes[iAttribute].name, xmlNode.attributes[iAttribute].value);
 			}
 		}
@@ -1949,8 +1977,8 @@ function getHostMatches(xmlNodes, getAllMatches) {
 			// If host specification requires an attribute which does
 			// not exist on current host, then continue with next host specification and
 			// state that this XML node does not match the current host.
-			if (hostAttributes.Item(xmlNodeAttrName) == null
-				|| (typeof(hostAttributes.Item(xmlNodeAttrName)) == "object" && hostAttributes.Item(xmlNodeAttrName).length <= 0) ) {
+			if (hostInformation.Item(xmlNodeAttrName) == null
+				|| (typeof(hostInformation.Item(xmlNodeAttrName)) == "object" && hostInformation.Item(xmlNodeAttrName).length <= 0) ) {
 				dinfo("Host match requires attribute '" + xmlNodeAttrName + "' "
 						+ "which is not defined for current host. No match found."); 
 				attributeMatchFound = false;
@@ -1960,8 +1988,8 @@ function getHostMatches(xmlNodes, getAllMatches) {
 
 			var attrMatchExpression = new RegExp(xmlNodeAttrValue, "i");
 			// First try to match array objects.
-			if (typeof(hostAttributes.Item(xmlNodeAttrName)) == "object" && hostAttributes.Item(xmlNodeAttrName).length > 0) {
-				var attributeObject = hostAttributes.Item(xmlNodeAttrName);
+			if (typeof(hostInformation.Item(xmlNodeAttrName)) == "object" && hostInformation.Item(xmlNodeAttrName).length > 0) {
+				var attributeObject = hostInformation.Item(xmlNodeAttrName);
 				for (var iHostAttribute=0; iHostAttribute < attributeObject.length; iHostAttribute++) {
 					// Get value from attribute array
 					var attributeElement = attributeObject[iHostAttribute];
@@ -1980,7 +2008,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 			// } else if (typeof(host[hostNodeAttrName]) != "object") {
 			} else {
 				// Match simple attributes.
-				var hostAttributeValue = hostAttributes.Item(xmlNodeAttrName);
+				var hostAttributeValue = hostInformation.Item(xmlNodeAttrName);
 				switch (xmlNodeAttrName) {
 					// The name attribute is handled differently
 					// according to legacy WPKG behavior.
@@ -1999,7 +2027,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 							try {
 								// Get IPv4 addresses (might be
 								// multiple).
-								var hostIpAddresses = hostAttributes.Item("ipaddresses");
+								var hostIpAddresses = hostInformation.Item("ipaddresses");
 
 								// Check for each address if a host node
 								// matches.
@@ -2078,7 +2106,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 							// expression host name match.
 							var regHostNode = new RegExp("^" + xmlNodeAttrValue + "$", "i");
 
-							if (regHostNode.test(hostAttributes.Item(xmlNodeAttrName))) {
+							if (regHostNode.test(hostInformation.Item(xmlNodeAttrName))) {
 								// Regular expression host name matched.
 								attributeMatchFound = true;
 								break;
@@ -2136,7 +2164,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 							for (var i=0; i < attributeLCIDs.length; i++) {
 								// check if it corresponds to the system LCID
 								var currentLcid = trimLeadingZeroes(trim(attributeLCIDs[i]));
-								if (currentLcid == hostAttributes.Item("lcid")) {
+								if (currentLcid == hostInformation.Item("lcid")) {
 									dinfo("Required LCID match found. LCID '" + currentLcid + "' matches current host.");
 									attributeMatchFound = true;
 									break;
@@ -2145,7 +2173,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 							// Check if any LCID matched the current host.
 							if (!attributeMatchFound) {
 								dinfo("None of the required LCID values (" + xmlNodeAttrValue +
-										") matched the current host LCID of '" + hostAttributes.Item("lcid") + "'.");
+										") matched the current host LCID of '" + hostInformation.Item("lcid") + "'.");
 							}
 						}
 						break;
@@ -2154,7 +2182,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 					default:
 						// perform simple regular expression match of
 						// attribute
-						if (attrMatchExpression.test(hostAttributes.Item(xmlNodeAttrName))) {
+						if (attrMatchExpression.test(hostInformation.Item(xmlNodeAttrName))) {
 							attributeMatchFound = true;
 							break;
 						}

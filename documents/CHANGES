@@ -49,6 +49,7 @@ Summary:
 - Fixed adding of packages to local DB if precheck-upgrade=always succeeds.
 - Added extended host matching in variables.
 - Added lcid matching for all extended host match supported nodes.
+- Added host information to local <wpkg /> settings node.
 
 NEW: Updated IP matching algorithm to prevent accidental matching if regexp or
      host name is used which uses exactly 3 "." within the string.
@@ -402,6 +403,18 @@ NEW: Added generic lcid matching for all XML elements which support extended
      <remove cmd="..." os="..." />
 
      Implements request filed in bug 209. Thanks to Stefan Pendl.
+NEW: Added host attributes to <wpkg /> node of local settings file (wpkg.xml).
+     This allows analysis tools to get some more host information without
+     having to parse the log files. Example node:
+     <wpkg
+       name="admin-pc"
+       architecture="x64"
+       os="microsoft windows 7 professional, , , 6.1.7600"
+       ipaddresses="192.168.1.30"
+       domainname=""
+       groups="" lcid="807"
+     />
+     Fixes bug 217. Thanks to Stefan Pendl. 
 
 
 Change notes
