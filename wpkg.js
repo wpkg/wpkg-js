@@ -92,9 +92,9 @@ var message = "" +
 "	display status information to the user. \n" +
 "\n" +
 "/noUpgradeBeforeRemove \n" +
-"   Usually WPKG upgrades a package to the latest available version before it \n" +
-"   removes the package. This allows administrators to fix bugs in the package \n" +
-"   and assure proper removal.\n" +
+"	Usually WPKG upgrades a package to the latest available version before it \n" +
+"	removes the package. This allows administrators to fix bugs in the package \n" +
+"	and assure proper removal.\n" +
 "\n" +
 "/applymultiple \n" +
 "	Apply profiles of all host nodes with matching attributes. \n" +
@@ -139,8 +139,8 @@ var message = "" +
 "	Use the specified hostname instead of reading it from the executing host. \n" +
 "\n" +
 "/os:<hostos> \n" +
-"	Use the specified operating system string instead of reading it from the. \n" +
-"   executing host. \n" +
+"	Use the specified operating system string instead of reading it from the \n" +
+"	executing host. \n" +
 "\n" +
 "/ip:<ip-address-1,ip-address-2,...,ip-address-n> \n" +
 "	Use the specified ipaddresses instead of reading it from the executing host. \n" +
@@ -182,7 +182,7 @@ var message = "" +
 "	 [ss]        replaced by seconds (2 digits) \n" +
 "\n" +
 "	 Examples: \n" +
-"	 'wpkg-[YYYY]-[MM]-[DD]-[HOSTNAME].log' \n" +
+"		'wpkg-[YYYY]-[MM]-[DD]-[HOSTNAME].log' \n" +
 "			 results in a name like 'wpkg-2007-11-04-myhost.log' \n" +
 "	NOTE: Using [PROFILE] causes all log messages before reading profiles.xml \n" +
 "			to be temporarily written to local %TEMP% folder. So they might \n" +
@@ -241,8 +241,8 @@ var message = "" +
 "	a synchronization request) will be checked for its state by executing its \n" +
 "	included package checks. If the package has been removed manually it will \n" +
 "	also be removed from the settings database. This does not apply to packages \n" +
-"   which do not specify any checks. Such packages will remain in the local \n" +
-"   settings database even if the software has been removed manually. \n" +
+"	which do not specify any checks. Such packages will remain in the local \n" +
+"	settings database even if the software has been removed manually. \n" +
 "\n" +
 "/noDownload \n" +
 "	Ignore all download nodes in packages. \n" +

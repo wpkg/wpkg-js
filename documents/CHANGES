@@ -44,6 +44,7 @@ Summary:
 - Fixed invalid read of "uninstalldate" attribute.
 - Fixed typos in comments within wpkg.js.
 - Fixed additional typos in README.
+- Minor usage message formatting fixes.
 
 NEW: Updated IP matching algorithm to prevent accidental matching if regexp or
      host name is used which uses exactly 3 "." within the string.
@@ -357,6 +358,8 @@ FIX: Fixed profiles.xsd reference to example.org instead of wpkg.org.
      Thanks to Stefan Pendl for reporting. Fixes bug 214.
 FIX: Fixed typos in change log files.
      Thanks to Stefan Pendl for review. Fixes bug 215.
+FIX: Fixed minior formatting errors in usage message.
+     Fixes bug 220. Thanks to Stefan Pendl.
 
 
 Change notes
