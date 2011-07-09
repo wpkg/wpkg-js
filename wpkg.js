@@ -428,6 +428,15 @@ var applyMultiple = false;
 /** globally disable any downloads */
 var noDownload = false;
 
+/**
+ * Allows to disable insert of host attributes to local settings DB. This is
+ * handy for testing as the current test-suite compares the local wpkg.xml
+ * database and the file will look different on all test machines if these
+ * attribute are present. This setting might be removed if all test-cases
+ * are adapted.
+ */
+var settingsHostInfo = true;
+
 /*******************************************************************************
  * 
  * Caching variables - used by internal functions.
@@ -1269,15 +1278,17 @@ function createProfiles() {
  */
 function createSettings() {
 	var newSettings = createXml("wpkg");
-	// Add host attributes.
-	// NOTE: These attributes are currently not used by WPKG but might be
-	// useful if wpkg.xml is copied to an external system so wpkg.xml
-	// will include some host information.
-	var hostInformation = getHostInformation();
-	var attributes = hostInformation.keys().toArray();
-	for (var i=0; i<attributes.length; i++) {
-		var value = hostInformation.Item(attributes[i]);
-		newSettings.setAttribute(attributes[i], value);
+	if (settingsHostInfo) {
+		// Add host attributes.
+		// NOTE: These attributes are currently not used by WPKG but might be
+		// useful if wpkg.xml is copied to an external system so wpkg.xml
+		// will include some host information.
+		var hostInformation = getHostInformation();
+		var attributes = hostInformation.keys().toArray();
+		for (var i=0; i<attributes.length; i++) {
+			var value = hostInformation.Item(attributes[i]);
+			newSettings.setAttribute(attributes[i], value);
+		}
 	}
 	return newSettings;
 }
@@ -7188,7 +7199,7 @@ function exec(cmd, timeout, workdir) {
 			 */
 
 			if (count >= timeout) {
-				return -1;
+				throw new Error("Timeout reached while executing.");
 			}
 		}
 
@@ -7206,6 +7217,11 @@ function exec(cmd, timeout, workdir) {
 			error(message);
 			return -1;
 		}
+	} finally {
+		// If process is not terminated then make sure it's terminated now.
+		if (shellExec.status == 0) {
+            shellExec.Terminate;
+        }
 	}
 }
 

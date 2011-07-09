@@ -52,6 +52,7 @@ Summary:
 - Added host information to local <wpkg /> settings node.
 - Using "hostname" now for extended host attribute matching instead of "host".
 - Fixed LCID extended host matching variable clash.
+- Fixed termination of commands which run into timeout.
 
 NEW: Updated IP matching algorithm to prevent accidental matching if regexp or
      host name is used which uses exactly 3 "." within the string.
@@ -409,14 +410,22 @@ NEW: Added host attributes to <wpkg /> node of local settings file (wpkg.xml).
      This allows analysis tools to get some more host information without
      having to parse the log files. Example node:
      <wpkg
-       name="admin-pc"
+       hostname="admin-pc"
        architecture="x64"
        os="microsoft windows 7 professional, , , 6.1.7600"
        ipaddresses="192.168.1.30"
        domainname=""
-       groups="" lcid="807"
+       groups=""
+       lcid="807"
      />
-     Fixes bug 217. Thanks to Stefan Pendl. 
+     Fixes bug 217. Thanks to Stefan Pendl.
+     Update: This change did have a huge impact on test cases as wpkg-test
+     performs 1:1 comparison to expected wpkg.xml files. As a result all checks
+     fail. To work-around this issue unless the tests are updated I have
+     introduced a configuration switch in config.xml:
+       settingsHostInfo=true
+     If set to false, then WPKG will not write host attributes to local
+     wpkg.xml database.
 FIX: Extended host attribute matching uses "hostname" now for host name
      matching to prevent collision with name attributes in <variable />
      nodes. Moreover this allows now to use classical "name=" attribute
@@ -443,6 +452,8 @@ FIX: Extended host attribute matching uses "hostname" now for host name
      Thanks to Stefan Pendl.
 FIX: Worked around a WSH issue of variable scopes in for loops.
      Fixes LCID handling of extended host matches.
+FIX: Fixed termination of processes if timeout is reached.
+     Fixes bug 222. Thanks to Stefan Pendl.
 
 
 Change notes

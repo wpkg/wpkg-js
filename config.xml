@@ -381,6 +381,24 @@
 		<param name='noUpgradeBeforeRemove' value='false' />
 	-->
 
+	<!--
+		****************************************************************************
+		* Allows to disable insert of host attributes to local settings DB. This is
+		* handy for testing as the current test-suite compares the local wpkg.xml
+		* database and the file will look different on all test machines if these
+		* attribute are present. This setting might be removed if all test-cases
+		* are adapted.
+		*
+		* True : Includes host information in local wpkg.xml attributes
+		* False: Does not include any host information in local wpkg.xml
+		*
+		* Default value      : true
+		* Command-line switch: 
+		****************************************************************************
+	-->
+	<!--
+		<param name='settingsHostInfo' value='true' />
+	-->
 
 	<!--
 		****************************************************************************
