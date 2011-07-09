@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.3-RC13
+WPKG Version: 1.1.3-RC14
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-07-05
+Date        : 2011-07-09
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -45,6 +45,7 @@ Summary:
 - Fixed typos in comments within wpkg.js.
 - Fixed additional typos in README.
 - Minor usage message formatting fixes.
+- Added printing of expanded command-line in debug message.
 
 NEW: Updated IP matching algorithm to prevent accidental matching if regexp or
      host name is used which uses exactly 3 "." within the string.
@@ -360,6 +361,9 @@ FIX: Fixed typos in change log files.
      Thanks to Stefan Pendl for review. Fixes bug 215.
 FIX: Fixed minior formatting errors in usage message.
      Fixes bug 220. Thanks to Stefan Pendl.
+NEW: Printing command + expanded command in debug message when executing
+     commands.
+     Fixes bug 221. Thanks to Stefan Pendl.
 
 
 Change notes

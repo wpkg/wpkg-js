@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.1.3-RC13";
+var WPKG_VERSION = "1.1.3-RC14";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -7103,9 +7103,13 @@ function exec(cmd, timeout, workdir) {
 	if (isDryRun()) {
 		return 0;
 	}
+	// Create shell object for variable expansion.
+	var shell = new ActiveXObject("WScript.Shell");
+
+	// Expand command for better traceability in logs.
+	var cmdExpanded = shell.ExpandEnvironmentStrings(cmd);
 
 	try {
-		var shell = new ActiveXObject("WScript.Shell");
 
 		// Timeout after an hour by default.
 		if (timeout <= 0) {
@@ -7119,7 +7123,11 @@ function exec(cmd, timeout, workdir) {
 			shell.CurrentDirectory = workdir;
 		}
 
-		dinfo("Executing command: " + cmd);
+		var executeMessage = "Executing command: '" + cmd + "'";
+		if (cmd != cmdExpanded) {
+			executeMessage += " ('" + cmdExpanded "')";
+		}
+		dinfo(executeMessage + ".");
 		var shellExec = shell.exec(cmd);
 
 		// close STDIN channel as we won't write to it and some command like
@@ -7157,7 +7165,11 @@ function exec(cmd, timeout, workdir) {
 		return shellExec.exitCode;
 	} catch (e) {
 		// handle execution exception
-		var message = "Command '" + cmd + "\" was unsuccessful.\n" + e.description;
+		var message = "Command '" + cmd + "'";
+		if (cmd != cmdExpanded) {
+			executeMessage += " ('" + cmdExpanded "')";
+		}
+		message += " was unsuccessful.\n" + e.description;
 		if(isQuitOnError()) {
 			throw new Error(message);
 		} else {
