@@ -18,10 +18,10 @@
 	<host domainname="dom-never-match" profile-id="dom-never-match" />
 	<host domainname=".+1" profile-id="alldom-1" />
 
-	<host ipaddresses="10.0.0.1" profile-id="ip1" />
-	<host ipaddresses="10.0.0..+" profile-id="all-ip" />
+	<host ipaddresses="^10\.0\.0\.1$" profile-id="ip1" />
+	<host ipaddresses="^10\.0\.0\..+$" profile-id="all-ip" />
 	<host ipaddresses="172.+" profile-id="ip-never-match" />
-	<host ipaddresses=".+1" profile-id="allip-1" />
+	<host ipaddresses="1$" profile-id="allip-1" />
 
 	<host name="name1" profile-id="name1" />
 	<host name="name.+" profile-id="all-name" />
