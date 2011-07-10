@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.1.3-RC14";
+var WPKG_VERSION = "1.1.3-RC15";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -4275,7 +4275,7 @@ function is64bit() {
 	if (x64 == null) {
 		x64 = false;
 		var architecture = getArchitecture();
-		if (architecture == "x64") {
+		if (architecture != "x86") {
 			x64 = true;
 		}
 	}
@@ -7239,6 +7239,7 @@ function getArgv() {
  * String       Description
  * x86          Intel x86 compatible 32-bit architecture
  * x64          AMD64 compatible 64-bit architecture
+ * ia64         Itanium compatible 64-bit IA64 instruction set
  * </pre>
  * 
  * Other architectures are currently not supported.
@@ -7252,8 +7253,13 @@ function getArchitecture() {
 	// NOTE: On 32-bit systems PROCESSOR_ARCHITECTURE is x86 even if the CPU is
 	// actually a 64-bit CPU
 	var architecture = wshObject.ExpandEnvironmentStrings("%PROCESSOR_ARCHITECTURE%");
-	if (architecture == "AMD64") {
-		arch = "x64";
+	switch (architecture) {
+		case "AMD64":
+			arch = "x64";
+			break;
+		case "IA64":
+			arch = "ia64";
+			break;
 	}
 	return arch;
 }

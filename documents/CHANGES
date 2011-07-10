@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.1.3-RC14
+WPKG Version: 1.1.3-RC15
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-07-09
+Date        : 2011-07-10
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -54,6 +54,7 @@ Summary:
 - Fixed LCID extended host matching variable clash.
 - Fixed termination of commands which run into timeout.
 - Fixed classic host name matching.
+- Added support for IA64 architecture.
 
 NEW: Updated IP matching algorithm to prevent accidental matching if regexp or
      host name is used which uses exactly 3 "." within the string.
@@ -457,6 +458,15 @@ FIX: Fixed termination of processes if timeout is reached.
      Fixes bug 222. Thanks to Stefan Pendl.
 FIX: Fixed bug that "name" attribute in host node was completely ignored in
      previous commits. Fixes classic host-name matching.
+NEW: Added support for IA64 Itanium architecture. Basically this adds
+     the possibility to use os="ia64" in extended host attribute matching.
+     So the current list of supported architectures is:
+
+     x86:  32-bit Windows operating system running on x86 instruction set 
+     x64:  64-bit Windows operating system running on x86-64 instruction set
+     ia64: 64-bit Windows operating system running on IA64 instruction set
+
+     Fixes bug 224. Thanks to Stefan Pendl for requesting.
 
 
 Change notes

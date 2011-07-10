@@ -1170,9 +1170,9 @@
 					Regular expression matching the host
 					architecture.
 					Currently the following architecture are supported:
-					x86: 32-bit Windows operating system x64: 64-bit
-					Windows operating
-					system
+					x86: 32-bit Windows operating system running on x86 instruction set 
+					x64: 64-bit	Windows operating system running on x86-64 instruction set
+					ia64: 64-bit Windows operating system running on IA64 instruction set
 
 					Note: Note: You will have to match x86 also if you
 					run Windows
@@ -1183,6 +1183,7 @@
 				<xsd:restriction base="xsd:string">
 					<xsd:enumeration value="x86"></xsd:enumeration>
 					<xsd:enumeration value="x64"></xsd:enumeration>
+					<xsd:enumeration value="ia64"></xsd:enumeration>
 				</xsd:restriction>
 			</xsd:simpleType>
 		</xsd:attribute>
@@ -1377,9 +1378,9 @@
 					Regular expression matching the host
 					architecture.
 					Currently the following architecture are supported:
-					x86: 32-bit Windows operating system x64: 64-bit
-					Windows operating
-					system
+					x86: 32-bit Windows operating system running on x86 instruction set 
+					x64: 64-bit	Windows operating system running on x86-64 instruction set
+					ia64: 64-bit Windows operating system running on IA64 instruction set
 
 					Note: Note: You will have to match x86 also if you
 					run Windows
@@ -1390,6 +1391,7 @@
 				<xsd:restriction base="xsd:string">
 					<xsd:enumeration value="x86"></xsd:enumeration>
 					<xsd:enumeration value="x64"></xsd:enumeration>
+					<xsd:enumeration value="ia64"></xsd:enumeration>
 				</xsd:restriction>
 			</xsd:simpleType>
 		</xsd:attribute>
