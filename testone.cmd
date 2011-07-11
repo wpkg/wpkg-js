@@ -2,6 +2,10 @@
 if "%3" == "" goto standard
 set WPKGVERSION=-%3
 :standard
+REM clear old logs and results
+del /F /Q "%~dp0logs\*-%1-%2-*" >NUL 2>&1
+del /F /Q "%~dp0results\%1-%2*" >NUL 2>&1
+
 echo Doing %1 %2...
 copy /y %1\packages.xml %1\99\packages.xml >nul
 

@@ -40,7 +40,7 @@ to compare/testn_xx/yy/wpkg.xml. After a new test is integrated,
 this file will be stored automatically on first run of this test.
 
 Further documentation will be found at
-http://wpkg.org/Wpkg-test
+http://wpkg.org/Wpkg_tests
 
 Please feel free to send more tests to help ensure better regression
 tests for Wpkg to ftrojahn (at) smi-softmark.de for inclusion in this
