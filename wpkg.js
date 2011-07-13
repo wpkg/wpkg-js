@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.1.3-RC15";
+var WPKG_VERSION = "1.1.3-RC16";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -7208,7 +7208,7 @@ function exec(cmd, timeout, workdir) {
 		// handle execution exception
 		var message = "Command '" + cmd + "'";
 		if (cmd != cmdExpanded) {
-			executeMessage += " ('" + cmdExpanded + "')";
+			message += " ('" + cmdExpanded + "')";
 		}
 		message += " was unsuccessful.\n" + e.description;
 		if(isQuitOnError()) {
@@ -7220,7 +7220,7 @@ function exec(cmd, timeout, workdir) {
 	} finally {
 		// If process is not terminated then make sure it's terminated now.
 		if (shellExec.status == 0) {
-            shellExec.Terminate;
+            shellExec.Terminate();
         }
 	}
 }
