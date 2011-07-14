@@ -6,7 +6,7 @@ Change notes
 ============
 WPKG Version: 1.1.3-RC16
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-07-13
+Date        : 2011-07-14
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -58,6 +58,8 @@ Summary:
 - Fixed handling of failed commands with variables in path.
 - Fixed process termination when command times out.
 - Added sample package templates.
+- Included updated Firefox example package.
+- Included updated sample profile.
 
 NEW: Updated IP matching algorithm to prevent accidental matching if regexp or
      host name is used which uses exactly 3 "." within the string.
@@ -479,6 +481,12 @@ FIX: Fixed call of Terminate() method when command times out in order to
 NEW: Added sample package templates which might help users to build their own
      packages.
      Fixes bug 225. Thanks to Stefan Pendl for sharing the templates.
+MOD: Modified included sample packages for firefox and added adobe flash player
+     example. The new packages give some more insight on new WPKG features
+     as provided in WPKG-1.1.3.
+     Fixes bug 227. Thanks to Stefan Pendl.
+MOD: Modified included example profile to show os attribute.
+     Fixes bug 228. Thanks to Stefan Pendl.
 
 
 Change notes
