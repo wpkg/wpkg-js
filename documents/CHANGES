@@ -4,10 +4,27 @@
 
 Change notes
 ============
+WPKG Version: 1.2.1-RC1
+Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
+Date        : 2011-07-18
+Status      : release pending
+
+Changes/fixes visible to the user:
+
+FIX: Fixed another issue that specifying a command which could not be executed
+     (for example if the specified target did not exist) caused WPKG to report
+     an error which could not be catched by exit code "any".
+     Reverted behavior to pre-version-1.2. So WPKG in such cases returns exit
+     code "-1" which can be catched by an exit code "-1" or "any" statement.
+     Fixes bug 226. Thanks to Bruno Choquet for reporting.
+
+
+Change notes
+============
 WPKG Version: 1.2
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2011-07-16
-Status      : release pending
+Status      : released
 
 Changes/fixes visible to the user:
 

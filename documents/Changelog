@@ -1,6 +1,14 @@
 ﻿===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-07-16, v1.2.1-RC1 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed another issue that specifying a command which could not be executed
+     (for example if the specified target did not exist) caused WPKG to report
+     an error which could not be catched by exit code "any".
+     Reverted behavior to pre-version-1.2. So WPKG in such cases returns exit
+     code "-1" which can be catched by an exit code "-1" or "any" statement.
+     Fixes bug 226. Thanks to Bruno Choquet for reporting.
+
 Changes 2011-07-16, v1.2 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: Final release of WPKG 1.1.3-RC16 as WPKG 1.2. No further code changes.
 

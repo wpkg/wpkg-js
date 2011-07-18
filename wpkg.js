@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2";
+var WPKG_VERSION = "1.2.1-RC1";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -7150,6 +7150,9 @@ function exec(cmd, timeout, workdir) {
 	// Expand command for better traceability in logs.
 	var cmdExpanded = shell.ExpandEnvironmentStrings(cmd);
 
+	// Initialize shell execute object.
+	var shellExec = null;
+
 	try {
 
 		// Timeout after an hour by default.
@@ -7219,7 +7222,7 @@ function exec(cmd, timeout, workdir) {
 		}
 	} finally {
 		// If process is not terminated then make sure it's terminated now.
-		if (shellExec.status == 0) {
+		if (shellExec != null && shellExec.status == 0) {
             shellExec.Terminate();
         }
 	}
