@@ -1,6 +1,20 @@
 ﻿===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-07-20, v1.2.1-RC3 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Potential fix for changed XML parsing where XML database file is included
+     to the XML tree before files in sub-directory. For example host.xml was
+     read before hosts/*.xml files. Therefore if hosts.xml did include a
+     "catch-all" entry (e.g. name=".*") it was always taken into account first
+     no matter if there is a more-specifc match in any hosts/*.xml files.
+     Now WPKG first parses hosts/*.xml files (in literal order) and then reads
+     hosts.xml. Thus if there is a concrete match within any hosts/*.xml file
+     this match takes precedence.
+     Note that this change does not have any effect if applyMultiple is not
+     enabled. If applyMultiple is enabled then anyway all host matches are
+     evaluated.
+     Thanks for Marco Gaiarin for initiating the discussion.
+
 Changes 2011-07-19, v1.2.1-RC2 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed minor typo and formatting. One bug regarding code typo is likely
      never going to be executed in production. So no real impact on live

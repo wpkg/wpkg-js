@@ -4,14 +4,15 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC2
+WPKG Version: 1.2.1-RC3
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-07-18
+Date        : 2011-07-20
 Status      : release pending
 
 Changes/fixes visible to the user:
 - Fixed possibility to catch "file not found" on command execution.
 - Minor typo and formatting fixes.
+- Fixed order of include for XML files from sub-directories.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -22,6 +23,18 @@ FIX: Fixed another issue that specifying a command which could not be executed
 FIX: Fixed minor typo and formatting. One bug regarding code typo is likely
      never going to be executed in production. So no real impact on live
      systems expected.
+FIX: Potential fix for changed XML parsing where XML database file is included
+     to the XML tree before files in sub-directory. For example host.xml was
+     read before hosts/*.xml files. Therefore if hosts.xml did include a
+     "catch-all" entry (e.g. name=".*") it was always taken into account first
+     no matter if there is a more-specifc match in any hosts/*.xml files.
+     Now WPKG first parses hosts/*.xml files (in literal order) and then reads
+     hosts.xml. Thus if there is a concrete match within any hosts/*.xml file
+     this match takes precedence.
+     Note that this change does not have any effect if applyMultiple is not
+     enabled. If applyMultiple is enabled then anyway all host matches are
+     evaluated.
+     Thanks for Marco Gaiarin for initiating the discussion.
 
 
 Change notes
