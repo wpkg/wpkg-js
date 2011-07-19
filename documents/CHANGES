@@ -4,12 +4,14 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC1
+WPKG Version: 1.2.1-RC2
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2011-07-18
 Status      : release pending
 
 Changes/fixes visible to the user:
+- Fixed possibility to catch "file not found" on command execution.
+- Minor typo and formatting fixes.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -17,6 +19,9 @@ FIX: Fixed another issue that specifying a command which could not be executed
      Reverted behavior to pre-version-1.2. So WPKG in such cases returns exit
      code "-1" which can be catched by an exit code "-1" or "any" statement.
      Fixes bug 226. Thanks to Bruno Choquet for reporting.
+FIX: Fixed minor typo and formatting. One bug regarding code typo is likely
+     never going to be executed in production. So no real impact on live
+     systems expected.
 
 
 Change notes

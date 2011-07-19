@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC1";
+var WPKG_VERSION = "1.2.1-RC2";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -1547,7 +1547,7 @@ function getConfig() {
 		if (fso.fileExists(config_file)) {
 			try {
 				// Read in config.xml.
-				config = loadXml(config_file, null);
+				config = loadXml(config_file, null, null);
 				if (config == null) {
 					throw new Error("Unable to parse config file!");
 				}
@@ -5891,8 +5891,8 @@ function loadXml(xmlPath, xmlDirectory, rootNode) {
 					str += "            <xsl:copy-of select=\"document('" +
 											filePath +
 											"')/" + root + "/child::*\"/>\r\n";
-					str += "                </" + root + ">\r\n";
-					str += "        </xsl:template>\r\n";
+					str += "        </" + root + ">\r\n";
+					str += "    </xsl:template>\r\n";
 					str += "</xsl:stylesheet>\r\n";
 
 					var xsl = new ActiveXObject( "Msxml2.DOMDocument.3.0" );
@@ -5917,7 +5917,7 @@ function loadXml(xmlPath, xmlDirectory, rootNode) {
 						// try to add to root element
 						try {
 							if (xmlRoot == null) {
-								xmlRoot = source.loadXML( source.transformNode( xsl ) ).documentElemet;
+								xmlRoot = source.loadXML( source.transformNode( xsl ) ).documentElement;
 							} else {
 								source.loadXML( source.transformNode( xsl ) );
 								xmlRoot = source.documentElement;

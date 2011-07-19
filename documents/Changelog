@@ -1,6 +1,11 @@
 ﻿===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-07-19, v1.2.1-RC2 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed minor typo and formatting. One bug regarding code typo is likely
+     never going to be executed in production. So no real impact on live
+     systems expected.
+
 Changes 2011-07-16, v1.2.1-RC1 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
