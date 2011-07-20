@@ -4,7 +4,7 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC4
+WPKG Version: 1.2.1-RC5
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2011-07-20
 Status      : release pending
@@ -14,6 +14,7 @@ Changes/fixes visible to the user:
 - Minor typo and formatting fixes.
 - Fixed order of include for XML files from sub-directories.
 - Further improvements on XML reading.
+- Fixed one more bug when reading XML files from folders.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -44,6 +45,10 @@ FIX: Fixed reading of XML files. Specifically reading the root node including
      more. The change also eliminates the requirement for XSL transformation
      in case only a single file is loaded. This might speed up single-file
      reading.
+FIX: Fixed reading multiple XML files from directory. The last commit included
+     too many optimizations and did not take into account that MSXML creates a
+     new XML document when loadXML() is used on a XML DOM object instead of
+     just modifying the existing one. So the root element has to be re-read.
 
 
 Change notes

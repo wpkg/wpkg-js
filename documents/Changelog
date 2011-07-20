@@ -1,6 +1,12 @@
 ﻿===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-07-20, v1.2.1-RC5 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed reading multiple XML files from directory. The last commit included
+     too many optimizations and did not take into account that MSXML creates a
+     new XML document when loadXML() is used on a XML DOM object instead of
+     just modifying the existing one. So the root element has to be re-read.
+
 Changes 2011-07-20, v1.2.1-RC4 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed reading of XML files. Specifically reading the root node including
      attributes. The change also includes simplified XML handling. The XML

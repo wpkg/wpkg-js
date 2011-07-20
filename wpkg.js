@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC4";
+var WPKG_VERSION = "1.2.1-RC5";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -5819,7 +5819,6 @@ function createXml(root) {
  */
 function loadXml(xmlPath, xmlDirectory) {
 	// create variable to return
-	var xmlRoot = null;
 	var rootNodeName = null;
 	var source = new ActiveXObject("Msxml2.DOMDocument.3.0");
 	var filePaths = new Array();
@@ -5886,15 +5885,15 @@ function loadXml(xmlPath, xmlDirectory) {
 					error(errorMessage);
 				}
 			} else {
-				xmlRoot = source.documentElement;
 				if(rootNodeName == null) {
-					rootNodeName = xmlRoot.tagName;
+					rootNodeName = source.documentElement.tagName;
+					// dinfo("Name of root node: " + rootNodeName);
 				}
 			}
 		} else {
 			var str = "<?xml version=\"1.0\"?>\r\n";
 			str += "<xsl:stylesheet xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\" version=\"1.0\">\r\n";
-			str += "    <xsl:output encoding=\"ISO-8859-1\" indent=\"yes\" method=\"xml\" version=\"1.0\"/>\r\n";
+			str += "    <xsl:output encoding=\"utf-8\" indent=\"yes\" method=\"xml\" version=\"1.0\"/>\r\n";
 			str += "    <xsl:template match=\"/\">\r\n";
 			str += "        <" + rootNodeName + ">\r\n";
 			str += "            <xsl:copy-of select=\""+ rootNodeName + "/child::*\"/>\r\n";
@@ -5927,7 +5926,6 @@ function loadXml(xmlPath, xmlDirectory) {
 				// try to add to root element
 				try {
 					source.loadXML(source.transformNode(xsl));
-					// xmlRoot = source.documentElement;
 				} catch (err) {
 					if (isQuitOnError()) {
 						throw new Error("Error reading file: " + filePath + "\n\n" +
@@ -5939,7 +5937,8 @@ function loadXml(xmlPath, xmlDirectory) {
 			}
 		}
 	}
-	return xmlRoot;
+	// dinfo("Collected XML data: " + xmlRoot.xml);
+	return source.documentElement;;
 }
 
 /**
