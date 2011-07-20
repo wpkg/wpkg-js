@@ -4,7 +4,7 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC3
+WPKG Version: 1.2.1-RC4
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2011-07-20
 Status      : release pending
@@ -13,6 +13,7 @@ Changes/fixes visible to the user:
 - Fixed possibility to catch "file not found" on command execution.
 - Minor typo and formatting fixes.
 - Fixed order of include for XML files from sub-directories.
+- Further improvements on XML reading.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -35,6 +36,14 @@ FIX: Potential fix for changed XML parsing where XML database file is included
      enabled. If applyMultiple is enabled then anyway all host matches are
      evaluated.
      Thanks for Marco Gaiarin for initiating the discussion.
+FIX: Fixed reading of XML files. Specifically reading the root node including
+     attributes. The change also includes simplified XML handling. The XML
+     root node name is now read from the first XML file in the list (either
+     the file passed as argument or from the first file read from the XML
+     directory). Therefore the XML root node name parameter is not needed any
+     more. The change also eliminates the requirement for XSL transformation
+     in case only a single file is loaded. This might speed up single-file
+     reading.
 
 
 Change notes

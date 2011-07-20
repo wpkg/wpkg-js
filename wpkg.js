@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC3";
+var WPKG_VERSION = "1.2.1-RC4";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -1299,7 +1299,7 @@ function createSettings() {
  * @return settings root node as stored within the file
  */
 function createSettingsFromFile(fileName) {
-	var newSettings = loadXml(settings_file, null, "wpkg");
+	var newSettings = loadXml(settings_file, null);
 	return newSettings;
 }
 
@@ -1547,7 +1547,7 @@ function getConfig() {
 		if (fso.fileExists(config_file)) {
 			try {
 				// Read in config.xml.
-				config = loadXml(config_file, null, "config");
+				config = loadXml(config_file, null);
 				if (config == null) {
 					throw new Error("Unable to parse config file!");
 				}
@@ -5815,22 +5815,15 @@ function createXml(root) {
  * @param xmlDirectory
  *            optional path to directory where XML file(s) might can be found.
  *            Specify null if you do not want to read from a directory.
- * @param rootNode
- *            The name of the root node to merge from the XML files. e.g.
- *            specify "packages" to read all "<packages>" nodes.
  * @return XML root node containing all nodes from the specified files.
  */
-function loadXml(xmlPath, xmlDirectory, rootNode) {
+function loadXml(xmlPath, xmlDirectory) {
 	// create variable to return
 	var xmlRoot = null;
+	var rootNodeName = null;
 	var source = new ActiveXObject("Msxml2.DOMDocument.3.0");
 	var filePaths = new Array();
 	
-	// Check mandatory parameters-
-	if (rootNode == null) {
-		throw new Error("Error parsing XML file. Root node name not specified!");
-	}
-
 	// Read data from specified XML directory (load all XML from folder).
 	if (xmlDirectory != null) {
 		dinfo("Trying to read XML files from directory: " + xmlDirectory);
@@ -5867,50 +5860,81 @@ function loadXml(xmlPath, xmlDirectory, rootNode) {
 	
 	for( var i=0; i < filePaths.length; i++) {
 		var filePath = filePaths[i];
-
 		dinfo("Reading XML file: " + filePath);
-		var str = "<?xml version=\"1.0\"?>\r\n";
-		str += "<xsl:stylesheet xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\" version=\"1.0\">\r\n";
-		str += "    <xsl:output encoding=\"ISO-8859-1\" indent=\"yes\" method=\"xml\" version=\"1.0\"/>\r\n";
-		str += "    <xsl:template match=\"/\">\r\n";
-		str += "        <" + rootNode + ">\r\n";
-		str += "            <xsl:copy-of select=\""+ rootNode + "/child::*\"/>\r\n";
-		str += "            <xsl:copy-of select=\"document('" +
-								filePath +
-								"')/" + rootNode + "/child::*\"/>\r\n";
-		str += "        </" + rootNode + ">\r\n";
-		str += "    </xsl:template>\r\n";
-		str += "</xsl:stylesheet>\r\n";
+		// For the first file load the file directly.
+		// This will also make sure that in case only one file is read the root
+		// element is preserved (including all attributes).
+		// If a directory is read then the root element is taken from the first
+		// XML file read.
+		if (i==0) {
+			source.async = false;
+			source.validateOnParse = false;
+			source.load(filePath);
 
-		var xsl = new ActiveXObject( "Msxml2.DOMDocument.3.0" );
-		xsl.async = false;
-		xsl.loadXML( str );
-
-		// check if load was successful
-		if (xsl.parseError.errorCode != 0) {
-			var loadError = xsl.parseError;
-			var errorMessage = "Error parsing xml '" + filePath + "': " + loadError.reason + "\n" +
-							"File      " + file.name + "\n" +
-							"Line      " + loadError.line + "\n" +
-							"Linepos   " + loadError.linepos + "\n" +
-							"Filepos   " + loadError.filepos + "\n" +
-							"srcText   " + loadError.srcText + "\n";
-			if (isQuitOnError()) {
-				throw new Error(errorMessage);
+			// check if there was an error when loading XML
+			if (source.parseError.errorCode != 0) {
+				var loadError = source.parseError;
+				var errorMessage = "Error parsing xml '" + filePath + "': " + loadError.reason + "\n" +
+								"File      " + filePath + "\n" +
+								"Line      " + loadError.line + "\n" +
+								"Linepos   " + loadError.linepos + "\n" +
+								"Filepos   " + loadError.filepos + "\n" +
+								"srcText   " + loadError.srcText + "\n";
+				if (isQuitOnError()) {
+					throw new Error(errorMessage);
+				} else {
+					error(errorMessage);
+				}
 			} else {
-				error(errorMessage);
+				xmlRoot = source.documentElement;
+				if(rootNodeName == null) {
+					rootNodeName = xmlRoot.tagName;
+				}
 			}
 		} else {
-			// try to add to root element
-			try {
-				source.loadXML( source.transformNode( xsl ) );
-				xmlRoot = source.documentElement;
-			} catch (err) {
+			var str = "<?xml version=\"1.0\"?>\r\n";
+			str += "<xsl:stylesheet xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\" version=\"1.0\">\r\n";
+			str += "    <xsl:output encoding=\"ISO-8859-1\" indent=\"yes\" method=\"xml\" version=\"1.0\"/>\r\n";
+			str += "    <xsl:template match=\"/\">\r\n";
+			str += "        <" + rootNodeName + ">\r\n";
+			str += "            <xsl:copy-of select=\""+ rootNodeName + "/child::*\"/>\r\n";
+			str += "            <xsl:copy-of select=\"document('" +
+									filePath +
+									"')/" + rootNodeName + "/child::*\"/>\r\n";
+			str += "        </" + rootNodeName + ">\r\n";
+			str += "    </xsl:template>\r\n";
+			str += "</xsl:stylesheet>\r\n";
+	
+			var xsl = new ActiveXObject( "Msxml2.DOMDocument.3.0" );
+			xsl.async = false;
+			xsl.loadXML(str);
+	
+			// Check if load was successful.
+			if (xsl.parseError.errorCode != 0) {
+				var loadError = xsl.parseError;
+				var errorMessage = "Error parsing xml '" + filePath + "': " + loadError.reason + "\n" +
+								"File      " + filePath.name + "\n" +
+								"Line      " + loadError.line + "\n" +
+								"Linepos   " + loadError.linepos + "\n" +
+								"Filepos   " + loadError.filepos + "\n" +
+								"srcText   " + loadError.srcText + "\n";
 				if (isQuitOnError()) {
-					throw new Error("Error reading file: " + filePath + "\n\n" +
-									 err.description);
+					throw new Error(errorMessage);
 				} else {
-					error("Error reading file: " + filePath + "\n" + err.description);
+					error(errorMessage);
+				}
+			} else {
+				// try to add to root element
+				try {
+					source.loadXML(source.transformNode(xsl));
+					// xmlRoot = source.documentElement;
+				} catch (err) {
+					if (isQuitOnError()) {
+						throw new Error("Error reading file: " + filePath + "\n\n" +
+										 err.description);
+					} else {
+						error("Error reading file: " + filePath + "\n" + err.description);
+					}
 				}
 			}
 		}
@@ -6086,40 +6110,40 @@ function initialize() {
 		var profiles_folder = fso.BuildPath(base, "profiles");
 		hosts_file = fso.BuildPath(base, hosts_file_name);
 		var hosts_folder = fso.BuildPath(base, "hosts");
-		nodes = loadXml(profiles_file, profiles_folder, "profiles");
+		nodes = loadXml(profiles_file, profiles_folder);
 		if (nodes == null) {
 			// cannot continue without profiles (probably network error
 			// occurred)
 			throw new Error(10, "No profiles found. Aborting");
 		}
 		setProfiles(nodes);
-		nodes = loadXml(hosts_file, hosts_folder, "wpkg");
+		nodes = loadXml(hosts_file, hosts_folder);
 		if (nodes == null) {
 			// cannot continue without hosts (probably network error occurred)
 			throw new Error(10, "No hosts found. Aborting");
 		}
 		setHosts(nodes);
 		// load packages
-		setPackages(loadXml(packages_file, packages_folder, "packages"));
+		setPackages(loadXml(packages_file, packages_folder));
 	} else {
 		packages_file = base + "/" + web_packages_file_name;
 		profiles_file = base + "/" + web_profiles_file_name;
 		hosts_file = base + "/" + web_hosts_file_name;
-		nodes = loadXml( profiles_file, null, "profiles" );
+		nodes = loadXml(profiles_file, null);
 		if (nodes == null) {
 			// cannot continue without profiles (probably network error
 			// occurred)
 			throw new Error(10, "No profiles found. Aborting");
 		}
 		setProfiles(nodes);
-		nodes = loadXml( hosts_file, null, "wpkg" );
+		nodes = loadXml(hosts_file, null);
 		if (nodes == null) {
 			// cannot continue without hosts (probably network error occurred)
 			throw new Error(10, "No hosts found. Aborting");
 		}
 		setHosts(nodes);
 		// load packages
-		setPackages(loadXml( packages_file , null, "packages"));
+		setPackages(loadXml(packages_file, null));
 	}
 	// set profile-based log level (if available)
 	var profileLogLevel = getProfilesLogLevel();
