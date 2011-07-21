@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC5
+WPKG Version: 1.2.1-RC6
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-07-20
+Date        : 2011-07-21
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -15,6 +15,7 @@ Changes/fixes visible to the user:
 - Fixed order of include for XML files from sub-directories.
 - Further improvements on XML reading.
 - Fixed one more bug when reading XML files from folders.
+- Extended host attribute matching for checks.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -49,6 +50,22 @@ FIX: Fixed reading multiple XML files from directory. The last commit included
      too many optimizations and did not take into account that MSXML creates a
      new XML document when loadXML() is used on a XML DOM object instead of
      just modifying the existing one. So the root element has to be re-read.
+NEW: Added extended host matching for <check /> nodes. This enables to specify
+     checks like:
+     <check type="uninstall"
+            condition="exists"
+            path="Mozilla Firefox 5.0.1 (x86 en-US)"
+            architecture="x86"
+     />
+     <check type="uninstall"
+            condition="exists"
+            path="Mozilla Firefox 5.0.1 (x64 en-US)"
+            architecture="x64"
+     />
+
+     So you can specify individual checks based on specific host matches like
+     the host architecture, OS or other attributes.
+     Thanks to "cleitet" for suggestion. Fixes bug 205.
 
 
 Change notes

@@ -1,6 +1,24 @@
 ﻿===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-07-21, v1.2.1-RC6 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: Added extended host matching for <check /> nodes. This enables to specify
+     checks like:
+     <check type="uninstall"
+            condition="exists"
+            path="Mozilla Firefox 5.0.1 (x86 en-US)"
+            architecture="x86"
+     />
+     <check type="uninstall"
+            condition="exists"
+            path="Mozilla Firefox 5.0.1 (x64 en-US)"
+            architecture="x64"
+     />
+
+     So you can specify individual checks based on specific host matches like
+     the host architecture, OS or other attributes.
+     Thanks to "cleitet" for suggestion. Fixes bug 205.
+
 Changes 2011-07-20, v1.2.1-RC5 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed reading multiple XML files from directory. The last commit included
      too many optimizations and did not take into account that MSXML creates a

@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC5";
+var WPKG_VERSION = "1.2.1-RC6";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -1162,7 +1162,7 @@ function checkCondition(checkNode) {
 			throw new Error("Condition is null for a logical check.");
 		}
 
-		var subcheckNodes = checkNode.selectNodes("check");
+		var subcheckNodes = getChecks(checkNode);
 
 		switch (checkCond) {
 		case "not":
@@ -2190,7 +2190,7 @@ function getHostsApplying() {
 	
 							// splitvalues
 							// dinfo("Trying to match IP '" + ipAddress + "' to " +
-							// 	  "'" + matchPattern + "'");
+							// "'" + matchPattern + "'");
 							var splitIP = ipAddress.split(".");
 							var splitPattern = hostNameAttribute.split(".");
 							// check if format was correct
@@ -2611,13 +2611,18 @@ function getPackagePrecheckPolicyDowngrade(packageNode) {
 }
 
 /**
- * Returns 'check' XML node array on a given package XML node
+ * Returns an array of <check /> XML sub-nodes on a given XML node.
+ * In case extended host matching attributes are used only the checks whoch match the
+ * current host are returned.
  * 
- * @return XML node array on a given package XML node containing all package
- *         checks. returns empty array if no checks are defined
+ * @param xmlNode The XML node from which all 'check' sub-nodes are read
+ * @return Array of XML nodes containing all 'check'-nodes which match to the current host.
+ *         Returns empty array if no checks are defined.
+ *         If extended host matching attributes like "hostname", "os" or similar are used
+ *         then checks which do not match the current host are not returned.
  */
-function getPackageChecks(packageNode) {
-	return packageNode.selectNodes("check");
+function getChecks(xmlNode) {
+	return getHostMatches(xmlNode.selectNodes("check"));
 }
 
 /**
@@ -4077,7 +4082,7 @@ function installPackage(packageNode) {
 			}
 
 			// packages with checks have to pass the isInstalled() test
-			if (getPackageChecks(packageNode).length > 0 && !isInstalled(packageNode)) {
+			if (getChecks(packageNode).length > 0 && !isInstalled(packageNode)) {
 				// package failed for now
 				success = false;
 
@@ -4363,7 +4368,7 @@ function isInstalled(packageNode) {
 	dinfo ("Checking existence of package: " + packageName);
 
 	// Get a list of checks to perform before installation.
-	var checkNodes = getPackageChecks(packageNode);
+	var checkNodes = getChecks(packageNode);
 
 	// When there are no check conditions, say "not installed".
 	if (checkNodes.length == 0) {
@@ -4779,7 +4784,7 @@ function removePackage(packageNode) {
 				success = false;
 			} else {
 				// Get a list of checks to perform before installation.
-				var checkNodes = getPackageChecks(packageNode);
+				var checkNodes = getChecks(packageNode);
 
 				if (checkNodes.length != 0) {
 					// package not installed - remove from local settings file
