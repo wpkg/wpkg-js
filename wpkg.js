@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC6";
+var WPKG_VERSION = "1.2.1-RC7";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -1603,9 +1603,10 @@ function getDownloads(xmlNode, downloadsArray) {
 	// Just hide download nodes in case downloads are disabled.
 	if (!isNoDownload()) {
 		var downloads = xmlNode.selectNodes("download");
-		if (downloads != null && downloads.length > 0) {
-			for(var i=0; i<downloads.length; i++) {
-				downloadsArray.push(downloads[i]);
+		if (downloads != null) {
+			var matchingDownloads = getHostMatches(downloads, true);
+			for(var i=0; i<matchingDownloads.length; i++) {
+				downloadsArray.push(matchingDownloads[i]);
 			}
 		}
 	}
@@ -2464,8 +2465,9 @@ function getPackageChained(packageNode, packageList) {
 	if(packageNode != null) {
 		var includeNodes = packageNode.selectNodes("chain");
 		if (includeNodes != null) {
-			for (var i=0; i < includeNodes.length; i++) {
-				var dependId = includeNodes[i].getAttribute("package-id");
+			matchingChainNodes = getHostMatches(includeNodes, true);
+			for (var i=0; i < matchingChainNodes.length; i++) {
+				var dependId = matchingChainNodes[i].getAttribute("package-id");
 
 				// convert to lower case if case-insensitive mode is on
 				if (dependId != null) {
@@ -2718,8 +2720,10 @@ function getPackageDependencies(packageNode, packageList) {
 	if(packageNode != null) {
 		var dependNodes = packageNode.selectNodes("depends");
 		if (dependNodes != null) {
-			for (var i=0; i < dependNodes.length; i++) {
-				var dependId = dependNodes[i].getAttribute("package-id");
+			// Get only dependencies which match the current host.
+			var matchingDependNodes = getHostMatches(dependNodes, true);
+			for (var i=0; i < matchingDependNodes.length; i++) {
+				var dependId = matchingDependNodes[i].getAttribute("package-id");
 
 				// convert to lower case if case-insensitive mode is on
 				if (dependId != null) {
@@ -2780,8 +2784,9 @@ function getPackageIncludes(packageNode, packageList) {
 	if(packageNode != null) {
 		var includeNodes = packageNode.selectNodes("include");
 		if (includeNodes != null) {
-			for (var i=0; i < includeNodes.length; i++) {
-				var dependId = includeNodes[i].getAttribute("package-id");
+			var matchingIncludeNodes = getHostMatches(includeNodes, true);
+			for (var i=0; i < matchingIncludeNodes.length; i++) {
+				var dependId = matchingIncludeNodes[i].getAttribute("package-id");
 
 				// convert to lower case if case-insensitive mode is on
 				if (dependId != null) {
@@ -7179,16 +7184,17 @@ function exec(cmd, timeout, workdir) {
 		}
 		dinfo(executeMessage + ".");
 		var shellExec = shell.exec(cmd);
+		var startTime = (new Date()).getTime();
 
 		// close STDIN channel as we won't write to it and some command like
 		// PowerShell might wait for it to be closed on exit
 		shellExec.StdIn.close();
 
-		var count = 0;
+		var timeUsed = 0;
+		var timeoutMilliseconds = timeout * 1000;
+		var increment = 10;
+		var incrementMax = 1000;
 		while (shellExec.status == 0) {
-			WScript.sleep(1000);
-			count++;
-
 			/*
 			 * Unfortunately WSH is terribly broken when handling I/O streams from processes. AtEndOfStream blocks as
 			 * well as ReadAll(), Read(x) and ReadLine(). So it's impossible to fetch STDOUT/ STDERR without blocking
@@ -7207,7 +7213,21 @@ function exec(cmd, timeout, workdir) {
 			 * (!shellExec.StdErr.AtEndOfStream) { dinfo("STDERR: " + shellExec.StdErr.ReadAll()); }
 			 */
 
-			if (count >= timeout) {
+			for(var i=0; i < 10 && shellExec.status == 0 && timeUsed < timeoutMilliseconds; i++) {
+				WScript.sleep(increment);
+				timeUsed += increment;
+			}
+
+			if (shellExec.status != 0) {
+				break;
+			}
+			increment = increment * 10;
+			if(increment > incrementMax) {
+				increment = incrementMax;
+			}
+			// Update time used to get real time used
+			timeUsed = (new Date()).getTime() - startTime;
+			if (timeUsed >= timeoutMilliseconds) {
 				throw new Error("Timeout reached while executing.");
 			}
 		}
@@ -7229,8 +7249,8 @@ function exec(cmd, timeout, workdir) {
 	} finally {
 		// If process is not terminated then make sure it's terminated now.
 		if (shellExec != null && shellExec.status == 0) {
-            shellExec.Terminate();
-        }
+			shellExec.Terminate();
+		}
 	}
 }
 
@@ -7427,7 +7447,7 @@ function getRegistrySubkeys(parentKey, subLevels) {
 	try {
 		// Getting registry access object.
 		var locator = new ActiveXObject("WbemScripting.SWbemLocator");
-		var service = locator.ConnectServer(null, "root\\default");
+		var service = locator.ConnectServer(".", "root\\default");
 		var regProvider = service.Get("StdRegProv");
 
 		var enumKeyMethod = regProvider.Methods_.Item("EnumKey");
@@ -7997,7 +8017,7 @@ function scanUninstallKeys(nameSearched) {
 				// first try direct 1:1 matching
 				if (displayName == nameSearched) {
 					dinfo("Uninstall entry '" + displayName +
-							"' matches string '" + nameSearched+  "'.");
+							"' matches string '" + nameSearched + "'.");
 					uninstallPath.push(registryPath);
 					break;
 				} else if(regularExpression) {
