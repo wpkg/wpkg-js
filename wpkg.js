@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC7";
+var WPKG_VERSION = "1.2.1-RC8";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -5857,6 +5857,8 @@ function loadXml(xmlPath, xmlDirectory) {
 					filePaths.push(filePath);
 				}
 			}
+			// Sort files by name (ASCII order).
+			filePaths.sort(null);
 		} else {
 			dinfo("Specified XML directory does not exist: " + xmlDirectory);
 		}
@@ -5866,7 +5868,7 @@ function loadXml(xmlPath, xmlDirectory) {
 	if (xmlPath != null) {
 		filePaths.push(xmlPath.replace( /\\/g, "/" ));
 	}
-	
+
 	for( var i=0; i < filePaths.length; i++) {
 		var filePath = filePaths[i];
 		dinfo("Reading XML file: " + filePath);

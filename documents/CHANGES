@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC7
+WPKG Version: 1.2.1-RC8
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-08-02
+Date        : 2011-08-19
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -19,6 +19,7 @@ Changes/fixes visible to the user:
 - Ext. host attribute matching for dependencies, chain, includes and downloads.
 - Fixed English LCID message in config.xml.
 - Speed up termination of short-running tasks.
+- Fixed literal sorting of XML files during read from directory.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -110,6 +111,28 @@ FIX: Fixed long execution run times if many short-running external commands are
      This allows short-running tasks to terminate quickly while preventing high
      WPKG load for monitoring on long-lasting tasks.
      Fixes bug 233. Thanks to Malte Starostik für suggestion.
+FIX: XML files read from directories (e.g. hosts/*.xml, profiles/*.xml or
+     packages/*.xml) have not been explcitly sorted. So the order of reading
+     was depending on the OS and not strictly defined.
+     Now all files are added to an array which is sorted in literal (ASCII)
+     order. Keep in mind if you number your files that sort oder is literally
+     and not numerically. So if you name your files "1.xml, 2,xml, 3.xml,
+     10.xml, 11.xml, 20.xml" then the sort order will be:
+     - 1.xml
+     - 10.xml
+     - 11.xml
+     - 2.xml
+     - 20.xml
+     - 3.xml
+     To prevent this try keeping the same amount of digits:
+     - 01.xml
+     - 02.xml
+     - 03.xml
+     - 10.xml
+     - 11.xml
+     - 20.xml
+     Thanks to Donny Brooks who seems to have noticed first that the ordering
+     somehow goes wrong for him.
 
 
 Change notes

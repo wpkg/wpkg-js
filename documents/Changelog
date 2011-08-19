@@ -1,6 +1,30 @@
 ﻿===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-08-19, v1.2.1-RC8 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: XML files read from directories (e.g. hosts/*.xml, profiles/*.xml or
+     packages/*.xml) have not been explcitly sorted. So the order of reading
+     was depending on the OS and not strictly defined.
+     Now all files are added to an array which is sorted in literal (ASCII)
+     order. Keep in mind if you number your files that sort oder is literally
+     and not numerically. So if you name your files "1.xml, 2,xml, 3.xml,
+     10.xml, 11.xml, 20.xml" then the sort order will be:
+     - 1.xml
+     - 10.xml
+     - 11.xml
+     - 2.xml
+     - 20.xml
+     - 3.xml
+     To prevent this try keeping the same amount of digits:
+     - 01.xml
+     - 02.xml
+     - 03.xml
+     - 10.xml
+     - 11.xml
+     - 20.xml
+     Thanks to Donny Brooks who seems to have noticed first that the ordering
+     somehow goes wrong for him.
+
 Changes 2011-08-02, v1.2.1-RC7 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: Added extended host attribute matching support for the following package
      notes:
