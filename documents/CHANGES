@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC8
+WPKG Version: 1.2.1-RC9
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-08-19
+Date        : 2011-08-27
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -20,6 +20,10 @@ Changes/fixes visible to the user:
 - Fixed English LCID message in config.xml.
 - Speed up termination of short-running tasks.
 - Fixed literal sorting of XML files during read from directory.
+- Updated logfile handling.
+- Enhanced command-line parsing.
+- Added qualifiers for command-line switches.
+- Added lcidOS advanced host matching attribute.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -133,6 +137,33 @@ FIX: XML files read from directories (e.g. hosts/*.xml, profiles/*.xml or
      - 20.xml
      Thanks to Donny Brooks who seems to have noticed first that the ordering
      somehow goes wrong for him.
+MOD: Updated log file handling. Now there is no intermediate local log file
+     created any more. Instead a log is kept in memory as long as the log file
+     is not initialized. If anything goes wrong WPKG still tries to flush the
+     logs at least to a log file in %TEMP%.
+     This potentially increases efficiency and execution speed slightly.
+MOD: Enhanced parsing of command-line parameters.
+     Enhances efficiency and potentially increases startup speed.
+MOD: Added possibility to add true/false qualifiers to explicitly enable or
+     disable a value on command line. As requested in bug 234.
+     For example the following parameters are now supported:
+     /quiet           Enables quiet mode.
+     /quiet:true      Same as above. Enables quiet mode.
+     /quiet:false     Explicitly disables quiet mode.
+     /nonotify        Disable user notification.
+     /nonotify:true   Same as above. Disables user notifications.
+     /nonotify:false  Explicitly re-enable user notifications.
+     ...
+     Check 'cscript wpkg.js /help' for details.
+     Thanks to Ben Hay for reporting.
+NEW: Added new advanced host matching attribute "lcidOS" which matches against
+     the executing host InstallLanguage attribute found at
+     HKLM\SYSTEM\CurrentControlSet\Control\Nls\Language.
+     The use is identical to all other advanced host matching attributes.
+     e.g.
+     <install cmd="..." os="..." lcidOS="409" />
+     <upgrade cmd="..." os="..." lcidOS="409" />
+     Implemented as requested by Stefan Pendl and "grigribou".
 
 
 Change notes

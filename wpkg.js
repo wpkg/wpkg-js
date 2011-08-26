@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC8";
+var WPKG_VERSION = "1.2.1-RC9";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -70,33 +70,33 @@ var message = "" +
 "	Set the local or remote path to find the xml input files. \n" +
 "	Can also be set to a web URL for direct XML retrieval from wpkg_web. \n" +
 "\n" +
-"/dryrun \n" +
-"	Do not execute any actions. Implies /debug. \n" +
+"/dryrun[:<true>|<false>] \n" +
+"	Do not execute any actions. Implies debug mode. \n" +
 "\n" +
-"/quiet \n" +
+"/quiet[:<true>|<false>] \n" +
 "	Use the event log to record all error/status messages. Use this when \n" +
 "	running unattended. \n" +
 "\n" +
-"/nonotify \n" +
+"/nonotify[:<true>|<false>] \n" +
 "	Logged in users are not notified about impending updates. \n" +
 "\n" +
-"/noreboot \n" +
+"/noreboot[:<true>|<false>] \n" +
 "	System does not reboot regardless of need. \n" +
 "\n" +
-"/quitonerror \n" +
+"/quitonerror[:<true>|<false>] \n" +
 "	Quit execution if the installation of any package was unsuccessful \n" +
 "	(default: install next package and show the error summary). \n" +
 "\n" +
-"/sendStatus \n" +
+"/sendStatus[:<true>|<false>] \n" +
 "	Send status messages on STDOUT which can be parsed by calling program to \n" +
 "	display status information to the user. \n" +
 "\n" +
-"/noUpgradeBeforeRemove \n" +
+"/noUpgradeBeforeRemove[:<true>|<false>] \n" +
 "	Usually WPKG upgrades a package to the latest available version before it \n" +
 "	removes the package. This allows administrators to fix bugs in the package \n" +
 "	and assure proper removal.\n" +
 "\n" +
-"/applymultiple \n" +
+"/applymultiple[:<true>|<false>] \n" +
 "	Apply profiles of all host nodes with matching attributes. \n" +
 "	Only first matching host node is returned if not switched on. \n" +
 "	This parameter must be used with caution, it can break existing setup. \n" +
@@ -118,13 +118,13 @@ var message = "" +
 "	Force the name of the profile to use. If not specified, the profile to use \n" +
 "	is looked up in hosts.xml. \n" +
 "\n" +
-"/debug or /verbose \n" +
+"/debug[:<true>|<false>] or /verbose[:<true>|<false>] \n" +
 "	Enable debug output. Please note that this parameter only influences \n" +
 "	notification and event log output. It does not affect the logging level. \n" +
 "	It is possible to get debug-level output even without using this \n" +
 "	switch. \n" +
 "\n" +
-"/force \n" +
+"/force[:<true>|<false>] \n" +
 "	When used in conjunction with /synchronize WPKG will ignore the local \n" +
 "	settings file (wpkg.xml) and re-build the database with installed \n" +
 "	packages. \n" +
@@ -132,7 +132,7 @@ var message = "" +
 "	package even if not all packages which depend on the one to be removed \n" +
 "	could be removed. \n" +
 "\n" +
-"/forceinstall \n" +
+"/forceinstall[:<true>|<false>] \n" +
 "	Force installation over existing packages. \n" +
 "\n" +
 "/host:<hostname> \n" +
@@ -153,7 +153,7 @@ var message = "" +
 "	Name of the group the computer must belongs to instead of reading it from \n" +
 "	the executing host. \n" +
 "\n" +
-"/ignoreCase\n" +
+"/ignoreCase[:<true>|<false>] \n" +
 "	Disable case sensitivity of packages and profiles. Therefore you can \n" +
 "	assign the package 'myapp' to a profile while only a package 'MyApp' is \n" +
 "	defined within the packages. \n" +
@@ -163,7 +163,7 @@ var message = "" +
 "		  Therefore you will only see lowercase entries within the log files \n" +
 "		  and also within the local package database. \n" +
 "\n" +
-"/logAppend \n" +
+"/logAppend[:<true>|<false>] \n" +
 "	Append log files instead of overwriting existing files. \n" +
 "	NOTE: You can specify a log file pattern which will create a new file on \n" +
 "	each run. Appending logs might cause problems with some log rotation \n" +
@@ -215,7 +215,7 @@ var message = "" +
 "			need to escape backslashes: \n" +
 "			e.g. '\\\\server\\share\\directory'. \n" +
 "\n" +
-"/noforcedremove \n" +
+"/noforcedremove[:<true>|<false>] \n" +
 "	Do not remove packages from local package database if remove fails even \n" +
 "	if the package does not exist in the package database on the server and \n" +
 "	is not referenced within the profile. \n" +
@@ -230,7 +230,7 @@ var message = "" +
 "	uninstall-retry on next boot) just remove it from the profile but do not \n" +
 "	completely delete it from the package database. \n" +
 "\n" +
-"/noremove \n" +
+"/noremove[:<true>|<false>] \n" +
 "	Disable the removal of all packages. If used in conjunction with the \n" +
 "	/synchronize parameter it will just add packages but never remove them. \n" +
 "	Instead of removing a list of packages which would have been removed \n" +
@@ -244,11 +244,11 @@ var message = "" +
 "	which do not specify any checks. Such packages will remain in the local \n" +
 "	settings database even if the software has been removed manually. \n" +
 "\n" +
-"/noDownload \n" +
+"/noDownload[:<true>|<false>] \n" +
 "	Ignore all download nodes in packages. \n" +
 "	Useful for testing and in case your download targets already exist. \n" +
 "\n" +
-"/norunningstate \n" +
+"/norunningstate[:<true>|<false>] \n" +
 "	Do not export the running state to the registry. \n" +
 "\n" +
 "/rebootcmd:<option> \n" +
@@ -452,6 +452,9 @@ var logfileHandler = null;
 /** path to the log file (corresponds to logfileHandler) */
 var logfilePath = null;
 
+/** store whether log file was opened in append mode */
+var logfileAppendMode = logAppend;
+
 /** stores if the user was notified about start of actions */
 var was_notified = false;
 
@@ -494,8 +497,12 @@ var applyingProfiles = null;
 /** caches the host node entries applying to the current host */
 var applyingHostNodes = null;
 
-/** stores the locale ID (LCID) which applies for the local machine */
+/** stores the locale ID (LCID) which applies for the local executing user */
 var LCID = null;
+
+/** stores the locale ID (LCID) which applies for the local machine */
+var LCIDOS = null;
+
 
 /** caches the language node applying to the current system locale */
 var languageNode = null;
@@ -504,7 +511,10 @@ var languageNode = null;
 var logLevel = null;
 
 /** actual value for log level */
-var logLevelValue = 0x03;
+var logLevelValue = 0xFF;
+
+/** buffer to store log entries while no real log file is available */
+var logBuffer = "";
 
 /** declare quiet mode variable */
 var quiet = null;
@@ -513,7 +523,7 @@ var quiet = null;
 var profilesApplying = null;
 
 /** current value of quiet operation flag */
-var quietMode = false;
+var quietMode = quietDefault;
 
 /** stores if a postponed reboot is scheduled */
 var postponedReboot = false;
@@ -564,6 +574,7 @@ var x64 = null;
 try {
 	main();
 } catch (e) {
+	// Log error message.
 	error("Message:      " + e.message + "\n" +
 			"Description:  " + e.description + "\n" +
 			"Error number: " + hex(e.number) + "\n" +
@@ -571,6 +582,10 @@ try {
 			"Line:         " + e.lineNumber + "\n"
 			);
 	notifyUserFail();
+	// Make sure log is initialized to write the output.
+	if (logBuffer != null) {
+		initializeLog();
+	}
 	exit(2);
 }
 
@@ -578,33 +593,25 @@ try {
  * Main execution method. Actually runs the script
  */
 function main() {
-	// do not open pop-up window while initializing
+	// Do not open pop-up window while initializing.
 	setQuiet(true);
 
-	// initialize configuration (read and set values)
-	initializeConfig();
-
-	// parse command-line parameters
-	parseArguments(getArgv());
-
-	// print version number
+	// Print version number.
 	dinfo("WPKG " + WPKG_VERSION + " starting...");
 
-	if (!isNoRunningState()) {
-		setRunningState("true");
-	}
+	// Initialize WPKG internals.
 	initialize();
-
-	// Save a snapshot of the current environment
+	
+	// Save a snapshot of the current environment.
 	saveEnv();
 
 	// Process command line arguments to determine course of action.
 	// Get special purpose argument lists.
 	var argv = getArgv();
 	var argn = argv.Named;
-	var argu = argv.Unnamed;
-	if (argn("query") != null) {
-		var arg = argn("query").slice(0,1);
+	// var argu = argv.Unnamed;
+	if (argn.Item("query") != null) {
+		var arg = argn.Item("query").slice(0,1);
 		if (arg == "a") {
 			queryAllPackages();
 		} else if (arg == "i") {
@@ -614,26 +621,26 @@ function main() {
 		} else if (arg == "u") {
 			queryUpgradablePackages();
 		}
-	} else if (argn("show") != null) {
-		var requestedPackageName = argn("show");
+	} else if (argn.Item("show") != null) {
+		var requestedPackageName = argn.Item("show");
 		// if case sensitive mode is disabled convert package name to lower case
 		if (!isCaseSensitive()) {
 			requestedPackageName = requestedPackageName.toLowerCase();
 		}
 		var message = queryPackage(getPackageNodeFromAnywhere(requestedPackageName));
 		info(message);
-	} else if (argn("install") != null) {
-		var packageList = argn("install").split(",");
+	} else if (argn.Item("install") != null) {
+		var packageList = argn.Item("install").split(",");
 		for (var iPackage=0; iPackage < packageList.length; iPackage++) {
 			installPackageName(packageList[iPackage]);
 		}
-	} else if (argn("remove") != null) {
-		var packageList = argn("remove").split(",");
+	} else if (argn.Item("remove") != null) {
+		var packageList = argn.Item("remove").split(",");
 		for (var iPackage=0; iPackage < packageList.length; iPackage++) {
 			removePackageName(packageList[iPackage]);
 		}
-	} else if (argn("upgrade") != null) {
-		var packageList = argn("upgrade").split(",");
+	} else if (argn.Item("upgrade") != null) {
+		var packageList = argn.Item("upgrade").split(",");
 		for (var iPackage=0; iPackage < packageList.length; iPackage++) {
 			installPackageName(packageList[iPackage]);
 		}
@@ -1873,11 +1880,11 @@ function getHostNodeDescription(hostNode) {
 	for (var i=0; i<attrsKeys.length; i++) {
 		var attrName = attrsKeys[i];
 		var attrValue = hostNodeAttrs.Item(attrName);
-		attrDesc.push(attrName + "=" + attrValue);
+		attrDesc.push(attrName + "='" + attrValue + "'");
 	}
 	// Convert array to comma-separated list
-	// 'attr1=value1','attr2=value2'
-	return attrDesc.join("','");
+	// attr1='value1',attr2='value2'
+	return attrDesc.join(",");
 }
 
 
@@ -1902,6 +1909,7 @@ function getHostInformation() {
 		hostAttributes.Add("domainname", getDomainName());
 		hostAttributes.Add("groups", getHostGroups());
 		hostAttributes.Add("lcid", getLocale());
+		hostAttributes.Add("lcidOS", getLocaleOS());
 
 		// Print information found for debug purposes.
 		dinfo("Host properties: "
@@ -1911,7 +1919,8 @@ function getHostInformation() {
 			+ "ipaddresses='" + hostAttributes.Item("ipaddresses").join(",") + "'\n"
 			+ "domain name='" + hostAttributes.Item("domainname") + "'\n"
 			+ "groups='" + hostAttributes.Item("groups").join(",") + "'\n"
-			+ "lcid='" + hostAttributes.Item("lcid") + "'"
+			+ "lcid='" + hostAttributes.Item("lcid") + "'\n"
+			+ "lcidOS='" + hostAttributes.Item("lcidOS") + "'"
 		);
 	}
 	return hostAttributes;
@@ -1955,7 +1964,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 	if (xmlNodes == null || xmlNodes.length <= 0) {
 		return applyingNodes;
 	}
-	
+
 	// Fetch current host attributes.
 	var globalHostInformation = getHostInformation();
 
@@ -2073,7 +2082,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 						break;
 
 					case "lcid":
-						// Check whether any LCID matches the current host.
+						// Check whether any LCID matches the current host executing user LCID.
 						if (xmlNodeAttrValue != null) {
 							attributeMatchFound = false;
 							var attributeLCIDs = xmlNodeAttrValue.split(",");
@@ -2081,7 +2090,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 								// check if it corresponds to the system LCID
 								var currentLcid = trimLeadingZeroes(trim(attributeLCIDs[iLCID]));
 								if (currentLcid == hostInformation.Item("lcid")) {
-									dinfo("Required LCID match found. LCID '" + currentLcid + "' matches current host.");
+									dinfo("Required LCID match found. LCID '" + currentLcid + "' matches current user LCID.");
 									attributeMatchFound = true;
 									break;
 								}
@@ -2094,6 +2103,27 @@ function getHostMatches(xmlNodes, getAllMatches) {
 						}
 						break;
 
+					case "lcidOS":
+						// Check whether any LCID matches the current host OS LCID.
+						if (xmlNodeAttrValue != null) {
+							attributeMatchFound = false;
+							var attributeLCIDs = xmlNodeAttrValue.split(",");
+							for (var iLCIDOS=0; iLCIDOS < attributeLCIDs.length; iLCIDOS++) {
+								// check if it corresponds to the system LCID
+								var currentLcid = trimLeadingZeroes(trim(attributeLCIDs[iLCIDOS]));
+								if (currentLcid == hostInformation.Item("lcidOS")) {
+									dinfo("Required LCID match found. LCID '" + currentLcid + "' matches current host LCID.");
+									attributeMatchFound = true;
+									break;
+								}
+							}
+							// Check if any LCID matched the current host.
+							if (!attributeMatchFound) {
+								dinfo("None of the required LCID values (" + xmlNodeAttrValue +
+										") matched the current host LCID of '" + hostInformation.Item("lcid") + "'.");
+							}
+						}
+						break;
 						
 					default:
 						// perform simple regular expression match of
@@ -2370,7 +2400,7 @@ function getHostsVariables(dictionary) {
 	for (var iHostNode=0; iHostNode < hostNodes.length; iHostNode++) {
 		var hostNode = hostNodes[iHostNode];
 		var hostNodeDescr = getHostNodeDescription(hostNode);
-		dinfo("Reading variables from host: '" + hostNodeDescr) + "'.";
+		dinfo("Reading variables from host: " + hostNodeDescr);
 		// make sure variables is either assigned or created
 		var variables;
 		if (dictionary == null) {
@@ -6023,11 +6053,16 @@ function cleanup() {
 	// no need as we save on each settings modification now.
 	// saveSettings();
 
+	// If there is still something in the log buffer write it to a file.
+	if (logBuffer != null) {
+		initializeLog();
+	}
+
 	// close log file
 	// do not close the file if reboot is in progress
 	// this is done since there might still be some writes to the file
 	// before the reboot actually takes place
-	if (getLogLevel() > 0 && !rebooting && logfileHandler != null) {
+	if (getLogLevel() > 0 && !rebooting && getLogFile() != null) {
 		// close the log
 		getLogFile().Close();
 	}
@@ -6073,6 +6108,17 @@ function exit(exitCode) {
  * Initializes the system, all required variables...
  */
 function initialize() {
+	// Initialize configuration (read and set values).
+	initializeConfig();
+
+	// Parse command-line parameters.
+	parseArguments(getArgv());
+
+	// Set quiet mode to desired value.
+	if (quiet != null) {
+		setQuiet(quiet);
+	}
+	
 	// get argument list
 	var argv = getArgv();
 	// Get special purpose argument lists.
@@ -6086,26 +6132,21 @@ function initialize() {
 	var isWeb = false;
 	var base = "";
 
-	if (argn("base") != null) {
-		base = argn("base");
-		if(httpregex.test(base)) {
-			isWeb = true;
-		} else {
-			isWeb = false;
-			base = fso.GetAbsolutePathName(base);
-		}
+	if(httpregex.test(wpkg_base)) {
+		isWeb = true;
+		base = wpkg_base;
 	} else {
-		if(httpregex.test(wpkg_base)) {
-			isWeb = true;
-			base = wpkg_base;
-		} else {
-			// Use the executing location of the script as the default base
-			// path.
-			isWeb = false;
+		// Use the executing location of the script as the default base
+		// path.
+		isWeb = false;
+		if (wpkg_base == "") {
 			var path = WScript.ScriptFullName;
 			base = fso.GetParentFolderName(path);
+		} else {
+			base = fso.GetAbsolutePathName(wpkg_base);
 		}
 	}
+
 	dinfo("Base directory is '" + base + "'.");
 	dinfo("Log level is " + getLogLevel());
 
@@ -6161,12 +6202,12 @@ function initialize() {
 	if (profileLogLevel != null) {
 		setLogLevel(profileLogLevel);
 	}
-	// now all parameters are set to build the final log file name
-	// even if [PROFILE] is used
-	if (logfileHandler != null) {
-		// only needs to be re-initialized if it has not yet been opened
-		initializeLog();
-	}
+
+	// Now all parameters are set to build the final log file name
+	// even if [PROFILE] is used.
+	// WScript.Echo("Initializing Log");
+	// WScript.Echo("Buffer: " + logBuffer);
+	initializeLog();
 
 	// our settings file is located in System32
 	var SystemFolder = 1;
@@ -6295,13 +6336,20 @@ function initializeConfig() {
 			eval ( name + " = \"" + value + "\"" );
 		}
 	}
-	// expand environment variables
+	// Expand environment variables.
 	var wshShell = new ActiveXObject("WScript.Shell");
 	if(rebootCmd != null) {
 		rebootCmd = wshShell.ExpandEnvironmentStrings(rebootCmd);
 	}
 	if(logfilePattern != null) {
 		logfilePattern = wshShell.ExpandEnvironmentStrings(logfilePattern);
+	}
+
+	// Check if log level shall be altered.
+	if (logLevel != null) {
+		setLogLevel(logLevel);
+	} else {
+		setLogLevel(logLevelDefault);
 	}
 }
 
@@ -6312,153 +6360,189 @@ function initializeConfig() {
  */
 function initializeLog() {
 	// only initialize a log file if log level is greater than 0
-	if (getLogLevel() > 0) {
-		/** stores the existing filehandler at method entry */
+	if (getLogLevel() <= 0) {
+		if (logfileHandler != null) {
+			logfileHandler.Close();
+			logfileHandler = null;
+		}
+		logfilePath = null;
+		return;
+	}
+
+	/** stores the new filehandler created during this execution */
+	var newLogfileHandler = null;
+	var newLogfilePath = null;
+	var newLogfileAppendMode = false;
+
+	/** file system object */
+	var fso = new ActiveXObject("Scripting.FileSystemObject");
+
+	// try to initialize real log file
+	try {
+		// build log file name
+		var today = new Date();
+		var year = today.getFullYear();
+		var month = today.getMonth() + 1;
+		var day = today.getDate();
+		var hour = today.getHours();
+		var minute = today.getMinutes();
+		var second = today.getSeconds();
+		if (month < 10) {
+			month = "0" + month;
+		}
+		if (day < 10) {
+			day = "0" + day;
+		}
+		if (hour < 10) {
+			hour = "0" + hour;
+		}
+		if (minute < 10) {
+			minute = "0" + minute;
+		}
+		if (second < 10) {
+			second = "0" + second;
+		}
+
+		var logFileName = getLogfilePattern().replace(new RegExp("\\[HOSTNAME\\]", "g"), getHostname());
+		logFileName = logFileName.replace(new RegExp("\\[YYYY\\]", "g"), year);
+		logFileName = logFileName.replace(new RegExp("\\[MM\\]", "g"), month);
+		logFileName = logFileName.replace(new RegExp("\\[DD\\]", "g"), day);
+		logFileName = logFileName.replace(new RegExp("\\[hh\\]", "g"), hour);
+		logFileName = logFileName.replace(new RegExp("\\[mm\\]", "g"), minute);
+		logFileName = logFileName.replace(new RegExp("\\[ss\\]", "g"), second);
+		// only apply profile if required
+		/*
+		 * NOTE: In case profiles.xml is not valid this will quit the script on getProfile() call while keeping the
+		 * temporary local log file handler. As a result errors at initialization will be logged to local log only. So
+		 * make sure not to use the [PROFILE] placeholder if you like to remote- initialization logs (e.g. missing XML
+		 * files).
+		 */
+		var regularExp = new RegExp("\\[PROFILE\\]", "g");
+		if (regularExp.test(logFileName)) {
+			// this will throw an error if profile is not available yet
+			var profileList = getProfileList();
+			// concatenate profile names or throw error if no names
+			// available
+			if (profileList.length > 0) {
+				var allProfiles = "";
+				for (var i=0; i<profileList.length; i++) {
+					if (allProfiles == "") {
+						allProfiles = profileList[i];
+					} else {
+						allProfiles += "-" + profileList[i];
+					}
+				}
+				logFileName = logFileName.replace(regularExp, allProfiles);
+			} else {
+				throw new Error("Profile information not available.");
+			}
+		}
+
+		if (log_file_path == null || log_file_path == "") {
+			log_file_path = "%TEMP%";
+		}
+
+		newLogfilePath = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(log_file_path + "\\" + logFileName);
+
+		// Just open the log file in case it is not opened already or append mode changed from false to true.
+		// Do not support switching from append mode to overwrite mode if the
+		// log file is not changed as this would erase log entries.
+		if (logfilePath != newLogfilePath || (logfileAppendMode != isLogAppend() && isLogAppend() == true)) {
+			var newLogMessage = "Initializing new log file: '" + newLogfilePath + "' in ";
+			if (isLogAppend()) {
+				newLogMessage += "append";
+			} else {
+				newLogMessage += "replace";
+			}
+			newLogMessage += " mode.";
+
+			dinfo(newLogMessage);
+			try {
+				// Evaluate append mode.
+				// 2=write (use 8 for append mode)
+				var openMode = 2;
+				if (isLogAppend()) {
+					openMode = 8;
+				}
+
+				// If new logfile path is identical to existing log file then just the append mode changed.
+				if (logfilePath == newLogfilePath) {
+					// Paths are identical, so mode must have been changed.
+					// Re-open the file with new file mode.
+					// NOTE: This should be handled as an atomic/synchronized
+					// operation in multi-threaded environment (not for WSH).
+					if(logfileHandler != null) {
+						// Close file first.
+						logfileHandler.Close();
+						// Replace handler.
+						logfileHandler = fso.OpenTextFile(newLogfilePath, openMode, true, -2);
+						logfileAppendMode = isLogAppend();
+					}
+				} else {
+					// Open mode:
+					// 2=write (use 8 for append mode)
+					// true=create if not exist
+					// 0=ASCII, -1=unicode, -2=system default
+					newLogfileHandler = fso.OpenTextFile(newLogfilePath, openMode, true, -2);
+				}
+				newLogfileAppendMode = isLogAppend();
+			} catch (e) {
+				// Fall back to local temp folder.
+				newLogfilePath = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings("%TEMP%\\" + logFileName);
+				dinfo("Failed to open log file: " + e.description + "; falling back to local logging: " + newLogfilePath);
+				if (logfilePath != newLogfilePath) {
+					// Open mode:
+					// 2=write (use 8 for append mode)
+					// true=create if not exist
+					// 0=ASCII, -1=unicode, -2=system default
+					newLogfileHandler = fso.OpenTextFile(newLogfilePath, 2, true, -2);
+					newLogfileAppendMode = false;
+				}
+			}
+		}
+	} catch (err) {
+		dinfo("Cannot initialize log file (" + err.description + "), probably not all data available " +
+				"yet, stick with local log file. ");
+		// Initialize local log file.
+		var newLogfilePath = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings("%TEMP%\\wpkg-logInit.log");
+		// create new temporary file - overwrite existing
+		newLogfileHandler = fso.OpenTextFile(newLogfilePath, 8, true, -2);
+		newLogfileAppendMode = true;
+		dinfo("Initialized temporary local log file: " + logfilePath);
+	}
+
+
+	// In case a new log file handler was created switch handlers and move data
+	// from old log file to new log file.
+	if (newLogfileHandler != null) {
+		// Switch to new log file handler.
+		// NOTE: In multi-threaded environment this shall be synchronized.
 		var oldLogfileHandler = logfileHandler;
 		var oldLogfilePath = logfilePath;
+		logfileHandler = newLogfileHandler;
+		logfileAppendMode = newLogfileAppendMode;
+		logfilePath = newLogfilePath;
 
-		/** stores the new filehandler created during this execution */
-		var newLogfileHandler = null;
-
-		/** file system object */
-		var fso = new ActiveXObject("Scripting.FileSystemObject");
-
-		// gracefully close current log if available
-		/**
-		 * this is a work-around to prevent infinite loops which can occur in
-		 * case logging is issued from any functions within the initialization
-		 * below. All logs issued before the final target log file is
-		 * initialized are written to this temporary file.
-		 */
-		// initialize temporary local log file to allow logging as quick as
-		// possible
-		if (oldLogfileHandler == null) {
-			var tempLogPath = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings("%TEMP%\\wpkg-logInit.log");
-			// create new temporary file - overwrite existing
-			oldLogfileHandler = fso.OpenTextFile(tempLogPath, 2, true, -2);
-			// make sure all following messages are logged to this file
-			logfileHandler = oldLogfileHandler;
-			logfilePath = tempLogPath;
-			dinfo("Initialized temporary local log file: " + logfilePath);
+		// Transfer all logs to the new logfile and close old log file.
+		if (oldLogfileHandler != null) {
+			oldLogfileHandler.Close();
 		}
-
-		// try to initialize real log file
-		var logPath = null;
-
-		try {
-			// build log file name
-			var today = new Date();
-			var year = today.getFullYear();
-			var month = today.getMonth() + 1;
-			var day = today.getDate();
-			var hour = today.getHours();
-			var minute = today.getMinutes();
-			var second = today.getSeconds();
-			if (month < 10) {
-				month = "0" + month;
+		if (oldLogfilePath != null) {
+			// Read old log file and write contentes to new log file.
+			// Open read-only.
+			var readerFile = fso.OpenTextFile(oldLogfilePath, 1, true, -2);
+			while (!readerFile.AtEndOfStream) {
+				logfileHandler.WriteLine(readerFile.ReadLine());
 			}
-			if (day < 10) {
-				day = "0" + day;
-			}
-			if (hour < 10) {
-				hour = "0" + hour;
-			}
-			if (minute < 10) {
-				minute = "0" + minute;
-			}
-			if (second < 10) {
-				second = "0" + second;
-			}
-
-			var logFileName = getLogfilePattern().replace(new RegExp("\\[HOSTNAME\\]", "g"), getHostname());
-			logFileName = logFileName.replace(new RegExp("\\[YYYY\\]", "g"), year);
-			logFileName = logFileName.replace(new RegExp("\\[MM\\]", "g"), month);
-			logFileName = logFileName.replace(new RegExp("\\[DD\\]", "g"), day);
-			logFileName = logFileName.replace(new RegExp("\\[hh\\]", "g"), hour);
-			logFileName = logFileName.replace(new RegExp("\\[mm\\]", "g"), minute);
-			logFileName = logFileName.replace(new RegExp("\\[ss\\]", "g"), second);
-			// only apply profile if required
-			/*
-			 * NOTE: In case profiles.xml is not valid this will quit the script on getProfile() call while keeping the
-			 * temporary local log file handler. As a result errors at initialization will be logged to local log only.
-			 * So make sure not to use the [PROFILE] placeholder if you like to remote- initialization logs (e.g.
-			 * missing XML files).
-			 */
-			var regularExp = new RegExp("\\[PROFILE\\]", "g");
-			if (regularExp.test(logFileName)) {
-				// this will throw an error if profile is not available yet
-				var profileList = getProfileList();
-				// concatenate profile names or throw error if no names
-				// available
-				if (profileList.length > 0) {
-					var allProfiles = "";
-					for (var i=0; i<profileList.length; i++) {
-						if (allProfiles == "") {
-							allProfiles = profileList[i];
-						} else {
-							allProfiles += "-" + profileList[i];
-						}
-					}
-					logFileName = logFileName.replace(regularExp, allProfiles);
-				} else {
-					throw new Error("Profile information not available.");
-				}
-			}
-
-			if (log_file_path == null || log_file_path == "") {
-				log_file_path = "%TEMP%";
-			}
-
-			newLogfilePath = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(log_file_path + "\\" + logFileName);
-
-			// just open the log file in case it is not opened already
-			if (logfilePath != newLogfilePath) {
-				// 2=write (use 8 for append mode)
-				// true=create if not exist
-				// 0=ASCII, -1=unicode, -2=system default
-				dinfo("Initializing new log file: " + newLogfilePath);
-				try {
-					var openMode = 2;
-					if (isLogAppend()) {
-						openMode = 8;
-					}
-					newLogfileHandler = fso.OpenTextFile(newLogfilePath, openMode, true, -2);
-				} catch (e) {
-					// fall back to local temp folder
-					newLogfilePath = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings("%TEMP%\\" + logFileName);
-					dinfo("Failed to open log file: " + e.description + "; falling back to local logging: " + logPath);
-					if (logfilePath != newLogfilePath) {
-						newLogfileHandler = fso.OpenTextFile(newLogfilePath, 2, true, -2);
-					}
-				}
-			}
-		} catch (err) {
-			dinfo("Cannot initialize log file, probably not all data available " +
-					"yet, stick with local log file: " + logfilePath);
+			readerFile.Close();
+			// delete old logfile
+			fso.DeleteFile(oldLogfilePath, true);
 		}
-		if (newLogfileHandler != null) {
-			logfileHandler = newLogfileHandler;
-			oldLogfilePath = logfilePath;
-			logfilePath = newLogfilePath;
-			if (oldLogfileHandler != null) {
-				// transfer all logs to the new logfile and close old log file
-				oldLogfileHandler.Close();
-			}
-			if (oldLogfilePath != null) {
-				// open read-only
-				var readerFile = fso.OpenTextFile(oldLogfilePath, 1, true, -2);
-				while (!readerFile.AtEndOfStream) {
-					logfileHandler.WriteLine(readerFile.ReadLine());
-				}
-				readerFile.Close();
-				// delete old logfile
-				fso.DeleteFile(oldLogfilePath, true);
-			}
+		// Write log buffer to file and clean buffer.
+		if (logBuffer != null && logBuffer != "") {
+			logfileHandler.Write(logBuffer);
+			logBuffer = null;
 		}
-	} else {
-		// no log file is to be used
-		logfileHandler = null;
-		logfilePath = null;
 	}
 }
 
@@ -6470,159 +6554,354 @@ function parseArguments(argv) {
 	// Note: this will be done automatically on first log output
 	// initializeLog();
 
+	// Parse bare argments.
+	// All which start with a "/" and do not hava a ":" in them.
+	for (var i=0; i < argv.length; i++) {
+		var argument = argv.Item(i);
+		switch (argument) {
+		// Check for quiet mode.
+		case "/quiet":
+			quiet = true;
+			break;
+
+		// Check for log append flag.
+		case "/logAppend":
+			setLogAppend(true);
+			break;
+
+		// Check for dry run flag.
+		case "/dryrun":
+			setDryRun(true);
+			setDebug(true);
+			setNoReboot(true);
+			break;
+
+		// Check for debug flag.
+		case "/debug":
+		case "/verbose":
+			setDebug(true);
+			break;
+
+		// Check for help flag.
+		case "/help":
+			showUsage();
+			exit(0);
+			break;
+
+		// Check for nonotify flag.
+		case "/nonotify":
+			setNoNotify(true);
+			break;
+
+		// Check for noreboot flag.
+		case "/noreboot":
+			setNoReboot(true);
+			break;
+
+		// Check for noremove flag.
+		case "/noremove":
+			setNoRemove(true);
+			break;
+
+		// Check for force flag.
+		case "/force":
+			setForce(true);
+			break;
+
+		// Check for quot on error flag.
+		case "/quitonerror":
+			setQuitOnError(true);
+			break;
+
+		// Check if status messages should be sent.
+		case "/sendStatus":
+			setSendStatus(true);
+			break;
+
+		// Check if upgrade-before-remove feature should be enabled.
+		case "/noUpgradeBeforeRemove":
+			setUpgradeBeforeRemove(false);
+			break;
+
+		// Check if installation should be forced.
+		case "/forceinstall":
+			setForceInstall(true);
+			break;
+
+		// Check if forced remove shall be disabled.
+		case "/noforcedremove":
+			setNoForcedRemove(true);
+			break;
+
+		// Check if WPKG state shall be exported to registry.
+		case "/norunningstate":
+			setNoRunningState(true);
+			break;
+
+		// Check if WPKG shall work case-insensitive.
+		case "/ignoreCase":
+			setCaseSensitivity(false);
+			break;
+
+		// Check if multiple profiles shall be applied
+		case "/applymultiple":
+			setApplyMultiple(true);
+			break;
+
+		// Check if user likes to disable all downloads.
+		case "/noDownload":
+			setNoDownload(true);
+			break;
+
+		// Check if /synchronize parameter is set.
+		case "/synchronize":
+			// Do not do anything. The /synchronize parameter is handled by main() function.
+			break;
+			
+		default:
+			// Check if the argument is a named argument.
+			var argument = argv.Item(i);
+			if (argument.indexOf(":") < 0) {
+				dinfo("Unknown argument: " + argv.Item(i));
+			}
+		}
+	}
+
 	// Get special purpose argument lists.
 	var argn = argv.Named;
-	var argu = argv.Unnamed;
 
-	// Process property named arguments that set values.
-	if (isArgSet(argv, "/quiet")) {
-		setQuiet(true);
-
-	// check quiet value which was probably set within config.xml
-	} else if (quiet != null) {
-		setQuiet(quiet);
-	} else {
-		setQuiet(quietDefault);
+	// Process quiet mode flag.
+	var quietFlagValue = argn.Item("quiet");
+	if (quietFlagValue != null) {
+		if (quietFlagValue == "true") {
+			quiet = true;
+		} else if (quietFlagValue == "false"){
+			quiet = true;
+		}
 	}
 
-	// process log append flag
-	if (isArgSet(argv, "/logAppend")) {
-		setLogAppend(true);
+	// Process log append mode flag.
+	var logAppendFlagValue = argn.Item("logAppend");
+	if (logAppendFlagValue != null) {
+		if (logAppendFlagValue == "true") {
+			setLogAppend(true);
+		} else if (logAppendFlagValue == "false"){
+			setLogAppend(false);
+		}
 	}
 
+	// Process dryrun mode flag.
+	var dryrunFlagValue = argn.Item("dryrun");
+	if (dryrunFlagValue != null) {
+		if (dryrunFlagValue == "true") {
+			setDryRun(true);
+			setDebug(true);
+			setNoReboot(true);
+		} else if (dryrunFlagValue == "false"){
+			setDryRun(false);
+			setNoReboot(false);
+		}
+	}
+
+	// Process verbose mode flag.
+	var verboseFlagValue = argn.Item("verbose");
+	if (verboseFlagValue != null) {
+		if (verboseFlagValue == "true") {
+			setDebug(true);
+		} else if (verboseFlagValue == "false"){
+			setDebug(false);
+		}
+	}
+	
+	// Process debug mode flag.
+	var debugFlagValue = argn.Item("debug");
+	if (debugFlagValue != null) {
+		if (debugFlagValue == "true") {
+			setDebug(true);
+		} else if (debugFlagValue == "false"){
+			setDebug(false);
+		}
+	}
+
+	// Process notnotify mode flag.
+	var nonotifyFlagValue = argn.Item("nonotify");
+	if (nonotifyFlagValue != null) {
+		if (nonotifyFlagValue == "true") {
+			setNoNotify(true);
+		} else if (nonotifyFlagValue == "false"){
+			setNoNotify(false);
+		}
+	}
+
+	// Process noreboot mode flag.
+	var norebootFlagValue = argn.Item("noreboot");
+	if (norebootFlagValue != null) {
+		if (norebootFlagValue == "true") {
+			setNoReboot(true);
+		} else if (norebootFlagValue == "false"){
+			setNoReboot(false);
+		}
+	}
+
+	// Process noremove mode flag.
+	var noremoveFlagValue = argn.Item("noremove");
+	if (noremoveFlagValue != null) {
+		if (noremoveFlagValue == "true") {
+			setNoRemove(true);
+		} else if (noremoveFlagValue == "false"){
+			setNoRemove(false);
+		}
+	}
+
+	// Process force mode flag.
+	var forceFlagValue = argn.Item("force");
+	if (forceFlagValue != null) {
+		if (forceFlagValue == "true") {
+			setForce(true);
+		} else if (forceFlagValue == "false"){
+			setForce(false);
+		}
+	}
+
+	// Process quotonerror mode flag.
+	var quotonerrorFlagValue = argn.Item("quotonerror");
+	if (quotonerrorFlagValue != null) {
+		if (quotonerrorFlagValue == "true") {
+			setQuitOnError(true);
+		} else if (quotonerrorFlagValue == "false"){
+			setQuitOnError(false);
+		}
+	}
+
+	// Process sendStatus mode flag.
+	var sendStatusFlagValue = argn.Item("sendStatus");
+	if (sendStatusFlagValue != null) {
+		if (sendStatusFlagValue == "true") {
+			setSendStatus(true);
+		} else if (sendStatusFlagValue == "false"){
+			setSendStatus(false);
+		}
+	}
+
+	// Process noUpgradeBeforeRemove mode flag.
+	var noUpgradeBeforeRemoveFlagValue = argn.Item("noUpgradeBeforeRemove");
+	if (noUpgradeBeforeRemoveFlagValue != null) {
+		if (noUpgradeBeforeRemoveFlagValue == "true") {
+			setUpgradeBeforeRemove(false);
+		} else if (noUpgradeBeforeRemoveFlagValue == "false"){
+			setUpgradeBeforeRemove(true);
+		}
+	}
+
+	// Process forceinstall mode flag.
+	var forceInstallFlagValue = argn.Item("forceinstall");
+	if (forceInstallFlagValue != null) {
+		if (forceInstallFlagValue == "true") {
+			setForceInstall(true);
+		} else if (forceInstallFlagValue == "false"){
+			setForceInstall(false);
+		}
+	}
+
+	// Process noforcedremove mode flag.
+	var noForcedRemoveFlagValue = argn.Item("noforcedremove");
+	if (noForcedRemoveFlagValue != null) {
+		if (noForcedRemoveFlagValue == "true") {
+			setNoForcedRemove(true);
+		} else if (noForcedRemoveFlagValue == "false"){
+			setNoForcedRemove(false);
+		}
+	}
+
+	// Process norunningstate mode flag.
+	var noRunningStateFlagValue = argn.Item("norunningstate");
+	if (noRunningStateFlagValue != null) {
+		if (noRunningStateFlagValue == "true") {
+			setNoRunningState(true);
+		} else if (noRunningStateFlagValue == "false"){
+			setNoRunningState(false);
+		}
+	}
+
+	// Process ignoreCase mode flag.
+	var ignoreCaseFlagValue = argn.Item("ignoreCase");
+	if (ignoreCaseFlagValue != null) {
+		if (ignoreCaseFlagValue == "true") {
+			setCaseSensitivity(false);
+		} else if (ignoreCaseFlagValue == "false"){
+			setCaseSensitivity(true);
+		}
+	}
+
+	// Process applymultiple mode flag.
+	var applyMultipleFlagValue = argn.Item("applymultiple");
+	if (applyMultipleFlagValue != null) {
+		if (applyMultipleFlagValue == "true") {
+			setApplyMultiple(true);
+		} else if (applyMultipleFlagValue == "false"){
+			setApplyMultiple(false);
+		}
+	}
+
+	// Process noDownload mode flag.
+	var noDownloadFlagValue = argn.Item("noDownload");
+	if (noDownloadFlagValue != null) {
+		if (noDownloadFlagValue == "true") {
+			setNoDownload(true);
+		} else if (noDownloadFlagValue == "false"){
+			setNoDownload(false);
+		}
+	}
+	
+	// Parse parameters with string values.
+
+	// Fetch base folder where to read XML files from.
+	if (argn("base") != null) {
+		wpkg_base = argn("base");
+	}
+	
 	// Process log level
-	if (argn("logLevel") != null) {
-		setLogLevel(parseInt(argn("logLevel")));
-	} else if (logLevel != null) {
-		setLogLevel(logLevel);
-	} else {
-		setLogLevel(logLevelDefault);
+	if (argn.Item("logLevel") != null) {
+		setLogLevel(parseInt(argn.Item("logLevel")));
 	}
-
-	// IMPORTANT: THIS NEEDS TO BE DONE BEFORE FIRST LOG OUTPUT IS WRITTEN
-	// IN ORDER TO ALLOW CORRECT HOSTNAME REPLACEMENT IN LOGFILE PATTERN!
+	
 	// Set the profile from either the command line or the hosts file.
-	if (argn("host") != null) {
+	if (argn.Item("host") != null) {
 		setHostname(argn("host"));
 	}
 
-	if (argn("os") != null) {
+	if (argn.Item("os") != null) {
 		setHostOS(argn("os"));
 	}
 
-	if (argn("ip") != null) {
-		var ipListParam = argn("ip").split(",");
+	if (argn.Item("ip") != null) {
+		var ipListParam = argn.Item("ip").split(",");
 		setIPAddresses(ipListParam);
 	}
 
-	if (argn("domainname") != null) {
-		setDomainName(argn("domainname"));
+	if (argn.Item("domainname") != null) {
+		setDomainName(argn.Item("domainname"));
 	}
 
-	if (argn("group") != null) {
-		var hostGroupParam = argn("group").split(",");
+	if (argn.Item("group") != null) {
+		var hostGroupParam = argn.Item("group").split(",");
 		setHostGroups(hostGroupParam);
 	}
 
 	// Process log file pattern
-	if (argn("logfilePattern") != null) {
-		setLogfilePattern(argn("logfilePattern"));
+	if (argn.Item("logfilePattern") != null) {
+		setLogfilePattern(argn.Item("logfilePattern"));
 	}
 
 	// Process path to log file
-	if (argn("log_file_path") != null) {
-		log_file_path = argn("log_file_path");
+	if (argn.Item("log_file_path") != null) {
+		log_file_path = argn.Item("log_file_path");
 	}
 
-	// Process property named arguments that set values.
-	if (isArgSet(argv, "/dryrun")) {
-		setDryRun(true);
-		setDebug(true);
-		setNoReboot(true);
-	}
-
-	// Process property named arguments that set values.
-	if (isArgSet(argv, "/debug") || isArgSet(argv, "/verbose")) {
-		setDebug(true);
-	}
-
-	// If the user is wanting command help, give it to him.
-	if (isArgSet(argv, "/help")) {
-		showUsage();
-		exit(0);
-	}
-
-	// If the user passes /nonotify, we don't want to notify the user.
-	if (isArgSet(argv, "/nonotify")) {
-		setNoNotify(true);
-	}
-
-	// If the user passes /noreboot, we don't want to reboot.
-	if (isArgSet(argv, "/noreboot")) {
-		setNoReboot(true);
-	}
-
-	// do not remove packages if the user specified /noremove
-	if (isArgSet(argv, "/noremove")) {
-		setNoRemove(true);
-	}
-
-	// Process property named arguments that set values.
-	if (isArgSet(argv, "/force")) {
-		setForce(true);
-	}
-
-	// Process property named arguments that set values.
-	if (isArgSet(argv, "/quitonerror")) {
-		setQuitOnError(true);
-	}
-
-	// check if status messages should be sent
-	if (isArgSet(argv, "/sendStatus")) {
-		setSendStatus(true);
-	}
-
-	// check if upgrade-before-remove feature should be enabled
-	if (isArgSet(argv, "/noUpgradeBeforeRemove")) {
-		setUpgradeBeforeRemove(false);
-	}
-
-	// Process property named arguments that set values.
-	if (isArgSet(argv, "/forceinstall")) {
-		setForceInstall(true);
-	}
-
-	if (isArgSet(argv, "/noforcedremove")) {
-		setNoForcedRemove(true);
-	}
-
-	if (argn("rebootcmd") != null) {
-		setRebootCmd(argn("rebootcmd"));
+	if (argn.Item("rebootcmd") != null) {
+		setRebootCmd(argn.Item("rebootcmd"));
 	}
 	dinfo("Reboot-Cmd is " + getRebootCmd() + ".");
-
-	// Want to export the state of WPKG to registry?
-	if (isArgSet(argv, "/norunningstate")) {
-		setNoRunningState(true);
-	} else {
-		// Indicate that we are running.
-		setNoRunningState(false);
-	}
-
-	// do we want case insensitivity?
-	if (isArgSet(argv, "/ignoreCase")) {
-		setCaseSensitivity(false);
-	}
-
-	// do we want multiple host definition applying
-	if (isArgSet(argv, "/applymultiple")) {
-		setApplyMultiple(true);
-	}
-
-	// Check whether user likes to disable all downloads.
-	if (isArgSet(argv, "/noDownload")) {
-		setNoDownload(true);
-	}
 }
 
 /**
@@ -6674,9 +6953,6 @@ function error(message) {
  * @return log file handler (returns null if log level is 0)
  */
 function getLogFile() {
-	if (logfileHandler == null) {
-		initializeLog();
-	}
 	return logfileHandler;
 }
 
@@ -6818,7 +7094,14 @@ function log(type, description) {
 				break;
 		}
 
-		getLogFile().WriteLine(getLogLine(logSeverity, description));
+		var logFile = getLogFile();
+		if (logFile != null) {
+			// Write log to log file directly.
+			logFile.WriteLine(getLogLine(logSeverity, description));
+		} else if (logBuffer != null) {
+			// Write log entry to local buffer.
+			logBuffer += getLogLine(logSeverity, description) + "\r\n";
+		}
 	}
 }
 
@@ -7362,14 +7645,14 @@ function getIPAddresses() {
 }
 
 /**
- * Returns the windows LCID configured for the current user. NOTE: The LCID is
- * read from "HKCU\Control Panel\International\Locale" This is the locale of the
- * user under which WPKG is run. In case WPKG GUI is used this might probably
- * differ from the real locale of the user but at least it will match the system
- * default locale. A user working on an English installation will most probably
- * be able to understand English messages even if the users locale might be set
- * to German. I was yet unable to find any other reliable way to read the
- * locale.
+ * Returns the Windows LCID configured for the current user.<br>
+ * NOTE: The LCID is read from "HKCU\Control Panel\International\Locale"
+ * This is the locale of the user under which WPKG is run. In case WPKG GUI is
+ * used this might probably differ from the real locale of the user but at
+ * least it will match the system default locale. A user working on an English
+ * installation will most probably be able to understand English messages even
+ * if the users locale might be set to German. I was yet unable to find any
+ * other reliable way to read the locale.
  * 
  * @return LCID value corresponding to current locale. See
  *         http://www.microsoft.com/globaldev/reference/lcid-all.mspx for a list
@@ -7390,11 +7673,46 @@ function getLocale() {
 			LCID = locale;
 		} else {
 			LCID = defaultLocale;
-			dinfo("Unable to locate system locale. Using default locale: " + defaultLocale);
+			dinfo("Unable to locate user locale. Using default locale: " + defaultLocale);
 		}
 	}
 
 	return LCID;
+}
+
+/**
+ * Returns the Windows operating system install language LCID.<br>
+ * NOTE: The LCID is read from the InstallLanguage value at
+ * HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Nls\Language\.
+ * This is the locale under which the OS has been initially installed
+ * regardless of the user locale settings.<br>
+ * For example on an english Windows installation with the locale settings set
+ * to German it will still return 409.
+ * 
+ * @returns LCID value corresponding to system install language. See
+ *          http://www.microsoft.com/globaldev/reference/lcid-all.mspx for a list
+ *          of possible values. Leading zeroes are stripped.
+ */
+function getLocaleOS() {
+	if (LCIDOS == null) {
+		// set default to English - United States
+		var defaultLocale = "409";
+		var localePath = "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Nls\\Language\\Locale\\InstallLanguage";
+
+		// read the key
+		var regLocale = getRegistryValue(localePath);
+		if (regLocale != null) {
+			// trim leading zeroes
+			var locale = trimLeadingZeroes(regLocale).toLowerCase();
+			dinfo("Found system locale: " + locale);
+			LCIDOS = locale;
+		} else {
+			LCIDOS = defaultLocale;
+			dinfo("Unable to locate user locale. Using default locale: " + defaultLocale);
+		}
+	}
+
+	return LCIDOS;
 }
 
 /**

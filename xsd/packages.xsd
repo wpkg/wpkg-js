@@ -679,7 +679,16 @@
 		<xsd:attribute name="lcid" type="xsd:string">
 			<xsd:annotation>
 				<xsd:documentation>Comma-separated list of LCID values to be matched
-					against executing host.
+					against executing host (LCID seetting of executing user locale).
+					A full list of LCIDs might be found at:
+					http://www.microsoft.com/globaldev/reference/lcid-all.mspx
+				</xsd:documentation>
+			</xsd:annotation>
+		</xsd:attribute>
+		<xsd:attribute name="lcidOS" type="xsd:string">
+			<xsd:annotation>
+				<xsd:documentation>Comma-separated list of LCID values to be matched
+					against executing host (LCID setting of Windows install language).
 					A full list of LCIDs might be found at:
 					http://www.microsoft.com/globaldev/reference/lcid-all.mspx
 				</xsd:documentation>
@@ -1250,7 +1259,16 @@
 		<xsd:attribute name="lcid" type="xsd:string">
 			<xsd:annotation>
 				<xsd:documentation>Comma-separated list of LCID values to be matched
-					against executing host.
+					against executing host (LCID seetting of executing user locale).
+					A full list of LCIDs might be found at:
+					http://www.microsoft.com/globaldev/reference/lcid-all.mspx
+				</xsd:documentation>
+			</xsd:annotation>
+		</xsd:attribute>
+		<xsd:attribute name="lcidOS" type="xsd:string">
+			<xsd:annotation>
+				<xsd:documentation>Comma-separated list of LCID values to be matched
+					against executing host (LCID setting of Windows install language).
 					A full list of LCIDs might be found at:
 					http://www.microsoft.com/globaldev/reference/lcid-all.mspx
 				</xsd:documentation>
@@ -1422,7 +1440,16 @@
 		<xsd:attribute name="lcid" type="xsd:string">
 			<xsd:annotation>
 				<xsd:documentation>Comma-separated list of LCID values to be matched
-					against executing host.
+					against executing host (LCID seetting of executing user locale).
+					A full list of LCIDs might be found at:
+					http://www.microsoft.com/globaldev/reference/lcid-all.mspx
+				</xsd:documentation>
+			</xsd:annotation>
+		</xsd:attribute>
+		<xsd:attribute name="lcidOS" type="xsd:string">
+			<xsd:annotation>
+				<xsd:documentation>Comma-separated list of LCID values to be matched
+					against executing host (LCID setting of Windows install language).
 					A full list of LCIDs might be found at:
 					http://www.microsoft.com/globaldev/reference/lcid-all.mspx
 				</xsd:documentation>
@@ -1638,7 +1665,16 @@
 		<xsd:attribute name="lcid" type="xsd:string">
 			<xsd:annotation>
 				<xsd:documentation>Comma-separated list of LCID values to be matched
-					against executing host.
+					against executing host (LCID seetting of executing user locale).
+					A full list of LCIDs might be found at:
+					http://www.microsoft.com/globaldev/reference/lcid-all.mspx
+				</xsd:documentation>
+			</xsd:annotation>
+		</xsd:attribute>
+		<xsd:attribute name="lcidOS" type="xsd:string">
+			<xsd:annotation>
+				<xsd:documentation>Comma-separated list of LCID values to be matched
+					against executing host (LCID setting of Windows install language).
 					A full list of LCIDs might be found at:
 					http://www.microsoft.com/globaldev/reference/lcid-all.mspx
 				</xsd:documentation>
@@ -1761,7 +1797,16 @@
 		<xsd:attribute name="lcid" type="xsd:string">
 			<xsd:annotation>
 				<xsd:documentation>Comma-separated list of LCID values to be matched
-					against executing host.
+					against executing host (LCID seetting of executing user locale).
+					A full list of LCIDs might be found at:
+					http://www.microsoft.com/globaldev/reference/lcid-all.mspx
+				</xsd:documentation>
+			</xsd:annotation>
+		</xsd:attribute>
+		<xsd:attribute name="lcidOS" type="xsd:string">
+			<xsd:annotation>
+				<xsd:documentation>Comma-separated list of LCID values to be matched
+					against executing host (LCID setting of Windows install language).
 					A full list of LCIDs might be found at:
 					http://www.microsoft.com/globaldev/reference/lcid-all.mspx
 				</xsd:documentation>
