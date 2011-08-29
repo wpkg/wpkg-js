@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC9
+WPKG Version: 1.2.1-RC10
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-08-27
+Date        : 2011-08-29
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -24,6 +24,7 @@ Changes/fixes visible to the user:
 - Enhanced command-line parsing.
 - Added qualifiers for command-line switches.
 - Added lcidOS advanced host matching attribute.
+- Fix for lcidOS reading.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -164,6 +165,8 @@ NEW: Added new advanced host matching attribute "lcidOS" which matches against
      <install cmd="..." os="..." lcidOS="409" />
      <upgrade cmd="..." os="..." lcidOS="409" />
      Implemented as requested by Stefan Pendl and "grigribou".
+FIX: Fixed reading of system locale. The registry path was broken due to typo.
+     Thanks to Grég B. for reporting.
 
 
 Change notes

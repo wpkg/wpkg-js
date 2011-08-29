@@ -1,6 +1,10 @@
 ﻿===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-08-29, v1.2.1-RC10 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed reading of system locale. The registry path was broken due to typo.
+     Thanks to Grég B. for reporting.
+
 Changes 2011-08-27, v1.2.1-RC9 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Updated log file handling. Now there is no intermediate local log file
      created any more. Instead a log is kept in memory as long as the log file

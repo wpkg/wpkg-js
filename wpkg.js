@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC9";
+var WPKG_VERSION = "1.2.1-RC10";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -7669,7 +7669,7 @@ function getLocale() {
 		if (regLocale != null) {
 			// trim leading zeroes
 			var locale = trimLeadingZeroes(regLocale).toLowerCase();
-			dinfo("Found system locale: " + locale);
+			dinfo("Found user locale: " + locale);
 			LCID = locale;
 		} else {
 			LCID = defaultLocale;
@@ -7697,7 +7697,7 @@ function getLocaleOS() {
 	if (LCIDOS == null) {
 		// set default to English - United States
 		var defaultLocale = "409";
-		var localePath = "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Nls\\Language\\Locale\\InstallLanguage";
+		var localePath = "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Nls\\Language\\InstallLanguage";
 
 		// read the key
 		var regLocale = getRegistryValue(localePath);
@@ -7708,7 +7708,7 @@ function getLocaleOS() {
 			LCIDOS = locale;
 		} else {
 			LCIDOS = defaultLocale;
-			dinfo("Unable to locate user locale. Using default locale: " + defaultLocale);
+			dinfo("Unable to locate system locale. Using default locale: " + defaultLocale);
 		}
 	}
 
