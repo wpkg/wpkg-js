@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC10
+WPKG Version: 1.2.1-RC12
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-08-29
+Date        : 2011-09-06
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -26,6 +26,7 @@ Changes/fixes visible to the user:
 - Added lcidOS advanced host matching attribute.
 - Fix for lcidOS reading.
 - Printing WPKG version later during init process.
+- Added extended host attribute matching for host/profile and profile/depends.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -170,6 +171,47 @@ FIX: Fixed reading of system locale. The registry path was broken due to typo.
      Thanks to Grég B. for reporting.
 FIX: Printing WPKG version later during initialization to prevent debug
      messages appearing in logs even if lower log levels are configured.
+NEW: Added full extended host attribute matching for <profile/> nodes in
+     host definitions and <depends/> nodes in profile definitions.
+     Some examples...
+
+     Assigning profiles depending on extended host attribute matching:
+     <host name="...">
+     	<profile id="default" os="windows xp" architecture="x86" />
+     	<profile id="default-x64" os="windows xp" architecture="x64" />
+     </host>
+
+     Of course the following is still possible too:
+     <host name="..." profile-id="default-x64" architecture="x64" />
+
+     Adding dependencies based on host attributes:
+     <profile id="default">
+     	<depends profile-id="default-x64" architecture="x64" />
+     </profile>
+
+     As a result the following nodes cannow deal with extended host matching:
+     In hosts.xml:
+     <host name="..." proifile-id="..." os="..." ... />
+     <profile id="..." os="..." ... />
+     <variable name="..." value="..." os="..." ... />
+
+     In profiles.xml:
+     <variable name="..." value="..." os="..." ... />
+     <package package-id="..." os="..." ... />
+     <depends profile-id="..." os="..." ... />
+
+     In packages.xml:
+     <variable name="..." value="..." os="..." ... />
+     <depends package-id="..." os="..." />
+     <include package-id="..." os="..." />
+     <chain package-id="..." os="..." />
+     <download url="..." target="..." os="..." />
+     <install cmd="..." os="..." />
+     <upgrade cmd="..." os="..." />
+     <downgrade cmd="..." os="..." />
+     <remove cmd="..." os="..." />
+
+     Thanks to Malte Starostik for providing input.
 
 
 Change notes

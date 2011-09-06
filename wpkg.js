@@ -2343,8 +2343,10 @@ function getHostProfiles(hostNode) {
 
 	var profileNodes = hostNode.selectNodes("profile");
 	if (profileNodes != null) {
-		for (var iProfile=0; iProfile<profileNodes.length; iProfile++) {
-			var profileNode = profileNodes[iProfile];
+		// Get only dependencies which match the current host.
+		var matchingProfileNodes = getHostMatches(profileNodes, true);
+		for (var iProfile=0; iProfile<matchingProfileNodes.length; iProfile++) {
+			var profileNode = matchingProfileNodes[iProfile];
 			// get id attribute
 			var profileId = profileNode.getAttribute("id");
 
@@ -3226,8 +3228,10 @@ function getProfileDependencies(profileNode) {
 
 	var dependNodes = profileNode.selectNodes("depends");
 	if (dependNodes != null) {
-		for (var i=0; i < dependNodes.length; i++) {
-			var dependencyId = dependNodes[i].getAttribute("profile-id");
+		// Get only dependencies which match the current host.
+		var matchingDependNodes = getHostMatches(dependNodes, true);
+		for (var i=0; i < matchingDependNodes.length; i++) {
+			var dependencyId = matchingDependNodes[i].getAttribute("profile-id");
 
 			// convert dependency to lower case if case-sensitive mode is off
 			if (dependencyId != null && !isCaseSensitive()) {
