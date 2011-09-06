@@ -1,6 +1,10 @@
 ﻿===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-09-06, v1.2.1-RC11 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Printing WPKG version later during initialization to prevent debug
+     messages appearing in logs even if lower log levels are configured.
+
 Changes 2011-08-29, v1.2.1-RC10 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed reading of system locale. The registry path was broken due to typo.
      Thanks to Grég B. for reporting.

@@ -25,6 +25,7 @@ Changes/fixes visible to the user:
 - Added qualifiers for command-line switches.
 - Added lcidOS advanced host matching attribute.
 - Fix for lcidOS reading.
+- Printing WPKG version later during init process.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -167,6 +168,8 @@ NEW: Added new advanced host matching attribute "lcidOS" which matches against
      Implemented as requested by Stefan Pendl and "grigribou".
 FIX: Fixed reading of system locale. The registry path was broken due to typo.
      Thanks to Grég B. for reporting.
+FIX: Printing WPKG version later during initialization to prevent debug
+     messages appearing in logs even if lower log levels are configured.
 
 
 Change notes

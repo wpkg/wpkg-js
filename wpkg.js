@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC10";
+var WPKG_VERSION = "1.2.1-RC11";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -511,7 +511,7 @@ var languageNode = null;
 var logLevel = null;
 
 /** actual value for log level */
-var logLevelValue = 0xFF;
+var logLevelValue = 0x03;
 
 /** buffer to store log entries while no real log file is available */
 var logBuffer = "";
@@ -596,12 +596,9 @@ function main() {
 	// Do not open pop-up window while initializing.
 	setQuiet(true);
 
-	// Print version number.
-	dinfo("WPKG " + WPKG_VERSION + " starting...");
-
 	// Initialize WPKG internals.
 	initialize();
-	
+
 	// Save a snapshot of the current environment.
 	saveEnv();
 
@@ -6114,6 +6111,12 @@ function initialize() {
 	// Parse command-line parameters.
 	parseArguments(getArgv());
 
+	// Print version number.
+	dinfo("WPKG " + WPKG_VERSION + " starting...");
+
+	// Inform to which value reboot command is set. 
+	dinfo("Reboot-Cmd is " + getRebootCmd() + ".");
+
 	// Set quiet mode to desired value.
 	if (quiet != null) {
 		setQuiet(quiet);
@@ -6901,7 +6904,6 @@ function parseArguments(argv) {
 	if (argn.Item("rebootcmd") != null) {
 		setRebootCmd(argn.Item("rebootcmd"));
 	}
-	dinfo("Reboot-Cmd is " + getRebootCmd() + ".");
 }
 
 /**
