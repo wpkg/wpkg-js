@@ -1,6 +1,13 @@
 ﻿===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-09-06, v1.2.1-RC13 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Further improvement on log file handling. Now the log file is not even
+     opened if there is nothing to log. So if WPKG does not have anything to do
+     and log level is set to 0x07 or lower, then WPKG will not even create an
+     empty log file. Previous releases did create an empty log file in this
+     case.
+
 Changes 2011-09-06, v1.2.1-RC12 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: Added full extended host attribute matching for <profile/> nodes in
      host definitions and <depends/> nodes in profile definitions.

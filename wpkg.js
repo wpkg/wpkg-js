@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC11";
+var WPKG_VERSION = "1.2.1-RC13";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -514,7 +514,13 @@ var logLevel = null;
 var logLevelValue = 0x03;
 
 /** buffer to store log entries while no real log file is available */
-var logBuffer = "";
+var logBuffer = null;
+
+/** flag which is true if log is ready to be initialize */
+var logInitReady = false;
+
+/** flag which is set to true internally during log initialization */
+var logInitializing = false;
 
 /** declare quiet mode variable */
 var quiet = null;
@@ -6214,7 +6220,8 @@ function initialize() {
 	// even if [PROFILE] is used.
 	// WScript.Echo("Initializing Log");
 	// WScript.Echo("Buffer: " + logBuffer);
-	initializeLog();
+	// Flag log file ready for initialization.
+	logInitReady = true;
 
 	// our settings file is located in System32
 	var SystemFolder = 1;
@@ -6364,8 +6371,19 @@ function initializeConfig() {
  * Initializes log file depending on information available. If log file path is
  * not set or unavailable creates logfile within %TEMP%. Sets log file handler
  * to null in case logging is disabled (logLevel=0)
+ * @returns log file handler; returns null if no logfile was initialized.
  */
 function initializeLog() {
+	// Abort initialization if initialization is already running.
+	if (logInitializing) {
+		return logfileHandler;
+	}
+	/* Set initializing flag during initialization to prevent
+	 * initialization loop when logs are written during
+	 * initialization.
+	 */
+	logInitializing = true;
+
 	// only initialize a log file if log level is greater than 0
 	if (getLogLevel() <= 0) {
 		if (logfileHandler != null) {
@@ -6373,7 +6391,7 @@ function initializeLog() {
 			logfileHandler = null;
 		}
 		logfilePath = null;
-		return;
+		return null;
 	}
 
 	/** stores the new filehandler created during this execution */
@@ -6546,11 +6564,14 @@ function initializeLog() {
 			fso.DeleteFile(oldLogfilePath, true);
 		}
 		// Write log buffer to file and clean buffer.
-		if (logBuffer != null && logBuffer != "") {
+		if (logBuffer != null) {
 			logfileHandler.Write(logBuffer);
 			logBuffer = null;
 		}
 	}
+	// Initialization finished.
+	logInitializing = false;
+	return logfileHandler;
 }
 
 /**
@@ -7102,11 +7123,22 @@ function log(type, description) {
 
 		var logFile = getLogFile();
 		if (logFile != null) {
-			// Write log to log file directly.
+			// Write log to file.
 			logFile.WriteLine(getLogLine(logSeverity, description));
-		} else if (logBuffer != null) {
-			// Write log entry to local buffer.
-			logBuffer += getLogLine(logSeverity, description) + "\r\n";
+		} else {
+			// First write log line to buffer.
+			if (logBuffer != null) {
+				// Write log entry to local buffer.
+				logBuffer += getLogLine(logSeverity, description) + "\r\n";
+			} else {
+				// Create new log buffer.
+				logBuffer = getLogLine(logSeverity, description) + "\r\n";
+			}
+			if (logInitReady == true) {
+				// Log file not initialized but ready to be initialized
+				// If log is ready to be initialized, then initialize it.
+				initializeLog();
+			}
 		}
 	}
 }
