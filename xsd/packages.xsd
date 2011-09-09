@@ -1122,8 +1122,7 @@
 	<xsd:complexType name="download">
 		<xsd:annotation>
 			<xsd:documentation>
-				Specifies how a download node looks like including
-				all
+				Specifies how a download node looks like including all
 				attributes.
 			</xsd:documentation>
 		</xsd:annotation>
@@ -1135,24 +1134,40 @@
 				</xsd:documentation>
 			</xsd:annotation>
 		</xsd:attribute>
+		<xsd:attribute name="expandURL" type="xsd:boolean">
+			<xsd:annotation>
+				<xsd:documentation>Defines whether the url attribute is expanded (ie. environment variables are replaced).
+
+     Note: As URLs are used to contain some percentage characters (like "%20"
+     for spaces) these might be expanded too if the URL matches an environment
+     variable which is defined. For example downloading from an URL like
+     url="http://host/softwareX%20release%20.exe" would try to expand the
+     environment "20release" as well. It's very unlikely that this collides
+     with an environment variable you have actually defined but keep it in mind
+     when defining download URLs.
+     If you really need to disable expansion because the URL collides with
+     existing environment variables then use the expandURL="false" attribute:
+     <download
+     expandURL="false"
+     url="http://host/softwareX%20release%20.exe"
+     target="release.exe"
+     /></xsd:documentation>
+			</xsd:annotation></xsd:attribute>
 		<xsd:attribute name="target" type="xsd:string" use="required">
 			<xsd:annotation>
 				<xsd:documentation>
-					Target path to store the file to. The path has to
-					be
+					Target path to store the file to. The path has to be
 					specified relative to the downloadDir property
-					within config.xml.
-					By default relative to %TEMP%.
-					For example specify
-					"pidgin\pidgin.exe" to download
+					within config.xml. By default relative to %TEMP%.
+					For example specify "pidgin\pidgin.exe" to download
 					the file at the specified URL to
 					"%TEMP%\pidgin\pigin.exe". The file is removed after
-					the commands
-					are executed.
+					the commands are executed.
 				</xsd:documentation>
 			</xsd:annotation>
 		</xsd:attribute>
-		<xsd:attribute name="timeout" type="xsd:string" use="optional">
+		<xsd:attribute name="timeout" type="xsd:string"
+			use="optional">
 			<xsd:annotation>
 				<xsd:documentation>
 					Optional download timeout (specified in seconds).
@@ -1162,11 +1177,11 @@
 
 		<xsd:attribute name="hostname" type="xsd:string">
 			<xsd:annotation>
-				<xsd:documentation>Regular expression which matches host name.
-					If
-					hostname attribute is specified then this node is only applied if
-					the host name is matched by the specified attribute regular
-					expression.
+				<xsd:documentation>
+					Regular expression which matches host name. If
+					hostname attribute is specified then this node is
+					only applied if the host name is matched by the
+					specified attribute regular expression.
 				</xsd:documentation>
 			</xsd:annotation>
 		</xsd:attribute>
@@ -1175,30 +1190,27 @@
 				<xsd:documentation>
 					Regular expression which matches host operating
 					system. e.g. "microsoft windows 7 professional" Host
-					OS description
-					string will have the following
-					format: "&gt;OS-caption&lt;,
-					&gt;OS-description&lt;,
+					OS description string will have the following
+					format: "&gt;OS-caption&lt;, &gt;OS-description&lt;,
 					&gt;CSD-version&lt;, &gt;OS-version&lt;"
 				</xsd:documentation>
 			</xsd:annotation>
 		</xsd:attribute>
-		<xsd:attribute name="ipaddresses" type="xsd:string" use="optional">
+		<xsd:attribute name="ipaddresses" type="xsd:string"
+			use="optional">
 			<xsd:annotation>
 				<xsd:documentation>
-					Regular expression matching machine IP address.
-					Any
+					Regular expression matching machine IP address. Any
 					IP address of the host (if it has multiple) will
-					have to match
-					this expression. e.g. ^192\.168\.1\..*
+					have to match this expression. e.g. ^192\.168\.1\..*
 				</xsd:documentation>
 			</xsd:annotation>
 		</xsd:attribute>
-		<xsd:attribute name="domainname" type="xsd:string" use="optional">
+		<xsd:attribute name="domainname" type="xsd:string"
+			use="optional">
 			<xsd:annotation>
 				<xsd:documentation>
-					Regular expression matching domain name of the
-					host.
+					Regular expression matching domain name of the host.
 					e.g. ^domain$
 				</xsd:documentation>
 			</xsd:annotation>
@@ -1208,24 +1220,23 @@
 				<xsd:documentation>
 					Regular expression matching group membership of
 					host. At least one group has to match the regular
-					expression. e.g.
-					^group.*$
+					expression. e.g. ^group.*$
 				</xsd:documentation>
 			</xsd:annotation>
 		</xsd:attribute>
 		<xsd:attribute name="architecture" use="optional">
 			<xsd:annotation>
 				<xsd:documentation>
-					Regular expression matching the host
-					architecture.
+					Regular expression matching the host architecture.
 					Currently the following architecture are supported:
-					x86: 32-bit Windows operating system running on x86 instruction set 
-					x64: 64-bit	Windows operating system running on x86-64 instruction set
-					ia64: 64-bit Windows operating system running on IA64 instruction set
+					x86: 32-bit Windows operating system running on x86
+					instruction set x64: 64-bit Windows operating system
+					running on x86-64 instruction set ia64: 64-bit
+					Windows operating system running on IA64 instruction
+					set
 
 					Note: Note: You will have to match x86 also if you
-					run Windows
-					32-bit on AMD64/EMT64/x64 hardware.
+					run Windows 32-bit on AMD64/EMT64/x64 hardware.
 				</xsd:documentation>
 			</xsd:annotation>
 			<xsd:simpleType>
@@ -1236,40 +1247,45 @@
 				</xsd:restriction>
 			</xsd:simpleType>
 		</xsd:attribute>
-		<xsd:attribute name="environment" type="xsd:string" use="optional">
+		<xsd:attribute name="environment" type="xsd:string"
+			use="optional">
 			<xsd:annotation>
-				<xsd:documentation>Define environment variables which have to match
-					in order to match the host. Environment variables need to be
-					specified in the following format:
+				<xsd:documentation>
+					Define environment variables which have to match in
+					order to match the host. Environment variables need
+					to be specified in the following format:
 					environment="variable1=^regexp$|variable2=regexp..."
 
-					Please note
-					that regular expressions are matched case-insensitive and
-					multiple
-					variables have to be separated by the pipe ('|')
-					character.
-					Please
-					also note that in case you use WPKG-client the system-user
-					environment might differ from the environment you see when opening
-					a command prompt and typing 'set'. Some variables might be missing
-					and others might have different content. So use with caution.
+					Please note that regular expressions are matched
+					case-insensitive and multiple variables have to be
+					separated by the pipe ('|') character. Please also
+					note that in case you use WPKG-client the
+					system-user environment might differ from the
+					environment you see when opening a command prompt
+					and typing 'set'. Some variables might be missing
+					and others might have different content. So use with
+					caution.
 				</xsd:documentation>
 			</xsd:annotation>
 		</xsd:attribute>
 		<xsd:attribute name="lcid" type="xsd:string">
 			<xsd:annotation>
-				<xsd:documentation>Comma-separated list of LCID values to be matched
-					against executing host (LCID seetting of executing user locale).
-					A full list of LCIDs might be found at:
+				<xsd:documentation>
+					Comma-separated list of LCID values to be matched
+					against executing host (LCID seetting of executing
+					user locale). A full list of LCIDs might be found
+					at:
 					http://www.microsoft.com/globaldev/reference/lcid-all.mspx
 				</xsd:documentation>
 			</xsd:annotation>
 		</xsd:attribute>
 		<xsd:attribute name="lcidOS" type="xsd:string">
 			<xsd:annotation>
-				<xsd:documentation>Comma-separated list of LCID values to be matched
-					against executing host (LCID setting of Windows install language).
-					A full list of LCIDs might be found at:
+				<xsd:documentation>
+					Comma-separated list of LCID values to be matched
+					against executing host (LCID setting of Windows
+					install language). A full list of LCIDs might be
+					found at:
 					http://www.microsoft.com/globaldev/reference/lcid-all.mspx
 				</xsd:documentation>
 			</xsd:annotation>
