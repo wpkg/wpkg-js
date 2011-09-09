@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC13";
+var WPKG_VERSION = "1.2.1-RC14";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -1325,9 +1325,10 @@ function download(downloadNode) {
 	var url = getDownloadUrl(downloadNode);
 	var target = getDownloadTarget(downloadNode);
 	var timeout = getDownloadTimeout(downloadNode);
+	var expandURL = getDownloadExandURL(downloadNode);
 
 	// initiate download
-	return downloadFile(url, target, timeout);
+	return downloadFile(url, target, timeout, expandURL);
 }
 
 /**
@@ -1653,6 +1654,21 @@ function getDownloadTimeout(downloadNode) {
 		}
 	}
 
+	return returnValue;
+}
+
+/**
+ * Returns value of expandURL attribute from a download node.
+ * @param downloadNode The download XML node.
+ * @returns true if variables shall be expanded in URL attribute,
+ * 		false if they should not be exapnded. Defaults to true if attribute is undefined.
+ */
+function getDownloadExandURL(downloadNode) {
+	var returnValue = true;
+	var attributeValue = downloadNode.getAttribtute("expandURL");
+	if (attributeValue != null && attributeValue == "false") {
+		returnValue = false;
+	}
 	return returnValue;
 }
 
@@ -6124,7 +6140,7 @@ function initialize() {
 	// Print version number.
 	dinfo("WPKG " + WPKG_VERSION + " starting...");
 
-	// Inform to which value reboot command is set. 
+	// Inform to which value reboot command is set.
 	dinfo("Reboot-Cmd is " + getRebootCmd() + ".");
 
 	// Set quiet mode to desired value.
@@ -6378,8 +6394,8 @@ function initializeLog() {
 	if (logInitializing) {
 		return logfileHandler;
 	}
-	/* Set initializing flag during initialization to prevent
-	 * initialization loop when logs are written during
+	/*
+	 * Set initializing flag during initialization to prevent initialization loop when logs are written during
 	 * initialization.
 	 */
 	logInitializing = true;
@@ -7343,30 +7359,36 @@ function concatenateList(list1, list2) {
  * @param target
  *            target directory do download to. This is specified relative to the
  *            downloadUrl path as specified within config.xml
- * @param timeoutValue
+ * @param timeout
  *            timeout in seconds
  * @return true in case of successful download, false in case of error
  */
-function downloadFile(url, target, timeoutValue) {
+function downloadFile(url, target, timeout, expandURL) {
 	if (url == null || url == "") {
 		error("No URL specified for download!");
 		return false;
 	}
-	try {
-		// evaluate target directory
-		if (target == null || target == "") {
-			error("Invalid download target specified: " + target);
-			return false;
-		} else {
-			target = downloadDir + "\\" + target;
-		}
-		target = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(target);
 
-		// evaluate timeout
-		var timeout = downloadTimeout;
-		if (timeoutValue != null && timeoutValue == "") {
-			timeout = parseInt(timeoutValue);
+	// evaluate target directory
+	if (target == null || target == "") {
+		error("Invalid download target specified: " + target);
+		return false;
+	} else {
+		target = downloadDir + "\\" + target;
+	}
+
+	try {
+		// Get shell to expand environment.
+		var shell = new ActiveXObject("WScript.Shell");
+
+		// Expand environment on target.
+		target = shell.ExpandEnvironmentStrings(target);
+
+		// Expand environment on URL.
+		if (expandURL) {
+			url = shell.ExpandEnvironmentStrings(url);
 		}
+
 		var fso = new ActiveXObject("Scripting.FileSystemObject");
 		var stream = new ActiveXObject("ADODB.Stream");
 		var xmlHttp = new createXmlHttp();

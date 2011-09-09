@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC13
+WPKG Version: 1.2.1-RC14
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-09-06
+Date        : 2011-09-09
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -28,6 +28,8 @@ Changes/fixes visible to the user:
 - Printing WPKG version later during init process.
 - Added extended host attribute matching for host/profile and profile/depends.
 - Logfile handling improvement.
+- Added expansion of environment variables in download URLs.
+- Fixed download timeout.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -218,6 +220,27 @@ FIX: Further improvement on log file handling. Now the log file is not even
      and log level is set to 0x07 or lower, then WPKG will not even create an
      empty log file. Previous releases did create an empty log file in this
      case.
+NEW: Expansion of environment variables in download URLs added.
+     This allows specification of URLs with variables like the following:
+     <download
+     url="http://host/%VERSION%/release-%version%.exe"
+     target="release.exe"
+     />
+     Note: As URLs are used to contain some percentage characters (like "%20"
+     for spaces) these might be expanded too if the URL matches an environment
+     variable which is defined. For example downloading from an URL like
+     url="http://host/softwareX%20release%20.exe" would try to expand the
+     environment "20release" as well. It's very unlikely that this collides
+     with an environment variable you have actually defined but keep it in mind
+     when defining download URLs.
+     If you really need to disable expansion because the URL collides with
+     existing environment variables then use the expandURL="false" attribute:
+     <download
+     expandURL="false"
+     url="http://host/softwareX%20release%20.exe"
+     target="release.exe"
+     />
+FIX: Fixed a bug that timeout value did not have any effect on download nodes.
 
 
 Change notes
