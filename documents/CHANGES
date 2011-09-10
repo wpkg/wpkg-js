@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC14
+WPKG Version: 1.2.1-RC15
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-09-09
+Date        : 2011-09-10
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -30,6 +30,7 @@ Changes/fixes visible to the user:
 - Logfile handling improvement.
 - Added expansion of environment variables in download URLs.
 - Fixed download timeout.
+- Fixed download during package removal.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -241,6 +242,13 @@ NEW: Expansion of environment variables in download URLs added.
      target="release.exe"
      />
 FIX: Fixed a bug that timeout value did not have any effect on download nodes.
+FIX: Download nodes were not evaluated during package removal.
+     During package install/upgrade/downgrade WPKG reads <download /> nodes
+     from either the package or as a sub-node of the command-node. During
+     package removal no download nodes have been taken into account even though
+     it was documented to be supported.
+     This has been fixed now.
+     Fixes bug 193.
 
 
 Change notes

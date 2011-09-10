@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC14";
+var WPKG_VERSION = "1.2.1-RC15";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -4053,15 +4053,15 @@ function installPackage(packageNode) {
 				dinfo("Fetched " + cmds.length + " install command(s).");
 			}
 
-			// download files (if any)
+			// Get downloads from package node (if any).
 			var downloadNodes = getDownloads(packageNode, null);
-			// append command downloads
+			// Append downloads from command node.
 			for (var iCommands = 0; iCommands < cmds.length; iCommands++) {
 				var commandNode = cmds[iCommands ];
 				getDownloads(commandNode, downloadNodes);
 			}
 
-			// download all specified downloads
+			// Download all specified downloads.
 			var downloadResult = downloadAll(downloadNodes);
 			if (downloadResult != true) {
 				var failureMessage = "Failed to download all files.";
@@ -4892,6 +4892,25 @@ function removePackage(packageNode) {
 					// set package specific environment
 					loadPackageEnv(packageNode);
 
+					// Get downloads from package node (if any).
+					var downloadNodes = getDownloads(packageNode, null);
+					// Append downloads from command node.
+					for (var iCommand = 0; iCommand < cmds.length; iCommand++) {
+						var commandNode = cmds[iCommand ];
+						getDownloads(commandNode, downloadNodes);
+					}
+
+					// Download all specified downloads.
+					var downloadResult = downloadAll(downloadNodes);
+					if (downloadResult != true) {
+						var failureMessage = "Failed to download all files.";
+						if (isQuitOnError()) {
+							throw new Error(failureMessage);
+						} else {
+							error(failureMessage);
+						}
+					}
+					
 					// execute all remove commands
 					for (var iCommand = 0; iCommand  < cmds.length; iCommand++) {
 						// execute commands

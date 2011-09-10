@@ -1,6 +1,15 @@
 ﻿===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-09-10, v1.2.1-RC15 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Download nodes were not evaluated during package removal.
+     During package install/upgrade/downgrade WPKG reads <download /> nodes
+     from either the package or as a sub-node of the command-node. During
+     package removal no download nodes have been taken into account even though
+     it was documented to be supported.
+     This has been fixed now.
+     Fixes bug 193.
+
 Changes 2011-09-09, v1.2.1-RC14 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: Expansion of environment variables in download URLs added.
      This allows specification of URLs with variables like the following:
