@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC15";
+var WPKG_VERSION = "1.2.1-RC16";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -1665,7 +1665,7 @@ function getDownloadTimeout(downloadNode) {
  */
 function getDownloadExandURL(downloadNode) {
 	var returnValue = true;
-	var attributeValue = downloadNode.getAttribtute("expandURL");
+	var attributeValue = downloadNode.getAttribute("expandURL");
 	if (attributeValue != null && attributeValue == "false") {
 		returnValue = false;
 	}

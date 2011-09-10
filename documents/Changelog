@@ -1,6 +1,10 @@
 ﻿===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-09-10, v1.2.1-RC16 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed typo in reading expandURL attribute from download nodes.
+     Fixes Bug 202. Thanks to mback2k for reporting.
+
 Changes 2011-09-10, v1.2.1-RC15 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Download nodes were not evaluated during package removal.
      During package install/upgrade/downgrade WPKG reads <download /> nodes
