@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC16";
+var WPKG_VERSION = "1.2.1-RC17";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -1425,15 +1425,11 @@ function fillSettingsWithInstalled() {
  * 
  * @param cmdNode
  *            cmd XML node to read from
- * @return command defined within the given cmd XML node, returns empty string
+ * @return command defined within the given cmd XML node, returns null
  *         if no command is defined.
  */
 function getCommandCmd(cmdNode) {
-	var cmd = cmdNode.getAttribute("cmd");
-	if (cmd == null) {
-		cmd = "";
-	}
-	return cmd;
+	return cmdNode.getAttribute("cmd");
 }
 
 /**
@@ -1485,6 +1481,21 @@ function getCommandExitCodeAction(cmdNode, exitCode) {
 	}
 	return returnValue;
 }
+
+
+/**
+ * Return value of include attribute of the given cmd node.
+ * Returns null if include attribute is not set.
+ * 
+ * @param cmdNode
+ * 		The command node to read the include attribute from.
+ * 
+ * @returns Value of include attribute, returns null if attribute is undefined.
+ */
+function getCommandInclude(cmdNode) {
+	return cmdNode.getAttribute("include");
+}
+
 
 /**
  * Returns the timeout value for this command node. A command node can be an
@@ -2683,14 +2694,24 @@ function getChecks(xmlNode) {
  * 
  * @param packageNode
  *            package XML node which contains 'downgrade' nodes
+ * @param includeRoot
+ *            Root of inclusion, used to detect inclusion loops.
  * @return Array of 'downgrade' XML nodes, returns empty array if no nodes are
  *         defined
  */
-function getPackageCmdDowngrade(packageNode) {
+function getPackageCmdDowngrade(packageNode, includeRoot) {
 	// Fetch commands from package node
 	var downgradeNodes = packageNode.selectNodes("downgrade");
 	// Filter out all packages which do not apply to current host.
 	downgradeNodes = getHostMatches(downgradeNodes, true);
+
+	// Set include root.
+	if (includeRoot == null) {
+		includeRoot = "downgrade";
+	}
+
+	// Expand command includes.
+	downgradeNodes = getPackageCmdIncluded(downgradeNodes, packageNode, includeRoot);
 
 	// Return list of applying install commands.
 	return downgradeNodes;
@@ -2701,32 +2722,143 @@ function getPackageCmdDowngrade(packageNode) {
  * 
  * @param packageNode
  *            package XML node which contains 'install' nodes
+ * @param includeRoot
+ *            Root of inclusion, used to detect inclusion loops.
  * @return Array of 'install' XML nodes, returns empty array if no nodes are
  *         defined
  */
-function getPackageCmdInstall(packageNode) {
+function getPackageCmdInstall(packageNode, includeRoot) {
+	dinfo("Fetching install commands.");
 	// Fetch commands from package node
 	var installNodes = packageNode.selectNodes("install");
 	// Filter out all packages which do not apply to current host.
 	installNodes = getHostMatches(installNodes, true);
 
+	// Set include root.
+	if (includeRoot == null) {
+		includeRoot = "install";
+	}
+	// Expand command includes.
+	installNodes = getPackageCmdIncluded(installNodes, packageNode, includeRoot);
+
 	// Return list of applying install commands.
 	return installNodes;
 }
+
+
+/**
+ * Parses a list of commands and replaces all include commands with real
+ * command nodes. Returns a full list of command nodes (no include nodes).
+ * 
+ * @param commandList
+ * 	        Array of command nodes where include commands shall be expanded.
+ * @param packageNode
+ *          The package node from which included commands are read.
+ * @param includeRoot
+ * 	        Reference the type of command which is the root for this inclusion.
+ *          This is used to detect inclusion loops (recursive inclusion).
+ * 
+ * @returns Complete list of commands including all included commands.
+ */
+function getPackageCmdIncluded(commandList, packageNode, includeRoot) {
+	// Check whether provided list of commands is not empty.
+	if(commandList == null || commandList.length < 1) {
+		return commandList;
+	}
+
+	// Create array which is returned as a complete command list.
+	var fullCommandList = new Array();
+
+	// Check all commands for inclusion.
+	for (var i=0; i<commandList.length; i++) {
+		var command = commandList[i];
+		var include = getCommandInclude(command);
+		
+		// Inclusion found.
+		if (include != null) {
+			dinfo("Found inclusion for command type " + include + ".");
+			var includedCommands = new Array();
+			try {
+				switch (include) {
+				case "install":
+					if (includeRoot != include) {
+						// Read install nodes.
+						includedCommands = getPackageCmdInstall(packageNode, includeRoot);
+					} else {
+						throw new Error("Recursive inclusion detected!");
+					}
+					break;
+	
+				case "upgrade":
+					if (includeRoot != include) {
+						// Read upgrade nodes.
+						includedCommands = getPackageCmdUpgrade(packageNode, includeRoot);
+					} else {
+						throw new Error("Recursive inclusion detected!");
+					}
+					break;
+	
+				case "downgrade":
+					if (includeRoot != include) {
+						// Read downgrade nodes.
+						includedCommands = getPackageCmdDowngrade(packageNode, includeRoot);
+					} else {
+						throw new Error("Recursive inclusion detected!");
+					}
+					break;
+	
+				case "remove":
+					if (includeRoot != include) {
+						// Read remove nodes.
+						includedCommands = getPackageCmdRemove(packageNode, includeRoot);
+					} else {
+						throw new Error("Recursive inclusion detected!");
+					}
+					break;
+	
+				default:
+					throw new Error("Package error: Cannot include commands of type " + include + " unknown command type.");
+					break;
+				}
+			} catch (e) {
+				error("Include error during " + include + " inclusion: " + e.description);
+			}
+			// Insert fetched commands to command list.
+			for (var j=0; j<includedCommands.length; j++) {
+				fullCommandList.push(includedCommands[j]);
+			}
+		} else {
+			// Include command in comand-list.
+			fullCommandList.push(command);
+		}
+	}
+	return fullCommandList;
+}
+
 
 /**
  * Returns 'remove' XML node array on a given package XML node
  * 
  * @param packageNode
  *            package XML node which contains 'remove' nodes
+ * @param includeRoot
+ *            Root of inclusion, used to detect inclusion loops.
  * @return Array of 'remove' XML nodes, returns empty array if no nodes are
  *         defined
  */
-function getPackageCmdRemove(packageNode) {
+function getPackageCmdRemove(packageNode, includeRoot) {
 	// Fetch commands from package node
 	var removeNodes = packageNode.selectNodes("remove");
 	// Filter out all packages which do not apply to current host.
 	removeNodes = getHostMatches(removeNodes, true);
+
+	// Set include root.
+	if (includeRoot == null) {
+		includeRoot = "remove";
+	}
+
+	// Expand command includes.
+	removeNodes = getPackageCmdIncluded(removeNodes, packageNode, includeRoot);
 
 	// Return list of applying install commands.
 	return removeNodes;
@@ -2737,14 +2869,24 @@ function getPackageCmdRemove(packageNode) {
  * 
  * @param packageNode
  *            package XML node which contains 'remove' nodes
+ * @param includeRoot
+ *            Root of inclusion, used to detect inclusion loops.
  * @return Array of 'remove' XML nodes, returns empty array if no nodes are
  *         defined
  */
-function getPackageCmdUpgrade(packageNode) {
+function getPackageCmdUpgrade(packageNode, includeRoot) {
 	// Fetch commands from package node
 	var upgradeNodes = packageNode.selectNodes("upgrade");
 	// Filter out all packages which do not apply to current host.
 	upgradeNodes = getHostMatches(upgradeNodes, true);
+
+	// Set include root.
+	if (includeRoot == null) {
+		includeRoot = "upgrade";
+	}
+
+	// Expand command includes.
+	upgradeNodes = getPackageCmdIncluded(upgradeNodes, packageNode, includeRoot);
 
 	// Return list of applying install commands.
 	return upgradeNodes;
@@ -4041,15 +4183,15 @@ function installPackage(packageNode) {
 			dinfo("Install type: " + installType);
 			if (installType == typeUpgrade) {
 				// installation is an upgrade
-				cmds = getPackageCmdUpgrade(packageNode);
+				cmds = getPackageCmdUpgrade(packageNode, null);
 				dinfo("Fetched " + cmds.length + " upgrade command(s).");
 			} else if (installType == typeDowngrade) {
 				// prepare downgrade
-				cmds = getPackageCmdDowngrade(packageNode);
+				cmds = getPackageCmdDowngrade(packageNode, null);
 				dinfo("Fetched " + cmds.length + " downgrade command(s).");
 			}else {
 				// installation is default
-				cmds = getPackageCmdInstall(packageNode);
+				cmds = getPackageCmdInstall(packageNode, null);
 				dinfo("Fetched " + cmds.length + " install command(s).");
 			}
 
@@ -4077,6 +4219,10 @@ function installPackage(packageNode) {
 				// execute commands
 				var cmdNode = cmds[iCmd];
 				var cmd = getCommandCmd(cmdNode);
+				if(cmd == null) {
+					error("Error: Command missing. Please fix the package package. Ignoring command.");
+					continue;
+				}
 				var timeout = getCommandTimeout(cmdNode);
 				var workdir = getCommandWorkdir(cmdNode);
 
@@ -4881,7 +5027,7 @@ function removePackage(packageNode) {
 					info("Removing " + packageName + " (" + packageID + ")...");
 
 					// select command lines to remove
-					var cmds = getPackageCmdRemove(packageNode);
+					var cmds = getPackageCmdRemove(packageNode, null);
 
 					// stores if the package needs a reboot after removing
 					var rebootRequired = false;
@@ -4916,6 +5062,10 @@ function removePackage(packageNode) {
 						// execute commands
 						var cmdNode = cmds[iCommand ];
 						var cmd = getCommandCmd(cmdNode);
+						if(cmd == null) {
+							error("Error: Command missing. Please fix the package package. Ignoring command.");
+							continue;
+						}
 						var timeout = getCommandTimeout(cmdNode);
 						var workdir = getCommandWorkdir(cmdNode);
 

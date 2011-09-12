@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC16
+WPKG Version: 1.2.1-RC17
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-09-10
+Date        : 2011-09-13
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -32,6 +32,7 @@ Changes/fixes visible to the user:
 - Fixed download timeout.
 - Fixed download during package removal.
 - Fixed typo on reading expandURL attribute from download nodes.
+- Added package command inclusion.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -252,6 +253,34 @@ FIX: Download nodes were not evaluated during package removal.
      Fixes bug 193.
 FIX: Fixed typo in reading expandURL attribute from download nodes.
      Fixes Bug 202. Thanks to mback2k for reporting.
+NEW: Allow command inclusion. Incluiding a complete set of commands is done
+     as follows:
+     <install include="remove" />
+     This would include all <remove /> commands into the install command list.
+     WPKG also supports mixing of inclusion and real commands. For example:
+
+     <upgrade include="remove" />
+     <upgrade cmd="%SOFTWARE%\system-preparation" />
+     <upgrade include="install" />
+
+     This example would first execute all defined <remove /> commands, then
+     execute the "system-preparation" binary and after this execute all defined
+     <install /> commands.
+
+     WPKG includes a detection for recursive inclusions. For example:
+     <install include="upgrade" />
+     <upgrade include="include" />
+     <upgrade cmd="%SOFTWARE%\some-binary" />
+
+     THis will make WPKG complain about recursion. WPKG will just ignore the
+     recursive inclusion of <install /> but sill execute "some-binary" during
+     the install process.
+     Check the logs for recursion errors (severity: error).
+
+     This change is supposed to fix bug 184 (resp. enhancement request).
+     Thanks to Stefan Pendl for suggesting.
+
+     Fixes/implements enhancement request 188 as well. Thanks to Peter Hoeg.
 
 
 Change notes

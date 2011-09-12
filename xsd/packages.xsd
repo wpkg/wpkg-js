@@ -639,9 +639,11 @@
 					Regular expression matching the host
 					architecture.
 					Currently the following architecture are supported:
-					x86: 32-bit Windows operating system running on x86 instruction set 
-					x64: 64-bit	Windows operating system running on x86-64 instruction set
-					ia64: 64-bit Windows operating system running on IA64 instruction set
+					x86: 32-bit Windows operating system running on x86 instruction set
+					x64: 64-bit Windows operating system running on x86-64 instruction
+					set
+					ia64: 64-bit Windows operating system running on IA64
+					instruction set
 
 					Note: Note: You will have to match x86 also if you
 					run Windows
@@ -680,7 +682,8 @@
 			<xsd:annotation>
 				<xsd:documentation>Comma-separated list of LCID values to be matched
 					against executing host (LCID seetting of executing user locale).
-					A full list of LCIDs might be found at:
+					A
+					full list of LCIDs might be found at:
 					http://www.microsoft.com/globaldev/reference/lcid-all.mspx
 				</xsd:documentation>
 			</xsd:annotation>
@@ -1122,7 +1125,8 @@
 	<xsd:complexType name="download">
 		<xsd:annotation>
 			<xsd:documentation>
-				Specifies how a download node looks like including all
+				Specifies how a download node looks like including
+				all
 				attributes.
 			</xsd:documentation>
 		</xsd:annotation>
@@ -1136,38 +1140,53 @@
 		</xsd:attribute>
 		<xsd:attribute name="expandURL" type="xsd:boolean">
 			<xsd:annotation>
-				<xsd:documentation>Defines whether the url attribute is expanded (ie. environment variables are replaced).
-
-     Note: As URLs are used to contain some percentage characters (like "%20"
-     for spaces) these might be expanded too if the URL matches an environment
-     variable which is defined. For example downloading from an URL like
-     url="http://host/softwareX%20release%20.exe" would try to expand the
-     environment "20release" as well. It's very unlikely that this collides
-     with an environment variable you have actually defined but keep it in mind
-     when defining download URLs.
-     If you really need to disable expansion because the URL collides with
-     existing environment variables then use the expandURL="false" attribute:
-     <download
-     expandURL="false"
-     url="http://host/softwareX%20release%20.exe"
-     target="release.exe"
-     /></xsd:documentation>
-			</xsd:annotation></xsd:attribute>
-		<xsd:attribute name="target" type="xsd:string" use="required">
-			<xsd:annotation>
 				<xsd:documentation>
-					Target path to store the file to. The path has to be
-					specified relative to the downloadDir property
-					within config.xml. By default relative to %TEMP%.
-					For example specify "pidgin\pidgin.exe" to download
-					the file at the specified URL to
-					"%TEMP%\pidgin\pigin.exe". The file is removed after
-					the commands are executed.
+					Defines whether the url attribute is expanded (ie. environment
+					variables are replaced).
+
+					Note: As URLs are used to contain some
+					percentage characters (like "%20"
+					for spaces) these might be
+					expanded too if the URL matches an
+					environment
+					variable which is
+					defined. For example downloading from an URL like
+					url="http://host/softwareX%20release%20.exe" would try to expand
+					the
+					environment "20release" as well. It's very unlikely that this
+					collides
+					with an environment variable you have actually defined but
+					keep it in
+					mind
+					when defining download URLs.
+					If you really need to
+					disable expansion because the URL collides with
+					existing environment
+					variables then use the expandURL="false"
+					attribute:
+					<download expandURL="false"
+						url="http://host/softwareX%20release%20.exe" target="release.exe" />
 				</xsd:documentation>
 			</xsd:annotation>
 		</xsd:attribute>
-		<xsd:attribute name="timeout" type="xsd:string"
-			use="optional">
+		<xsd:attribute name="target" type="xsd:string" use="required">
+			<xsd:annotation>
+				<xsd:documentation>
+					Target path to store the file to. The path has to
+					be
+					specified relative to the downloadDir property
+					within config.xml.
+					By default relative to %TEMP%.
+					For example specify
+					"pidgin\pidgin.exe" to download
+					the file at the specified URL to
+					"%TEMP%\pidgin\pigin.exe". The file is removed after
+					the commands
+					are executed.
+				</xsd:documentation>
+			</xsd:annotation>
+		</xsd:attribute>
+		<xsd:attribute name="timeout" type="xsd:string" use="optional">
 			<xsd:annotation>
 				<xsd:documentation>
 					Optional download timeout (specified in seconds).
@@ -1175,6 +1194,242 @@
 			</xsd:annotation>
 		</xsd:attribute>
 
+		<xsd:attribute name="hostname" type="xsd:string">
+			<xsd:annotation>
+				<xsd:documentation>
+					Regular expression which matches host name. If
+					hostname attribute is specified then this node is
+					only applied if
+					the host name is matched by the
+					specified attribute regular
+					expression.
+				</xsd:documentation>
+			</xsd:annotation>
+		</xsd:attribute>
+		<xsd:attribute name="os" type="xsd:string" use="optional">
+			<xsd:annotation>
+				<xsd:documentation>
+					Regular expression which matches host operating
+					system. e.g. "microsoft windows 7 professional" Host
+					OS description
+					string will have the following
+					format: "&gt;OS-caption&lt;,
+					&gt;OS-description&lt;,
+					&gt;CSD-version&lt;, &gt;OS-version&lt;"
+				</xsd:documentation>
+			</xsd:annotation>
+		</xsd:attribute>
+		<xsd:attribute name="ipaddresses" type="xsd:string" use="optional">
+			<xsd:annotation>
+				<xsd:documentation>
+					Regular expression matching machine IP address.
+					Any
+					IP address of the host (if it has multiple) will
+					have to match
+					this expression. e.g. ^192\.168\.1\..*
+				</xsd:documentation>
+			</xsd:annotation>
+		</xsd:attribute>
+		<xsd:attribute name="domainname" type="xsd:string" use="optional">
+			<xsd:annotation>
+				<xsd:documentation>
+					Regular expression matching domain name of the
+					host.
+					e.g. ^domain$
+				</xsd:documentation>
+			</xsd:annotation>
+		</xsd:attribute>
+		<xsd:attribute name="groups" type="xsd:string" use="optional">
+			<xsd:annotation>
+				<xsd:documentation>
+					Regular expression matching group membership of
+					host. At least one group has to match the regular
+					expression. e.g.
+					^group.*$
+				</xsd:documentation>
+			</xsd:annotation>
+		</xsd:attribute>
+		<xsd:attribute name="architecture" use="optional">
+			<xsd:annotation>
+				<xsd:documentation>
+					Regular expression matching the host
+					architecture.
+					Currently the following architecture are supported:
+					x86: 32-bit Windows operating system running on x86
+					instruction set
+					x64: 64-bit Windows operating system
+					running on x86-64 instruction
+					set ia64: 64-bit
+					Windows operating system running on IA64
+					instruction
+					set
+
+					Note: Note: You will have to match x86 also if you
+					run Windows 32-bit on AMD64/EMT64/x64 hardware.
+				</xsd:documentation>
+			</xsd:annotation>
+			<xsd:simpleType>
+				<xsd:restriction base="xsd:string">
+					<xsd:enumeration value="x86"></xsd:enumeration>
+					<xsd:enumeration value="x64"></xsd:enumeration>
+					<xsd:enumeration value="ia64"></xsd:enumeration>
+				</xsd:restriction>
+			</xsd:simpleType>
+		</xsd:attribute>
+		<xsd:attribute name="environment" type="xsd:string" use="optional">
+			<xsd:annotation>
+				<xsd:documentation>
+					Define environment variables which have to match
+					in
+					order to match the host. Environment variables need
+					to be
+					specified in the following format:
+					environment="variable1=^regexp$|variable2=regexp..."
+
+					Please note
+					that regular expressions are matched
+					case-insensitive and multiple
+					variables have to be
+					separated by the pipe ('|') character. Please
+					also
+					note that in case you use WPKG-client the
+					system-user
+					environment might differ from the
+					environment you see when opening a
+					command prompt
+					and typing 'set'. Some variables might be missing
+					and
+					others might have different content. So use with
+					caution.
+				</xsd:documentation>
+			</xsd:annotation>
+		</xsd:attribute>
+		<xsd:attribute name="lcid" type="xsd:string">
+			<xsd:annotation>
+				<xsd:documentation>
+					Comma-separated list of LCID values to be matched
+					against executing host (LCID seetting of executing
+					user locale). A
+					full list of LCIDs might be found
+					at:
+					http://www.microsoft.com/globaldev/reference/lcid-all.mspx
+				</xsd:documentation>
+			</xsd:annotation>
+		</xsd:attribute>
+		<xsd:attribute name="lcidOS" type="xsd:string">
+			<xsd:annotation>
+				<xsd:documentation>
+					Comma-separated list of LCID values to be matched
+					against executing host (LCID setting of Windows
+					install language). A
+					full list of LCIDs might be
+					found at:
+					http://www.microsoft.com/globaldev/reference/lcid-all.mspx
+				</xsd:documentation>
+			</xsd:annotation>
+		</xsd:attribute>
+
+	</xsd:complexType>
+
+	<xsd:element name="install" type="command">
+		<xsd:annotation>
+			<xsd:documentation>
+				Install command definition.
+			</xsd:documentation>
+		</xsd:annotation>
+	</xsd:element>
+
+	<xsd:complexType name="command">
+		<xsd:annotation>
+			<xsd:documentation>
+				Type definition used for all commands (install,
+				upgrade,
+				downgrade, remove)
+			</xsd:documentation>
+		</xsd:annotation>
+		<xsd:choice minOccurs="0" maxOccurs="unbounded">
+			<xsd:element ref="exit">
+				<xsd:annotation>
+					<xsd:documentation>
+						Specify any number of exit codes to handle
+						unusual (mostly non-zero) exit codes of the
+						commands.
+					</xsd:documentation>
+				</xsd:annotation>
+			</xsd:element>
+			<xsd:element ref="download">
+				<xsd:annotation>
+					<xsd:documentation>
+						Specifis a downloaad which is downloaded only if
+						the surrounding command definition is executed
+						(local download).
+						Compare also to the "global
+						download" specified on the package
+						node.
+					</xsd:documentation>
+				</xsd:annotation>
+			</xsd:element>
+		</xsd:choice>
+		<xsd:attribute name="inherit">
+			<xsd:annotation>
+				<xsd:documentation>
+					Specify to inherit all commands from a specific
+					type of commands. For example specify "install" to include all
+					install commands. The package will be processed the same way as if
+					the specified type of commands would be duplicated and inserted
+					exactly where you specified the include command.
+
+					It is allowed to specify multiple include commands.
+
+					Be careful no to create inclusion loops. For example including all
+					install commands within the upgrade node and including the upgrade
+					node within the install node.
+				</xsd:documentation>
+			</xsd:annotation>
+			<xsd:simpleType>
+				<xsd:restriction base="xsd:string">
+					<xsd:enumeration value="install"></xsd:enumeration>
+					<xsd:enumeration value="upgrade"></xsd:enumeration>
+					<xsd:enumeration value="downgrade"></xsd:enumeration>
+					<xsd:enumeration value="remove"></xsd:enumeration>
+				</xsd:restriction>
+			</xsd:simpleType>
+		</xsd:attribute>
+		<xsd:attribute name="cmd" type="xsd:string" use="optional">
+			<xsd:annotation>
+				<xsd:documentation>
+					Specify the command to be executed in order to
+					install the application in silent mode. Example:
+					"%SOFTWARE%\pidgin\pidgin.exe /L=1033 /DS=1
+					/NOUI".
+
+					Note that a
+					command is required in order to perform any action.
+					Although this
+					attribute is optional it is required for normal
+					commands. Either the
+					include or the cmd attribute shall be filled.
+				</xsd:documentation>
+			</xsd:annotation>
+		</xsd:attribute>
+        <xsd:attribute name="timeout" type="xsd:int" use="optional">
+			<xsd:annotation>
+				<xsd:documentation>
+					Specify timeout for command (in seconds).
+
+					Timeout has no effect on inheritance.
+				</xsd:documentation>
+			</xsd:annotation>
+        </xsd:attribute>
+		<xsd:attribute name="workdir" type="xsd:string"
+			use="optional">
+			<xsd:annotation>
+				<xsd:documentation>
+					Specify working directory in which the command is
+					executed.
+				</xsd:documentation>
+			</xsd:annotation>
+		</xsd:attribute>
 		<xsd:attribute name="hostname" type="xsd:string">
 			<xsd:annotation>
 				<xsd:documentation>
@@ -1289,188 +1544,7 @@
 					http://www.microsoft.com/globaldev/reference/lcid-all.mspx
 				</xsd:documentation>
 			</xsd:annotation>
-		</xsd:attribute>
-
-	</xsd:complexType>
-
-	<xsd:element name="install" type="command">
-		<xsd:annotation>
-			<xsd:documentation>
-				Install command definition.
-			</xsd:documentation>
-		</xsd:annotation>
-	</xsd:element>
-
-	<xsd:complexType name="command">
-		<xsd:annotation>
-			<xsd:documentation>
-				Type definition used for all commands (install,
-				upgrade,
-				downgrade, remove)
-			</xsd:documentation>
-		</xsd:annotation>
-		<xsd:choice minOccurs="0" maxOccurs="unbounded">
-			<xsd:element ref="exit">
-				<xsd:annotation>
-					<xsd:documentation>
-						Specify any number of exit codes to handle
-						unusual (mostly non-zero) exit codes of the
-						commands.
-					</xsd:documentation>
-				</xsd:annotation>
-			</xsd:element>
-			<xsd:element ref="download">
-				<xsd:annotation>
-					<xsd:documentation>
-						Specifis a downloaad which is downloaded only if
-						the surrounding command definition is executed
-						(local download).
-						Compare also to the "global
-						download" specified on the package
-						node.
-					</xsd:documentation>
-				</xsd:annotation>
-			</xsd:element>
-		</xsd:choice>
-		<xsd:attribute name="cmd" type="xsd:string" use="required">
-			<xsd:annotation>
-				<xsd:documentation>
-					Specify the command to be executed in order to
-					install the application in silent mode. Example:
-					&quot;%SOFTWARE%\pidgin\pidgin.exe /L=1033 /DS=1
-					/NOUI&quot;.
-				</xsd:documentation>
-			</xsd:annotation>
-		</xsd:attribute>
-		<xsd:attribute name="timeout" type="xsd:int" use="optional">
-			<xsd:annotation>
-				<xsd:documentation>
-					Specify timeout for command (in seconds).
-				</xsd:documentation>
-			</xsd:annotation>
-		</xsd:attribute>
-		<xsd:attribute name="workdir" type="xsd:string" use="optional">
-			<xsd:annotation>
-				<xsd:documentation>
-					Specify working directory in which the command is
-					executed.
-				</xsd:documentation>
-			</xsd:annotation>
-		</xsd:attribute>
-		<xsd:attribute name="hostname" type="xsd:string">
-			<xsd:annotation>
-				<xsd:documentation>Regular expression which matches host name.
-					If
-					hostname attribute is specified then this node is only applied if
-					the host name is matched by the specified attribute regular
-					expression.
-				</xsd:documentation>
-			</xsd:annotation>
-		</xsd:attribute>
-		<xsd:attribute name="os" type="xsd:string" use="optional">
-			<xsd:annotation>
-				<xsd:documentation>
-					Regular expression which matches host operating
-					system. e.g. "microsoft windows 7 professional" Host
-					OS description
-					string will have the following
-					format: "&gt;OS-caption&lt;,
-					&gt;OS-description&lt;,
-					&gt;CSD-version&lt;, &gt;OS-version&lt;"
-				</xsd:documentation>
-			</xsd:annotation>
-		</xsd:attribute>
-		<xsd:attribute name="ipaddresses" type="xsd:string" use="optional">
-			<xsd:annotation>
-				<xsd:documentation>
-					Regular expression matching machine IP address.
-					Any
-					IP address of the host (if it has multiple) will
-					have to match
-					this expression. e.g. ^192\.168\.1\..*
-				</xsd:documentation>
-			</xsd:annotation>
-		</xsd:attribute>
-		<xsd:attribute name="domainname" type="xsd:string" use="optional">
-			<xsd:annotation>
-				<xsd:documentation>
-					Regular expression matching domain name of the
-					host.
-					e.g. ^domain$
-				</xsd:documentation>
-			</xsd:annotation>
-		</xsd:attribute>
-		<xsd:attribute name="groups" type="xsd:string" use="optional">
-			<xsd:annotation>
-				<xsd:documentation>
-					Regular expression matching group membership of
-					host. At least one group has to match the regular
-					expression. e.g.
-					^group.*$
-				</xsd:documentation>
-			</xsd:annotation>
-		</xsd:attribute>
-		<xsd:attribute name="architecture" use="optional">
-			<xsd:annotation>
-				<xsd:documentation>
-					Regular expression matching the host
-					architecture.
-					Currently the following architecture are supported:
-					x86: 32-bit Windows operating system running on x86 instruction set 
-					x64: 64-bit	Windows operating system running on x86-64 instruction set
-					ia64: 64-bit Windows operating system running on IA64 instruction set
-
-					Note: Note: You will have to match x86 also if you
-					run Windows
-					32-bit on AMD64/EMT64/x64 hardware.
-				</xsd:documentation>
-			</xsd:annotation>
-			<xsd:simpleType>
-				<xsd:restriction base="xsd:string">
-					<xsd:enumeration value="x86"></xsd:enumeration>
-					<xsd:enumeration value="x64"></xsd:enumeration>
-					<xsd:enumeration value="ia64"></xsd:enumeration>
-				</xsd:restriction>
-			</xsd:simpleType>
-		</xsd:attribute>
-		<xsd:attribute name="environment" type="xsd:string" use="optional">
-			<xsd:annotation>
-				<xsd:documentation>Define environment variables which have to match
-					in order to match the host. Environment variables need to be
-					specified in the following format:
-					environment="variable1=^regexp$|variable2=regexp..."
-
-					Please note
-					that regular expressions are matched case-insensitive and
-					multiple
-					variables have to be separated by the pipe ('|')
-					character.
-					Please
-					also note that in case you use WPKG-client the system-user
-					environment might differ from the environment you see when opening
-					a command prompt and typing 'set'. Some variables might be missing
-					and others might have different content. So use with caution.
-				</xsd:documentation>
-			</xsd:annotation>
-		</xsd:attribute>
-		<xsd:attribute name="lcid" type="xsd:string">
-			<xsd:annotation>
-				<xsd:documentation>Comma-separated list of LCID values to be matched
-					against executing host (LCID seetting of executing user locale).
-					A full list of LCIDs might be found at:
-					http://www.microsoft.com/globaldev/reference/lcid-all.mspx
-				</xsd:documentation>
-			</xsd:annotation>
-		</xsd:attribute>
-		<xsd:attribute name="lcidOS" type="xsd:string">
-			<xsd:annotation>
-				<xsd:documentation>Comma-separated list of LCID values to be matched
-					against executing host (LCID setting of Windows install language).
-					A full list of LCIDs might be found at:
-					http://www.microsoft.com/globaldev/reference/lcid-all.mspx
-				</xsd:documentation>
-			</xsd:annotation>
-		</xsd:attribute>
+		</xsd:attribute>
 	</xsd:complexType>
 
 
