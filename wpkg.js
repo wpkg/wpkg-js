@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC17";
+var WPKG_VERSION = "1.2.1-RC18";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -40,10 +40,17 @@ var message = "" +
 "	Display a list of packages matching the specified criteria. Valid \n" +
 "	options are: \n" +
 "\n" +
-"	a - all packages \n" +
-"	i - packages that are currently installed on the system \n" +
-"	x - packages that are currently not installed on the system \n" +
-"	u - packages that can be upgraded \n" +
+"	a - Query all packages (includes installed packages and package database). \n" +
+"	x - List packages which are not installed but in package database. \n" +
+"	i - List all packages which are currently installed. \n" +
+"	I - List packages which are about to be installed during synchronization. \n" +
+"	u - List packages which are about to be upgraded during synchronization. \n" +
+"	d - List packages which are about to be downgraded during synchronization. \n" +
+"	r - List packages which are about to be removed during synchronization. \n" +
+"	m - List all modifications which would apply during synchronization \n" +
+"       (equal to Iudr) \n" +
+"	n - List packages which belong to the profile but are not modified during \n" +
+"       synchronization. \n" +
 "\n" +
 "/remove:<package>[,package2[,package3,[...]]] \n" +
 "	Remove the specified package(s) from the system. \n" +
@@ -540,6 +547,9 @@ var rebooting = false;
 /** set to true to skip write attempts to event log */
 var skipEventLog = false;
 
+/** set to true to log event log entries to STDOUT (fallback mode) */
+var eventLogFallback = false;
+
 /** holds an array of packages which were not removed due to the /noremove flag */
 var skippedRemoveNodes = null;
 
@@ -614,23 +624,89 @@ function main() {
 	var argn = argv.Named;
 	// var argu = argv.Unnamed;
 	if (argn.Item("query") != null) {
-		var arg = argn.Item("query").slice(0,1);
-		if (arg == "a") {
-			queryAllPackages();
-		} else if (arg == "i") {
-			queryInstalledPackages();
-		} else if (arg == "x") {
-			queryUninstalledPackages();
-		} else if (arg == "u") {
-			queryUpgradablePackages();
+		// Do not log to event log during query.
+		var eventLogStatus = isSkipEventLog();
+		setSkipEventLog(true);
+		// Do not log to log file during query.
+		var logValue = getLogLevel();
+		setLogLevel(0);
+
+		var queryRequest = argn.Item("query").split("");
+		// Supported arguments:
+		// a Query all packages.
+		// x List packages which are not installed but in package database.
+		// i List all packages which are currently installed.
+		// I List packages which are about to be installed during synchronization.
+		// u List packages which are about to be upgraded during synchronization.
+		// d List packages which are about to be downgraded during synchronization.
+		// r List packages which are about to be removed during synchronization.
+		// m List all modifications which would apply during synchronization (equal to Iudr)
+		// n List packages which belong to the profile but are not modified during synchronization.
+		var listSyncInstall = false;
+		var listSyncUpgrade = false;
+		var listSyncDowngrade = false;
+		var listSyncRemove = false;
+		var listSyncUnmodified = false;
+		for (var i=0; i<queryRequest.length; i++) {
+			var requestCharacter = queryRequest[i];
+			switch (requestCharacter) {
+			case "a":
+				queryAllPackages();
+				break;
+
+			case "x":
+				queryUninstalledPackages();
+				break;
+
+			case "i":
+				queryInstalledPackages();
+				break;
+
+			case "I":
+				listSyncInstall = true;
+				break;
+
+			case "u":
+				listSyncUpgrade = true;
+				break;
+
+			case "d":
+				listSyncDowngrade = true;
+				break;
+
+			case "r":
+				listSyncRemove = true;
+				break;
+
+			case "n":
+				listSyncUnmodified = true;
+				break;
+
+			case "m":
+				listSyncInstall = true;
+				listSyncUpgrade = true;
+				listSyncDowngrade = true;
+				listSyncRemove = true;
+				break;
+
+			default:
+				break;
+			}
 		}
+		// Print requested output.
+		if (listSyncInstall || listSyncUpgrade || listSyncDowngrade || listSyncRemove || listSyncUnmodified) {
+			queryProfilePackages(listSyncInstall, listSyncUpgrade, listSyncDowngrade, listSyncRemove, listSyncUnmodified);
+		}
+
+		setSkipEventLog(eventLogStatus);
+		setLogLevel(logValue);
 	} else if (argn.Item("show") != null) {
 		var requestedPackageName = argn.Item("show");
 		// if case sensitive mode is disabled convert package name to lower case
 		if (!isCaseSensitive()) {
 			requestedPackageName = requestedPackageName.toLowerCase();
 		}
-		var message = queryPackage(getPackageNodeFromAnywhere(requestedPackageName));
+		var message = queryPackage(getPackageNodeFromAnywhere(requestedPackageName), null);
 		info(message);
 	} else if (argn.Item("install") != null) {
 		var packageList = argn.Item("install").split(",");
@@ -699,13 +775,13 @@ function addSettingsNode(packageNode, saveImmediately) {
 	if (settingsNode != null) {
 		dinfo("Removing currently existing settings node first: '" +
 				getPackageName(settingsNode) + "' (" + getPackageID(settingsNode) +
-				"), Revision " + getPackageRevision(settingsNode));
+				"), Revision " + getPackageRevision(settingsNode) + ".");
 		removeSettingsNode(settingsNode, false);
 	}
 
 	dinfo("Adding settings node: '" +
 			 getPackageName(packageNode) + "' (" + getPackageID(packageNode) +
-			 "), Revision " + getPackageRevision(packageNode));
+			 "), Revision " + getPackageRevision(packageNode) + ".");
 
 	var success = addNode(getSettings(), packageNode);
 	// save settings if remove was successful
@@ -774,7 +850,7 @@ function checkCondition(checkNode) {
 		throw new Error("Check Type is null - this is not permitted. Perhaps a typo? " +
 						"To help find it, here are the other pieces of information: " +
 						"condition='" + checkCond + "', path='" + checkPath +
-						"', value='" + checkValue + "'");
+						"', value='" + checkValue + "'.");
 	}
 	// get expanded values for path and value used by some checks
 	var checkPathExpanded = null;
@@ -794,7 +870,7 @@ function checkCondition(checkNode) {
 			throw new Error("Condition and / or path is null for a registry check. Perhaps " +
 							"a typo? To help find it, here are the other pieces of information: " +
 							"condition='" + checkCond + "', path='" + checkPath +
-							"', value='" + checkValue + "'");
+							"', value='" + checkValue + "'.");
 		}
 
 		// branch on check condition
@@ -802,15 +878,15 @@ function checkCondition(checkNode) {
 		case "exists":
 			if (getRegistryValue(checkPath) != null) {
 				// Some debugging information.
-				dinfo("The registry path '" + checkPath + "' exists: the check was successful");
+				dinfo("The registry path '" + checkPath + "' exists: the check was successful.");
 				return true;
 			} else if(getRegistryValue(checkPathExpanded) != null) {
-				dinfo("The expanded registry path '" + checkPathExpanded + "' exists: the check was successful");
+				dinfo("The expanded registry path '" + checkPathExpanded + "' exists: the check was successful.");
 				return true;
 			} else {
 				// path does not exist
 				dinfo("Neither the registry path '" + checkPath + "' nor its expanded value of '" +
-						checkPathExpanded + "' exist: the check failed");
+						checkPathExpanded + "' exist: the check failed.");
 				return false;
 			}
             break;
@@ -846,24 +922,24 @@ function checkCondition(checkNode) {
 					}
 				}
 			} catch(notAnArray) {
-				dinfo("The registry value received is a scalar value");
+				dinfo("The registry value received is a scalar value.");
 				registyValue = readValue + "";
 			}
 
 			if (registyValue == checkValue) {
 				// Some debugging information.
 				dinfo("The registry path '" + checkPath + "' contained the correct value: '" +
-						checkValue + "'. The check was successful");
+						checkValue + "'. The check was successful.");
 				return true;
 			} else {
 				// try if expanded value matches (case-insensitive)
 				if (registyValue.toLowerCase() == checkValueExpanded.toLowerCase()) {
 					dinfo("The registry path '" + checkPath + "' contained the expanded value: '" +
-							checkValueExpanded + "'. The check was successful");
+							checkValueExpanded + "'. The check was successful.");
 					  return true;
 				} else {
 					dinfo("The registry path '" + checkPath + "' did not contain the value: '" +
-							 checkValue + "'. Instead it contained '" + registyValue + "'. the check failed");
+							 checkValue + "'. Instead it contained '" + registyValue + "'. the check failed.");
 					return false;
 				}
 			}
@@ -893,15 +969,15 @@ function checkCondition(checkNode) {
 			var fso = new ActiveXObject("Scripting.FileSystemObject");
 			if (fso.FileExists(checkPath)) {
 				// Some debugging information.
-				dinfo("The path '" + checkPath + "' exists and is a file: the test was successful");
+				dinfo("The path '" + checkPath + "' exists and is a file: the test was successful.");
 				return true;
 			} else if (fso.FolderExists(checkPath)) {
 				// Some debugging information.
-				dinfo("The path '" + checkPath + "' exists and is a folder: the test was successful");
+				dinfo("The path '" + checkPath + "' exists and is a folder: the test was successful.");
 				return true;
 			} else {
 				// Some debugging information.
-				dinfo("The path '" + checkPath + "' does not exist: the test failed");
+				dinfo("The path '" + checkPath + "' does not exist: the test failed.");
 				return false;
 			}
 
@@ -912,16 +988,16 @@ function checkCondition(checkNode) {
 								"a typo? To help find it, here are the other pieces of information: " +
 								"condition='" + checkCond +
 								"', path='" + checkPath +
-								"', value='" + checkValue + "'");
+								"', value='" + checkValue + "'.");
 			}
 
 			var filesize = getFileSize(checkPath);
 			if (filesize == checkValueExpanded) {
-				dinfo("The file '" + checkPath + "' has size " + filesize + ": the test was successful");
+				dinfo("The file '" + checkPath + "' has size " + filesize + ": the test was successful.");
 				return true;
 			} else {
 				dinfo("The file '" + checkPath + "' has size " + filesize + " - wanted " +
-						checkValueExpanded + ": the test fails");
+						checkValueExpanded + ": the test fails.");
 			}
 		} else if (checkCond.substring(0,7) == "version") {
 			// Sanity check: Must have a value set for version check.
@@ -929,20 +1005,20 @@ function checkCondition(checkNode) {
 				throw new Error("Value is null for a file version check. Perhaps " +
 								"a type? To help find it, here are the other pieces of information: " +
 								"condition='" + checkCond + "', path='" + checkPath +
-								"', value='" + checkValue + "'");
+								"', value='" + checkValue + "'.");
 			} // if checkValue == null
 
 			var fileVersion = getFileVersion(checkPath);
 
 			if (fileVersion == null || fileVersion == "") {
 				 // no file version could be obtained
-				 dinfo("Unable to find the file version for " + checkPath);
+				 dinfo("Unable to find the file version for '" + checkPath + "'.");
 				 return false;
 			}
 
 			var fileVersionCompare = versionCompare(fileVersion, checkValueExpanded);
 			dinfo ("Checking file version " + fileVersion + " is " + checkCond +
-					 " (than) " + checkValueExpanded + " - got result " + fileVersionCompare);
+					 " (than) " + checkValueExpanded + " - got result " + fileVersionCompare + ".");
 
 			var fileVersionCompResult = false;
 			switch (checkCond) {
@@ -978,7 +1054,7 @@ function checkCondition(checkNode) {
 			}
 
 			dinfo("File version check for file '" + checkPath + "' returned " +
-				fileVersionCompResult + " for operation type " + checkCond);
+				fileVersionCompResult + " for operation type " + checkCond + ".");
 			return fileVersionCompResult;
 
 
@@ -996,7 +1072,7 @@ function checkCondition(checkNode) {
 			throw new Error("Condition and / or path is null for an uninstall check. Perhaps " +
 							"a typo? To help find it, here are the other pieces of information: " +
 							"condition='" + checkCond +
-							"', path='" + checkPath + "'");
+							"', path='" + checkPath + "'.");
 		}
 		var uninstallLocations = scanUninstallKeys(checkPath);
 		// if expanded path is different to path read these keys too
@@ -1009,10 +1085,10 @@ function checkCondition(checkNode) {
 
 		if (checkCond == "exists") {
 			if (uninstallLocations.length > 0) {
-				dinfo("Uninstall entry for " + checkPath + " was found: test successful");
+				dinfo("Uninstall entry for " + checkPath + " was found: test successful.");
 				return true;
 			} else {
-				dinfo("Uninstall entry for " + checkPath + " missing: test failed");
+				dinfo("Uninstall entry for " + checkPath + " missing: test failed.");
 				return false;
 			}
 		} else if (checkCond.substring(0,7) == "version") {
@@ -1033,19 +1109,19 @@ function checkCondition(checkNode) {
 				var uninstallValue = getRegistryValue(uninstallLocations[iUninstKey] + "\\DisplayVersion");
 
 				dinfo("Found version of '" + checkPath + "' at " + uninstallLocations[iUninstKey] +
-					": " + uninstallValue + "\n" + "Comparing to expected version: " + checkValue);
+					": " + uninstallValue + "\n" + "Comparing to expected version: " + checkValue + ".");
 
 				// check if valid version value was returned
 				if (uninstallValue == null || uninstallValue == "") {
 					error("Check condition '" + checkCond + "' cannot be executed" +
 						" since no version information is available for '" + checkPath + "'" +
-						" at " + uninstallLocations[iUninstKey]);
+						" at " + uninstallLocations[iUninstKey] + ".");
 					return false;
 				}
 
 				var uninstallVersionCompare = versionCompare(uninstallValue, checkValueExpanded);
 				dinfo ("Comparing uninstall version '" + uninstallValue + "' to expected version '" +
-						checkValueExpanded + "' using condition '" + checkCond  + "' returned " + uninstallVersionCompare);
+						checkValueExpanded + "' using condition '" + checkCond  + "' returned " + uninstallVersionCompare + ".");
 
 				var uninstallVersionCompResult = false;
 				switch (checkCond) {
@@ -1075,13 +1151,13 @@ function checkCondition(checkNode) {
 						}
 						break;
 					default:
-						error("Unknown operation on uninstall version check: " + checkCond);
+						error("Unknown operation on uninstall version check: " + checkCond + ".");
 						uninstallVersionCompResult = false;
 						break;
 				}
 
 				dinfo("Uninstall version check for package '" + checkPath + "' returned " +
-					uninstallVersionCompResult + " for operation type " + checkCond);
+					uninstallVersionCompResult + " for operation type " + checkCond + ".");
 
 				// in case the current entry does not match the condition,
 				// immediately return
@@ -1106,7 +1182,7 @@ function checkCondition(checkNode) {
 			throw new Error("No path is specified for execute check!");
 		}
 		if (checkCond == null) {
-			dinfo("No execute condition specified, assuming 'exitcodeequalto'");
+			dinfo("No execute condition specified, assuming 'exitcodeequalto'.");
 			checkCond = "exitcodeequalto";
 		}
 		if (checkValueExpanded == null || checkValueExpanded == "") {
@@ -1161,7 +1237,7 @@ function checkCondition(checkNode) {
 		dinfo("Execute check for program '" + checkPath + "' returned '" +
 				exitCode + "'. Evaluating condition '" + checkCond +
 				"' revealed " + executeResult + " when comparing to expected" +
-				" value of '" + checkValueExpanded + "'");
+				" value of '" + checkValueExpanded + "'.");
 		return executeResult;
 
 	// check type: logical
@@ -1182,23 +1258,23 @@ function checkCondition(checkNode) {
 				return retval;
 			} else {
 				throw new Error("Check condition 'not' requires one and only " +
-						 "one child check condition. Instead " + checkNodes.length + " childs have been found");
+						 "one child check condition. Instead " + checkNodes.length + " childs have been found.");
 			}
 		case "and":
 			for (var iAndNodes = 0; iAndNodes < subcheckNodes.length; iAndNodes++) {
 				// check if one of the subchecks return false
 				if (!checkCondition(subcheckNodes[iAndNodes])) {
-					dinfo("Result of logical 'AND' check is false");
+					dinfo("Result of logical 'AND' check is false.");
 					return false;
 				}
 			}
-			dinfo("Result of logical 'AND' check is true");
+			dinfo("Result of logical 'AND' check is true.");
 			return true;
 		case "or":
 			// check if one of the sub-checks returns true
 			for (var iOrNodes = 0; iOrNodes < subcheckNodes.length; iOrNodes++) {
 				if (checkCondition(subcheckNodes[iOrNodes])) {
-					dinfo("Result of logical 'OR' check is true");
+					dinfo("Result of logical 'OR' check is true.");
 					return true;
 				}
 			}
@@ -1206,7 +1282,7 @@ function checkCondition(checkNode) {
 			return false;
 		case "atleast":
 			if (checkValue == null) {
-				throw new Error("Check condition logical 'atleast' requires a value ");
+				throw new Error("Check condition logical 'atleast' requires a value.");
 			}
 
 			// count number of checks which return true
@@ -1217,11 +1293,11 @@ function checkCondition(checkNode) {
 				}
 				// check if at least x checks revealed true
 				if (numAtLeastNodes >= checkValue) {
-					dinfo("Result of logical 'AT LEAST' check is true");
+					dinfo("Result of logical 'AT LEAST' check is true.");
 					return true;
 				}
 			}
-			dinfo("Result of logical 'AT LEAST' check is false");
+			dinfo("Result of logical 'AT LEAST' check is false.");
 			return false;
 		case "atmost":
 			// check if maximum x checks return true
@@ -1231,12 +1307,12 @@ function checkCondition(checkNode) {
 					numAtMostNodes++;
 				}
 				if (numAtMostNodes > checkValue) {
-					dinfo("Result of logical 'AT MOST' check is false");
+					dinfo("Result of logical 'AT MOST' check is false.");
 					return false;
 				}
 			}
 			// Result will be true now.
-			dinfo("Result of logical 'AT MOST' check is true");
+			dinfo("Result of logical 'AT MOST' check is true.");
 			return true;
 		default:
 			throw new Error("Check condition " + checkCond + " unknown for " +
@@ -3363,6 +3439,163 @@ function getPackages() {
 }
 
 /**
+ * Returns the action to be performed on a given package if the package is
+ * applied to the current host.
+ * Valid actions are:
+ * "none"      No action; package installed already
+ * "install"   Installation, package is new on the host
+ * "upgrade"   Upgrade package which already exists on the system
+ *             New version higher than installed version
+ * "downgrade" Downgrade package which already exists on the system
+ *             New version lower than installed version
+ * 
+ * @param packageNode
+ *           The package to be checked.
+ * @returns Action to be performed. Can be 0=nothing, 1=install, 2=upgrade, 3=downgrade.
+ */
+function getPackageInstallAction(packageNode) {
+	// Action to be perfromed when
+	var actionNone = "none";
+	var actionInstall = "install";
+	var actionUpgrade = "upgrade";
+	var actionDowngrade = "downgrade";
+	var action = actionNone;
+
+	var packageName = getPackageName(packageNode);
+	var packageID   = getPackageID(packageNode);
+	var packageRev  = getPackageRevision(packageNode);
+	var executeAttr = getPackageExecute(packageNode);
+	var notifyAttr  = getPackageNotify(packageNode);
+
+	 // Search for the package in the local settings.
+	var installedPackage = getSettingNode(packageID);
+
+	// String to print in events which identifies the package.
+	var packageMessage = "Package '" + packageName + "' (" + packageID + "): ";
+
+	// Evaluate type of installation (install/upgrade/downgrade/none).
+	// INSTALL:
+	if (installedPackage == null) {
+		// ONE-TIME INSTALL PACKAGE, NOT INSTALLED YET (according to settings)
+		// Install the package after checking that it is not installed already.
+		dinfo(packageMessage + "Not in local package database; Marking for installation.");
+		action = actionInstall;
+
+	// UPGRADE/DOWNGRADE:
+	} else {
+		// Get revision of installed package.
+		var packageRevInstalled = getPackageRevision(installedPackage);
+		// Compare Versions.
+		var comparisonResult = versionCompare(packageRev, packageRevInstalled);
+
+		if (comparisonResult > 0) {
+			// ONE-TIME INSTALL PACKAGE, UPGRADE:
+			info(packageMessage +
+				"Already installed but version mismatch.\n" +
+				"Installed revision: '" + packageRevInstalled + "'\n" +
+				"Available revision: '" + packageRev + "'.\n" +
+				"Preparing upgrade."
+				);
+			action = actionUpgrade;
+
+		} else if (comparisonResult < 0) {
+			// ONE-TIME INSTALL PACKAGE, DOWNGRADE:
+			info(packageMessage +
+				"Already installed but version mismatch.\n" +
+				"Installed revision '" + packageRevInstalled + "'\n" +
+				"Available revision: '" + packageRev + "'.\n" +
+				"Preparing downgrade."
+				);
+			action = actionDowngrade;
+
+		} else {
+			// ONE-TIME INSTALL PACKAGE, ALREADY INSTALLED:
+
+			if (executeAttr == "always") {
+				// ALWAYS EXECUTION PACKAGE
+				// Packages with exec attribute "always" will be installed on each run; regardless of their version.
+				dinfo(packageMessage + "Is requested to be executed 'always'. Preparing installation.");
+				action = actionInstall;
+
+			} else if (isForceInstall()) {
+				// if installation is forced, install anyway
+				info(packageMessage + "Already installed. Re-installation enforced.");
+				action = actionInstall;
+
+			} else {
+				// If execute is 'once' then package checks are not executed.
+				// We just trust that the package is installed.
+				if (executeAttr == "once") {
+					dinfo(packageMessage + "Installed already.");
+					action = actionNone;
+				} else {
+					// In case no execution attribute is defined
+					// check real package state.
+					if (isInstalled(installedPackage)) {
+						action = actionNone;
+					} else {
+						// Package found in local datase but checks failed.
+						// Maybe the user uninstalled the package manually.
+						dinfo(packageMessage + "Installed but checks failed. Re-Installing.");
+						action = actionInstall;
+					}
+				}
+			}
+		}
+	}
+	return action;
+}
+
+/**
+ * Returns an array of packages which are not assigned to the current host any more.
+ * 
+ * @return Array of packages which will be removed during synchronization.
+ */
+function getPackagesRemoved() {
+	/**
+	 * Get package nodes referenced within the profile (and profile
+	 * dependencies). This includes package dependencies as well.
+	 */
+	var profilePackageNodes = getProfilePackageNodes();
+
+	// get list of currently installed packages
+	var installedPackages = getSettingNodes();
+
+	// array to store packages to be removed
+	var removablesArray = new Array();
+
+	// Loop over each installed package and check whether it still applies.
+	for (var iInstalledPkg = 0; iInstalledPkg < installedPackages.length; iInstalledPkg++) {
+		var installedPackageNode = installedPackages[iInstalledPkg];
+		dinfo("Found installed package '" + getPackageName(installedPackageNode) + "' (" +
+				getPackageID(installedPackageNode) + ").");
+
+		// Search for the installed package in available packages.
+		var found = false;
+
+		for (var j=0; j < profilePackageNodes.length; j++) {
+			var profilePackageNode = profilePackageNodes[j];
+			if (getPackageID(installedPackageNode) == getPackageID(profilePackageNode)) {
+				dinfo("Package '" + getPackageName(installedPackageNode) + "' (" +
+						getPackageID(installedPackageNode) + ") found in profile packages.");
+				found = true;
+				break;
+			}
+		}
+
+		// If package is no longer present, mark for remove.
+		if (!found) {
+			dinfo("Package '" + getPackageName(installedPackageNode) + "' (" +
+					getPackageID(installedPackageNode) + ") is marked for removal.");
+			removablesArray.push(installedPackageNode);
+		}
+	}
+
+	return removablesArray;
+}
+
+
+/**
  * Returns a list of variables for the given package.
  * 
  * @param packageNode
@@ -3910,7 +4143,7 @@ function getVariables(XMLNode, dictionary) {
  * 
  */
 function installPackage(packageNode) {
-	// return value
+	// Initialize return value.
 	var success = false;
 
 	var packageName = getPackageName(packageNode);
@@ -3928,7 +4161,6 @@ function installPackage(packageNode) {
 	dinfo("Going to install package '" + packageName + "' (" + packageID +
 		"), Revision " + packageRev + ", (execute flag is '" + executeAttr +
 		"', notify flag is '" + notifyAttr + "').");
-
 
 	 // search for the package in the local settings
 	var installedPackage = getSettingNode(packageID);
@@ -3978,176 +4210,130 @@ function installPackage(packageNode) {
 		bypass = false;
 		// evaluate what do do with the package
 
-		if (executeAttr == "always") {
-			// ALWAYS EXECUTION PACKAGE
-			/*
-			 * packages with exec attribute "always" will be installed on each turn regardless of their version.
-			 */
-			bypass = false;
-			installType = typeInstall;
+		// Get action of package to be installed.
+		var packageAction = getPackageInstallAction(packageNode);
+		
+		// Evaluate installation actions.
+		switch (packageAction) {
+		case "none":
+			// No package actions shall be performed.
+			dinfo(packageMessage + "Already installed.");
+			installType = typeUpgrade;
+			bypass = true;
+			success = true;
+			break;
+
+		case "install":
+			// Package needs to be installed.
 			dinfo(packageMessage + "Prepared for installation.");
+			installType = typeInstall;
+			bypass = false;
+			success = false;
 
-		} else {
-			// evaluate type of installation (install/upgrade/skip)
-			// install
-			if (installedPackage == null) {
-				// ONE-TIME INSTALL PACKAGE, NOT INSTALLED YET (according to
-				// settings)
-				// install the package after checking that it is not installed
-				// already
-				/*
-				 * there is a slight chance that the package check of a new package returns true in case an old package
-				 * is installed. In such case the package will be marked as "installed" immediately. Next update will
-				 * update it to the new version then.
-				 */
-				dinfo(packageMessage + "Not in local package database.");
-
-				if (installCheckPolicy == "never") {
-					// Checks shall be bypassed and package is installed in any case.
-					bypass = false;
-					success = false;
-					installType = typeInstall;
-					dinfo(packageMessage + "Skipping checks whether package is already installed.");
-				} else {
-					if (isInstalled(packageNode)) {
-						info(packageMessage +
-							"Already installed (checks succeeded). Checking dependencies and chained packages.");
-	
-						// append new node to local xml
-						addSettingsNode(packageNode, true);
-	
-						// install all dependencies
-						var depSuccess = installPackageReferences(packageNode, "dependencies");
-						if (depSuccess) {
-							info(packageMessage +
-								 "Package and all dependencies are already installed. Skipping.");
-	
-						} else {
-							info(packageMessage +
-								"Installed but at least one dependency is missing.");
-						}
-	
-						// install all chained packages
-						var chainedSuccess = installPackageReferences(packageNode, "chained");
-						if (chainedSuccess) {
-							info(packageMessage +
-								 "Package and all chained packages are already installed. Skipping.");
-	
-						} else {
-							info(packageMessage +
-							"Installed but at least one chained package is missing.");
-						}
-	
-						bypass = true;
-						installType = typeInstall;
-	
-						// still set success to true since the package seems to be
-						// installed properly (check succeed)
-						success = true;
-	
-					} else {
-						// package not installed
-						bypass = false;
-						success = false;
-						installType = typeInstall;
-						info(packageMessage +
-							"Not installed (checks failed). Preparing installation.");
-					}
-				}
-
-			// upgrade
+			// If execute attribute is set to "always" just continue with installation.
+			if (executeAttr == "always") {
+				break;
+			}
+			if (installCheckPolicy == "never") {
+				// Checks shall be bypassed and package is installed in any case.
+				dinfo(packageMessage + "Skipping checks whether package is already installed.");
 			} else {
-				// compare versions
-				var comparisonResult = versionCompare(packageRev, getPackageRevision(installedPackage));
-				if (comparisonResult > 0) {
-					// ONE-TIME INSTALL PACKAGE, NEW REVISION
+				// Default is to execute checks first in order to evaluate if
+				// package is already installed.
+				if (isInstalled(packageNode)) {
 					info(packageMessage +
-						"Already installed but version mismatch.\n" +
-						"Installed revision: '" + getPackageRevision(installedPackage) + "'\n" +
-						"Available revision: '" + packageRev + "'.\n" +
-						"Preparing upgrade."
-						);
-					// Verify whether the package shall use the checks defined to verify if it is up-to-date already.
-					if (upgradeCheckPolicy == "always" && isInstalled(packageNode)) {
-						dinfo(packageMessage +
-								"Forced checks on upgrades succeeded. Package already up to date.");
-						// Update local package database.
-						addSettingsNode(packageNode, true);
+						"Already installed (checks succeeded). Checking dependencies and chained packages.");
 
-						// Package does not need to be upgraded.
-						bypass = true;
-						success = true;
-						installType = typeUpgrade;						
+					// append new node to local xml
+					addSettingsNode(packageNode, true);
+
+					// install all dependencies
+					var depSuccess = installPackageReferences(packageNode, "dependencies");
+					if (depSuccess) {
+						info(packageMessage +
+							 "Package and all dependencies are already installed. Skipping.");
+
 					} else {
-						// Package needs to be upgraded.
-						bypass = false;
-						success = false;
-						installType = typeUpgrade;						
+						info(packageMessage +
+							"Installed but at least one dependency is missing.");
 					}
 
-				// downgrade
-				} else if (comparisonResult < 0) {
-					// ONE-TIME INSTALL PACKAGE, DOWNGRADE
-					info(packageMessage +
-						"Already installed but version mismatch.\n" +
-						"Installed revision '" + getPackageRevision(installedPackage) + "'\n" +
-						"Available revision: '" + packageRev + "'.\n" +
-						"Preparing downgrade."
-						);
-					// Verify whether the package shall use the checks defined to verify if it is already downgraded.
-					if (downgradeCheckPolicy == "always" && isInstalled(packageNode)) {
-						dinfo(packageMessage +
-							"Forced checks on downgrade succeeded. Package already downgraded.");
-						// Package does not need to be downgraded.
-						bypass = true;
-						success = true;
-						installType = typeDowngrade;
-						
+					// install all chained packages
+					var chainedSuccess = installPackageReferences(packageNode, "chained");
+					if (chainedSuccess) {
+						info(packageMessage +
+							 "Package and all chained packages are already installed. Skipping.");
+
 					} else {
-						// Package needs to be downgraded.
-						bypass = false;
-						success = false;
-						installType = typeDowngrade;
+						info(packageMessage +
+						"Installed but at least one chained package is missing.");
 					}
 
-				// skip in case of execute=once, otherwise check.
+					// Bypass installation as installations seems to be done already.
+					bypass = true;
+					installType = typeInstall;
+
+					// Still set success to true since the package seems to be
+					// installed properly (check succeed).
+					success = true;
+
 				} else {
-					// ONE-TIME INSTALL PACKAGE, ALREADY INSTALLED
-
-					if (isForceInstall()) {
-						// if installation is forced, install anyway
-						info(packageMessage + "Already installed. Forcing re-installation");
-						bypass = false;
-						success = false;
-						installType = typeInstall;
-					} else {
-						// if execute is 'once' then package checks are not
-						// executed. We just
-						// trust that the package is installed
-						if (executeAttr == "once") {
-							dinfo(packageMessage + "Installed already.");
-							bypass = true;
-							success = true;
-							installType = typeUpgrade;
-						} else {
-							// in case the no execution attribute is defined
-							// check real package state
-							if (isInstalled(installedPackage)) {
-								dinfo(packageMessage + "Already installed. Skipping.");
-								bypass = true;
-								success = true;
-								installType = typeUpgrade;
-							} else {
-								// package not installed
-								dinfo(packageMessage + "Installed but checks failed. Re-Installing.");
-								bypass = false;
-								success = false;
-								installType = typeInstall;
-							}
-						}
-					}
+					// Package not installed yet. Perform normal installation.
+					info(packageMessage +
+						"Not installed (checks failed). Preparing installation.");
 				}
 			}
+			break;
+
+		case "upgrade":
+			// Package needs to be upgraded.
+			dinfo(packageMessage + "Prepared for upgrade.");
+			installType = typeUpgrade;
+			bypass = false;
+			success = false;
+
+			// If check policy is set to "always" then verify if the upgrade
+			// might have been performed already.
+			if (upgradeCheckPolicy == "always" && isInstalled(packageNode)) {
+				// Package marked for upgrade but upgrade is not necessary.
+				dinfo(packageMessage +
+						"Forced checks on upgrades succeeded. Package already up to date.");
+
+				// Update local package database.
+				addSettingsNode(packageNode, true);
+
+				// Package does not need to be upgraded.
+				bypass = true;
+				success = true;
+			}
+			break;
+
+		case "downgrade":
+			// Package needs to be downgraded.
+			dinfo(packageMessage + "Prepared for downgrade.");
+			installType = typeDowngrade;
+			bypass = false;
+			success = false;
+
+			// If check policy is set to "always" then verify if the downgrade
+			// might have been performed already.
+			if (downgradeCheckPolicy == "always" && isInstalled(packageNode)) {
+				dinfo(packageMessage +
+					"Forced checks on downgrade succeeded. Package already downgraded.");
+
+				// Update local package database.
+				addSettingsNode(packageNode, true);
+
+				// Package does not need to be downgraded.
+				bypass = true;
+				success = true;
+			}
+			break;
+
+		default:
+			bypass = true;
+			error("Unknown package action: " + packageAction);
+			break;
 		}
 	}
 
@@ -4220,7 +4406,7 @@ function installPackage(packageNode) {
 				var cmdNode = cmds[iCmd];
 				var cmd = getCommandCmd(cmdNode);
 				if(cmd == null) {
-					error("Error: Command missing. Please fix the package package. Ignoring command.");
+					error("Error: Command missing. Please fix the package. Ignoring command.");
 					continue;
 				}
 				var timeout = getCommandTimeout(cmdNode);
@@ -4715,6 +4901,16 @@ function isSkipEventLog() {
 }
 
 /**
+ * Returns current state of event log fallback mode (logging to STDOUT instead
+ * of event log.
+ * 
+ * @returns {Boolean} Current status of event log fallback mode.
+ */
+function isEventLogFallback() {
+	return eventLogFallback;
+}
+
+/**
  * Returns true if quiet mode is on. False otherwise.
  * 
  * @return true if quiet flag is set, false if it is unset (boolean)
@@ -4786,16 +4982,20 @@ function queryAllPackages() {
 
 	// query all packages
 	for (var i = 0; i < packageNodes.length; i++) {
-		message += queryPackage(packageNodes[i]) + "\n\n";
+		message += queryPackage(packageNodes[i], null) + "\n\n";
 	}
 
-	info(message);
+	alert(message);
 }
 
 /**
  * Show the user a list of packages that are currently installed.
  */
 function queryInstalledPackages() {
+	// Do not print anything during query.
+	var logLevel = getLogLevel();
+	setLogLevel(0);
+
 	// Retrieve currently installed nodes.
 	var packageNodes = getSettingNodes();
 
@@ -4803,33 +5003,61 @@ function queryInstalledPackages() {
 	var message = "Packages currently installed:\n";
 
 	for (var i = 0; i < packageNodes.length; i++) {
-		message += queryPackage(packageNodes[i]) + "\n\n";
+		message += queryPackage(packageNodes[i], null) + "\n\n";
 	}
 
-	info(message);
+	alert(message);
 }
 
 /**
  * Show the user information about a specific package.
  * 
  * @param packageNode
- *            the package node to print information of
+ *            The package node to print information of
+ * @param packageAction
+ *            Optional argument to include the action applied to the package
+ *            in the package information. If set to null the package action
+ *            information is omitted from the output.
  * @return string representing the package information
  */
-function queryPackage(packageNode) {
+function queryPackage(packageNode, packageAction) {
 	var message = "";
 	if (packageNode != null) {
-		message = getPackageName(packageNode) + "\n";
-		message += "    ID:          " + getPackageID(packageNode) + "\n";
-		message += "    Revision:    " + getPackageRevision(packageNode) + "\n";
-		message += "    Reboot:      " + getPackageReboot(packageNode) + "\n";
-		message += "    ExecAttribs: " + getPackageExecute(packageNode) + "\n";
 		var settingNode = getSettingNode(getPackageID(packageNode));
-		if (settingNode != null && getPackageID(settingNode) == getPackageID(packageNode)) {
-			message += "    Status:      Installed\n";
-		} else {
-			message += "    Status:      Not Installed\n";
+		var executeAttribute = getPackageExecute(packageNode);
+		if (executeAttribute == null || executeAttribute == "") {
+			executeAttribute = "-";
 		}
+
+		message = getPackageName(packageNode) + "\n";
+		message += "    ID:                " + getPackageID(packageNode) + "\n";
+		
+		if (settingNode != null && packageAction != null) {
+			var newPackageRevision = getPackageRevision(packageNode);
+			var oldPackageRevision = getPackageRevision(settingNode);
+			if (newPackageRevision != oldPackageRevision) {
+				message += "    Revision (new):    " + getPackageRevision(packageNode) + "\n";
+				message += "    Revision (old):    " + getPackageRevision(settingNode) + "\n";
+			} else {
+				message += "    Revision:          " + getPackageRevision(packageNode) + "\n";
+			}
+		} else {
+			message += "    Revision:          " + getPackageRevision(packageNode) + "\n";
+		}
+		
+		if (packageAction != null) {
+			message += "    Action:            " + packageAction + "\n";
+		}
+
+		message += "    Reboot:            " + getPackageReboot(packageNode) + "\n";
+		message += "    Execute:           " + executeAttribute + "\n";
+		message += "    Priority:          " + getPackagePriority(packageNode) + "\n";
+		if (settingNode != null) {
+			message += "    Status:            Installed\n";
+		} else {
+			message += "    Status:            Not Installed\n";
+		}
+		
 	} else {
 		message += "No such package\n";
 	}
@@ -4841,58 +5069,85 @@ function queryPackage(packageNode) {
  * Shows the user a list of packages that are currently not installed.
  */
 function queryUninstalledPackages() {
-	// create a string to append package descriptions to
+	// Create a string to append package descriptions to.
 	var message = "Packages not installed:\n";
 
-	// get list of all available packages from package database
+	// Get list of all available packages from package database.
 	var packageNodes = getPackageNodes();
 
-	// check for each package if it is installed
+	// Check for each package if it is installed.
 	for (var i = 0; i < packageNodes.length; i++) {
 		if (getSettingNode(getPackageID(packageNodes[i])) == null) {
-			message += queryPackage(packageNodes[i]) + "\n\n";
+			message += queryPackage(packageNodes[i], null) + "\n\n";
 		}
 	}
-	info(message);
+
+	alert(message);
 }
 
 /**
- * Show the user a list of packages that can be updated.
+ * Query packages listed in the current profile.
+ * @param listInstall List packages which are pending to be installed.
+ * @param listUpgrade List packages which are pending to be upgraded.
+ * @param listDowngrade List packages which are pending to be downgraded.
+ * @param listRemove List packages which are pending to be removed.
+ * @param listUnmodified List packages which are not modified during synchronization.
  */
-function queryUpgradablePackages() {
-	// Retrieve currently installed and installable nodes.
-	var installedNodes = getSettingNodes();
-	var availableNodes = getPackageNodes();
+function queryProfilePackages(listInstall, listUpgrade, listDowngrade, listRemove, listUnmodified) {
+	var message = "Current profile packages:\n";
+	var profilePackageNodes = getProfilePackageNodes();
+	// Read all packages applying to current profile.
+	for (var i=0; i<profilePackageNodes.length; i++) {
+		var packageNode = profilePackageNodes[i];
+		// Check package action which would be applied during synchronization.
+		var packageAction = getPackageInstallAction(packageNode);
 
-	// Create a string to append package descriptions to.
-	var message = "";
-
-	for (var i = 0; i < installedNodes.length; i++) {
-		var installedNode       = installedNodes[i];
-		var instPackageId       = getPackageID(installedNode);
-		var instPackageRevision = getPackageRevision(installedNode);
-		var instPackageExecAttr = getPackageExecute(installedNode);
-		if (instPackageExecAttr == "") {
-			instPackageExecAttr = "none";
-		}
-		for (var j = 0; j < availableNodes.length; j++) {
-			var availableNode        = availableNodes[j];
-			var availPackageId       = getPackageID(availableNode);
-			var availPackageRevision = getPackageRevision(availableNode);
-			if (instPackageId == availPackageId) {
-				if (versionCompare(availPackageRevision, instPackageRevision) > 0) {
-					message += getPackageName(availableNode) + "\n";
-					message += "    ID:           " + instPackageId + "\n";
-					message += "    Old Revision: " + instPackageRevision + "\n";
-					message += "    New Revision: " + availPackageRevision + "\n";
-					message += "    ExecAttribs:  " + instPackageExecAttr + "\n";
-					message += "    Status:       upgradeable\n";
-					message += "\n";
-				}
+		// "none" No action; package installed already
+		// "install" Installation, package is new on the host
+		// "upgrade" Upgrade package which already exists on the system
+		// New version higher than installed version
+		// "downgrade" Downgrade package which already exists on the system
+		// New version lower than installed version
+		switch (packageAction) {
+		case "none":
+			if (listUnmodified) {
+				message += queryPackage(packageNode, "None") + "\n\n";
 			}
+			break;
+
+		case "install":
+			if (listInstall) {
+				message += queryPackage(packageNode, "Installation pending") + "\n\n";
+			}
+			break;
+
+		case "upgrade":
+			if (listUpgrade) {
+				message += queryPackage(packageNode, "Upgrade pending") + "\n\n";
+			}
+			break;
+
+		case "downgrade":
+			if (listDowngrade) {
+				message += queryPackage(packageNode, "Downgrade pending") + "\n\n";
+			}
+			break;
+
+		default:
+			break;
 		}
 	}
-	info(message);
+	
+	// Print packages which are pending for removal.
+	if (listRemove) {
+		var removeList = getPackagesRemoved();
+		WScript.Echo("NUM: " + removeList.length);
+		for (var i=0; i<removeList.length; i++) {
+			var packageNode = removeList[i];
+			message += queryPackage(packageNode, "Remove pending") + "\n\n";
+		}
+	}
+	alert(message);
 }
 
 /**
@@ -5063,7 +5318,7 @@ function removePackage(packageNode) {
 						var cmdNode = cmds[iCommand ];
 						var cmd = getCommandCmd(cmdNode);
 						if(cmd == null) {
-							error("Error: Command missing. Please fix the package package. Ignoring command.");
+							error("Error: Command missing. Please fix the package. Ignoring command.");
 							continue;
 						}
 						var timeout = getCommandTimeout(cmdNode);
@@ -5758,6 +6013,16 @@ function setSkipEventLog(newValue) {
 }
 
 /**
+ * Set event log fallback to new value (enabled/disabled).
+ * 
+ * @param newValue
+ *           value to be used for the event log fallback flag.
+ */
+function setEventLogFallback(newValue) {
+	eventLogFallback = newValue;
+}
+
+/**
  * Sorts package nodes by priority flag.
  * 
  * @param packageNodes
@@ -5876,38 +6141,8 @@ function synchronizeProfile() {
 	var profilePackageNodes = getProfilePackageNodes();
 	dinfo("Synchronizing: Number of packages referenced by profile: " + profilePackageNodes.length);
 
-	// get list of currently installed packages
-	var installedPackages = getSettingNodes();
-
-	// array to store packages to be removed
-	var removablesArray = new Array();
-
-	// Loop over each installed package and check whether it still applies.
-	for (var iInstalledPkg = 0; iInstalledPkg < installedPackages.length; iInstalledPkg++) {
-		var installedPackageNode = installedPackages[iInstalledPkg];
-		dinfo("Found installed package '" + getPackageName(installedPackageNode) + "' (" +
-				getPackageID(installedPackageNode) + ").");
-
-		// Search for the installed package in available packages.
-		var found = false;
-
-		for (var j=0; j < profilePackageNodes.length; j++) {
-			var profilePackageNode = profilePackageNodes[j];
-			if (getPackageID(installedPackageNode) == getPackageID(profilePackageNode)) {
-				dinfo("Package '" + getPackageName(installedPackageNode) + "' (" +
-						getPackageID(installedPackageNode) + ") found in profile packages.");
-				found = true;
-				break;
-			}
-		}
-
-		// If package is no longer present, mark for remove.
-		if (!found) {
-			dinfo("Marking package '" + getPackageName(installedPackageNode) + "' (" +
-					getPackageID(installedPackageNode) + ") for remove");
-			removablesArray.push(installedPackageNode);
-		}
-	}
+	// Get list of packages scheduled for removal.
+	var removablesArray = getPackagesRemoved();
 
 	dinfo("Number of packages to remove: " + removablesArray.length);
 	logStatus("Number of packages to be removed: " + removablesArray.length);
@@ -7259,14 +7494,14 @@ function info(message) {
 function log(type, description) {
 	// just log information level to event log or everything in case debug is
 	// enabled.
-	if ((type & 7) > 0 || isDebug()) {
-		if(isQuiet() && !isSkipEventLog()) {
+	if (((type & 7) > 0 || isDebug()) && !isSkipEventLog()) {
+		if(isQuiet() && !isEventLogFallback()) {
 			try {
 				WshShell = WScript.CreateObject("WScript.Shell");
 				WshShell.logEvent(type, "" + description);
 			} catch (e) {
 				// skip future event log entries and log an error
-				setSkipEventLog(true);
+				setEventLogFallback(true);
 				var message = "Error when writing to event log, falling back" +
 							" to standard output (STDOUT).\n" +
 							"Description: " + e.description + "\n" +
@@ -7429,7 +7664,7 @@ function notifyUserStop() {
 		var msg = getLocalizedString("notifyUserStop");
 		if (msg == null) {
 			msg = "";
-			msg += "The automated software installation utility has completing ";
+			msg += "The automated software installation utility has completed ";
 			msg += "installing or updating software on your system. No reboot was ";
 			msg += "necessary. All updates are complete.";
 		}
@@ -7437,7 +7672,7 @@ function notifyUserStop() {
 		try {
 			notify(msg);
 		} catch (e) {
-			error("Unable to notify the user that all action has been completed.");
+			error("Unable to notify the user that all actions have been completed.");
 		}
 	}
 }

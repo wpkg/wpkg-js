@@ -1,6 +1,38 @@
-﻿===============================================================================
+===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-09-13, v1.2.1-RC18 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: Implemented new options for the /query argument. It now supports the
+     following options:
+       a   Query all packages.
+       x   List packages which are not installed but in package database.
+       i   List all packages which are currently installed.
+       I   List packages which are about to be installed during
+           synchronization.
+       u   List packages which are about to be upgraded during
+           synchronization.
+       d   List packages which are about to be downgraded during
+           synchronization.
+       r   List packages which are about to be removed during synchronization.
+       m   List all modifications which would apply during synchronization
+           (equal to Iudr)
+       n   List packages which belong to the profile but are not modified
+           during synchronization.
+
+     The options can be combined. For example /query:du would print just
+     packages which are about to be upgraded or downgraded during next
+     synchronization.
+     The "m" option is a shortcut for /query:Iudr. So if you want to get a
+     full list of all changes which will happen during next synchronization
+     just use /query:m.
+     Another example:
+     If you want to see the list of packages as it will be after the next
+     synchronization just use /query:Iudn. This will list packages which are
+     new (I), upgraded (u), downgraded (d) and the ones which are already
+     applied and are not modified (n).
+FIX: Fixed a couple of bugs in install function which only affected very rare
+     cases.
+
 Changes 2011-09-13, v1.2.1-RC17 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: Allow command inclusion. Incluiding a complete set of commands is done
      as follows:
@@ -18,7 +50,7 @@ NEW: Allow command inclusion. Incluiding a complete set of commands is done
 
      WPKG includes a detection for recursive inclusions. For example:
      <install include="upgrade" />
-     <upgrade include="include" />
+     <upgrade include="install" />
      <upgrade cmd="%SOFTWARE%\some-binary" />
 
      THis will make WPKG complain about recursion. WPKG will just ignore the

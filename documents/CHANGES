@@ -1,12 +1,12 @@
-﻿===============================================================================
+===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC17
+WPKG Version: 1.2.1-RC18
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-09-13
+Date        : 2011-09-14
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -33,6 +33,8 @@ Changes/fixes visible to the user:
 - Fixed download during package removal.
 - Fixed typo on reading expandURL attribute from download nodes.
 - Added package command inclusion.
+- New options to /query argument.
+- Verious smaller fixes.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -269,7 +271,7 @@ NEW: Allow command inclusion. Incluiding a complete set of commands is done
 
      WPKG includes a detection for recursive inclusions. For example:
      <install include="upgrade" />
-     <upgrade include="include" />
+     <upgrade include="install" />
      <upgrade cmd="%SOFTWARE%\some-binary" />
 
      THis will make WPKG complain about recursion. WPKG will just ignore the
@@ -281,6 +283,36 @@ NEW: Allow command inclusion. Incluiding a complete set of commands is done
      Thanks to Stefan Pendl for suggesting.
 
      Fixes/implements enhancement request 188 as well. Thanks to Peter Hoeg.
+NEW: Implemented new options for the /query argument. It now supports the
+     following options:
+       a   Query all packages.
+       x   List packages which are not installed but in package database.
+       i   List all packages which are currently installed.
+       I   List packages which are about to be installed during
+           synchronization.
+       u   List packages which are about to be upgraded during
+           synchronization.
+       d   List packages which are about to be downgraded during
+           synchronization.
+       r   List packages which are about to be removed during synchronization.
+       m   List all modifications which would apply during synchronization
+           (equal to Iudr)
+       n   List packages which belong to the profile but are not modified
+           during synchronization.
+
+     The options can be combined. For example /query:du would print just
+     packages which are about to be upgraded or downgraded during next
+     synchronization.
+     The "m" option is a shortcut for /query:Iudr. So if you want to get a
+     full list of all changes which will happen during next synchronization
+     just use /query:m.
+     Another example:
+     If you want to see the list of packages as it will be after the next
+     synchronization just use /query:Iudn. This will list packages which are
+     new (I), upgraded (u), downgraded (d) and the ones which are already
+     applied and are not modified (n).
+FIX: Fixed a couple of bugs in install function which only affected very rare
+     cases.
 
 
 Change notes
