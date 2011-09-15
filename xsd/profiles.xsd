@@ -76,6 +76,30 @@
 				</xsd:documentation>
 			</xsd:annotation>
 		</xsd:attribute>
+		<xsd:attribute name="installdate" type="xsd:dateTime"
+			use="optional">
+			<xsd:annotation>
+				<xsd:documentation>
+					Date from which the package should be installed
+					(this date or later). Date has to be specified in
+					ISO 8601 format
+					(see
+					http://www.w3.org/TR/NOTE-datetime).
+				</xsd:documentation>
+			</xsd:annotation>
+		</xsd:attribute>
+		<xsd:attribute name="uninstalldate" type="xsd:dateTime"
+			use="optional">
+			<xsd:annotation>
+				<xsd:documentation>
+					Date from which the package should be removed
+					(this date or later). Date has to be specified in
+					ISO 8601 format
+					(see
+					http://www.w3.org/TR/NOTE-datetime).
+				</xsd:documentation>
+			</xsd:annotation>
+		</xsd:attribute>
 		<xsd:attribute name="hostname" type="xsd:string">
 			<xsd:annotation>
 				<xsd:documentation>Regular expression which matches host name.

@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC18";
+var WPKG_VERSION = "1.2.1-RC19";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -320,7 +320,7 @@ var quietDefault = false;
 /** registry path where WPKG stores its running state */
 var sRegWPKG_Running = "HKLM\\Software\\WPKG\\running";
 
-/** config file to hold the settings for the script */
+/** configuration file to hold the settings for the script */
 var config_file_name = "config.xml";
 
 /** name of package database file */
@@ -503,6 +503,9 @@ var applyingProfiles = null;
 
 /** caches the host node entries applying to the current host */
 var applyingHostNodes = null;
+
+/** Packages belonging to current host (package nodes) */
+var profilePackageNodes = null;
 
 /** stores the locale ID (LCID) which applies for the local executing user */
 var LCID = null;
@@ -880,7 +883,7 @@ function checkCondition(checkNode) {
 				// Some debugging information.
 				dinfo("The registry path '" + checkPath + "' exists: the check was successful.");
 				return true;
-			} else if(getRegistryValue(checkPathExpanded) != null) {
+			} else if (getRegistryValue(checkPathExpanded) != null) {
 				dinfo("The expanded registry path '" + checkPathExpanded + "' exists: the check was successful.");
 				return true;
 			} else {
@@ -890,6 +893,7 @@ function checkCondition(checkNode) {
 				return false;
 			}
             break;
+
 		case "equals":
 			// read registry value and convert it to string in order to compare
 			// to supplied
@@ -903,9 +907,8 @@ function checkCondition(checkNode) {
 				if (readValue == null) {
 					dinfo("The registry path '" + checkPath + "' did not exist. Check failed.");
 					return false;
-				} else {
-					dinfo("The expanded registry path '" + checkPathExpanded + "' could be read.");
 				}
+				dinfo("The expanded registry path '" + checkPathExpanded + "' could be read.");
 			} else {
 				dinfo("The registry path '" + checkPath+ "' could be read.");
 			}
@@ -1058,6 +1061,145 @@ function checkCondition(checkNode) {
 			return fileVersionCompResult;
 
 
+		} else if (checkCond.substring(0,4) == "date") {
+			var fileDate = new Date();
+			var comparisonDesc = "";
+			var dateType = checkCond.substring(4,10);
+			// Evaluate if modification date shall be checked.
+			if (dateType == "modify") {
+				dinfo("Checking file modification date.");
+				// Evaluate file modification date.
+				fileDate = getFileDateModification(checkPath);
+				comparisonDesc = "Modification";
+			} else if (dateType == "create") {
+				dinfo("Checking file creation date.");
+				// Evaluate file creation date.
+				fileDate = getFileDateCreation(checkPath);
+				comparisonDesc = "Creation";
+			} else if (dateType == "access") {
+				dinfo("Checking file access date.");
+				// Evaluate file access date.
+				fileDate = getFileDateLastAccess(checkPath);
+				comparisonDesc = "Access";
+			} else {
+				throw new Error ("Invalid file date comparison type: " + checkCond + ".");
+			}
+
+			// Parse comparison date.
+			var firstChar = checkValueExpanded.substring(0,1);
+			var comparisonDate = null;
+			if (firstChar == "+" || firstChar == "-") {
+				// Relative date. Create time offset in minutes.
+				dinfo("Reading relative comparison date: " + checkValueExpanded + " minutes.");
+				var timeOffset = parseInt(checkValueExpanded) * 1000 * 60;
+				var now = new Date();
+				comparisonDate = new Date(now.getTime() + timeOffset);
+			} else if (firstChar == "@" ) {
+				// Evaluate date of reference file.
+				var filePath = checkValueExpanded.substring(1);
+				if (dateType == "modify") {
+					dinfo("Reading file modification date of reference file '" + filePath + "'.");
+					// Evaluate file modification date.
+					comparisonDate = getFileDateModification(filePath);
+				} else if (dateType == "create") {
+					dinfo("Reading file creation date of reference file '" + filePath + "'.");
+					// Evaluate file creation date.
+					comparisonDate = getFileDateCreation(filePath);
+				} else if (dateType == "access") {
+					dinfo("Reading file access date of reference file '" + filePath + "'.");
+					// Evaluate file access date.
+					comparisonDate = getFileDateLastAccess(filePath);
+				}
+			} else {
+				dinfo("Reading comparison date: " + checkValueExpanded + ".");
+				switch (checkValueExpanded) {
+				case "yesterday":
+					// Relative date. Create time offset of one day.
+					var timeOffset = -1000 * 60 * 60 * 24;
+					var now = new Date();
+					comparisonDate = new Date(now.getTime() + timeOffset);
+					break;
+
+				case "last-week":
+					// Relative date. Create time offset of one week ago.
+					var timeOffset = -1000 * 60 * 60 * 24 * 7;
+					var now = new Date();
+					comparisonDate = new Date(now.getTime() + timeOffset);
+					break;
+
+				case "last-month":
+					// Relative date. Create time offset of one month ago.
+					var timeOffset = -1000 * 60 * 60 * 24 * 30;
+					var now = new Date();
+					comparisonDate = new Date(now.getTime() + timeOffset);
+					break;
+
+				case "last-year":
+					// Relative date. Create time offset of one year ago.
+					var timeOffset = -1000 * 60 * 60 * 24 * 365;
+					var now = new Date();
+					comparisonDate = new Date(now.getTime() + timeOffset);
+					break;
+
+				default:
+					// Date is supposed to be in ISO format.
+					comparisonDate = parseISODate(checkValueExpanded, false);
+					break;
+				}
+			}
+			// Check whether comparison date has been evaluated properly.
+			if (comparisonDate == null) {
+				throw new Error ("Unable to evaluate date from value '" + checkValueExpanded + "'.");
+			}
+
+			var success = false;
+
+			// Get file date of file specified in path.
+			var comparison = checkCond.substring(10);
+
+			var comparisonCond = "";
+			switch (comparison) {
+			case "olderthan":
+				comparisonCond = "older than";
+				if (fileDate < comparisonDate) {
+					success =  true;
+				} else {
+					success = false;
+				}
+				break;
+
+			case "equalto":
+				comparisonCond = "equal to";
+				if (fileDate == comparisonDate) {
+					success =  true;
+				} else {
+					success = false;
+				}
+				break;
+
+			case "newerthan":
+				comparisonCond = "newer than";
+				if (fileDate > comparisonDate) {
+					success =  true;
+				} else {
+					success = false;
+				}
+				break;
+				
+			default:
+				throw new Error ("Invalid file date comparison parameter: " + checkCond + ".");
+				break;
+			}
+			if (success) {
+				dinfo(comparisonDesc + " date of file '" + checkPath + "' is " + fileDate +
+						" which is " + comparisonCond + " the comparison date " +
+						comparisonDate + " check succeeded.");
+			} else {
+				dinfo(comparisonDesc + " date of file '" + checkPath + "' is " + fileDate +
+						" which isn't " + comparisonCond + " the comparison date " +
+						comparisonDate + " check failed.");
+			}
+			return success;
 		} else {
 			throw new Error("Check condition " + checkCond + " unknown for " +
 							"type file.");
@@ -1694,8 +1836,9 @@ function getConfigParamArray() {
  *         downloads. returns empty array if no downloads are defined
  */
 function getDownloads(xmlNode, downloadsArray) {
-	if (downloadsArray == null) {
-		downloadsArray = new Array();
+	var downloadsArrayRef = downloadsArray;
+	if (downloadsArrayRef == null) {
+		downloadsArrayRef = new Array();
 	}
 	// Only fetch download nodes if downloads are not disabled.
 	// Just hide download nodes in case downloads are disabled.
@@ -1704,7 +1847,7 @@ function getDownloads(xmlNode, downloadsArray) {
 		if (downloads != null) {
 			var matchingDownloads = getHostMatches(downloads, true);
 			for(var i=0; i<matchingDownloads.length; i++) {
-				downloadsArray.push(matchingDownloads[i]);
+				downloadsArrayRef.push(matchingDownloads[i]);
 			}
 		}
 	}
@@ -1774,26 +1917,98 @@ function getDownloadUrl(downloadNode) {
  * Gets the size of a file (in Bytes). The path is allowed to contain
  * environment variables like "%TEMP%\somefile.txt".
  * 
- * @param path
- *            to the file whose size has to be returned
+ * @param file
+ *          path to the file whose size has to be returned
  * @return size of the file (in Bytes), returns -1 if file size could not be
  *         determined
  */
 function getFileSize (file) {
 	var size = -1;
 	try {
-		dinfo ("Finding size of " + file + "\n");
+		dinfo ("Finding size of '" + file + "'\n");
 		var expandedPath = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(file);
 		var FSO = new ActiveXObject("Scripting.FileSystemObject");
 		var fsof = FSO.GetFile(expandedPath);
 		size = fsof.Size;
 	} catch (e) {
 		size = -1;
-		dinfo("Unable to get file size for " + file + " : " +
+		dinfo("Unable to get file size for '" + file + "': " +
 				 e.description);
 	}
 	dinfo ("Leaving getFileSize with size " + size);
 	return size;
+}
+
+/**
+ * Gets the creation date of a file.
+ * 
+ * @param file
+ *          Path to the file from which to read the creation date.
+ * @returns Date when the file has been created.
+ * Returns null if file date could not be read.
+ */
+function getFileDateCreation(file) {
+	var fileDate = null; // new Date();
+	try {
+		dinfo ("Reading creation date of '" + file + "'.");
+		var expandedPath = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(file);
+		var FSO = new ActiveXObject("Scripting.FileSystemObject");
+		var fsof = FSO.GetFile(expandedPath);
+		fileDate = fsof.DateCreated;
+	} catch (e) {
+		fileDate = null;
+		dinfo("Unable to get file creation date for '" + file + "': " +
+				 e.description);
+	}
+	return fileDate;
+}
+
+/**
+ * Gets the last modified date of a file.
+ * 
+ * @param file
+ *          Path to the file from which to read the last modification date.
+ * @returns Date when the file has been last modified.
+ * Returns null if file date could not be read.
+ */
+function getFileDateModification(file) {
+	var fileDate = null; // new Date();
+	try {
+		dinfo ("Reading last modification date of '" + file + "'.");
+		var expandedPath = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(file);
+		var FSO = new ActiveXObject("Scripting.FileSystemObject");
+		var fsof = FSO.GetFile(expandedPath);
+		fileDate = fsof.DateLastModified;
+	} catch (e) {
+		fileDate = null;
+		dinfo("Unable to get file last modification date for '" + file + "': " +
+				 e.description);
+	}
+	return fileDate;
+}
+
+/**
+ * Gets the last access date of a file.
+ * 
+ * @param file
+ *          Path to the file from which to read the last access date.
+ * @returns Date when the file has been last accessed.
+ * Returns null if file date could not be read.
+ */
+function getFileDateLastAccess(file) {
+	var fileDate = null; // new Date();
+	try {
+		dinfo ("Reading last access date of '" + file + "'.");
+		var expandedPath = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(file);
+		var FSO = new ActiveXObject("Scripting.FileSystemObject");
+		var fsof = FSO.GetFile(expandedPath);
+		fileDate = fsof.DateLastAccessed;
+	} catch (e) {
+		fileDate = null;
+		dinfo("Unable to get file last accessed date for '" + file + "': " +
+				 e.description);
+	}
+	return fileDate;
 }
 
 /**
@@ -1960,7 +2175,7 @@ function getHostAttributes(hostNode) {
 	var hostAttributes = new  ActiveXObject("Scripting.Dictionary");
 
 	if(hostNode.attributes != null) {
-		for (i=0; i<hostNode.attributes.length; i++) {
+		for (var i=0; i<hostNode.attributes.length; i++) {
 			if (hostNode.attributes[i].value != null) {
 				hostAttributes.Add(hostNode.attributes[i].name, hostNode.attributes[i].value);
 			}
@@ -2132,7 +2347,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 
 					// Compare attribute array element with expected
 					// value.
-					if ( attrMatchExpression.test(attributeElement)) {
+					if (attrMatchExpression.test(attributeElement) == true) {
 						dinfo("Match for attribute '" + xmlNodeAttrName + "' with value '" + xmlNodeAttrValue + "' found.");
 						// Found match in host.xml definition with local
 						// host attribute.
@@ -2143,7 +2358,6 @@ function getHostMatches(xmlNodes, getAllMatches) {
 			// } else if (typeof(host[hostNodeAttrName]) != "object") {
 			} else {
 				// Match simple attributes.
-				var hostAttributeValue = hostInformation.Item(xmlNodeAttrName);
 				switch (xmlNodeAttrName) {
 					case "environment":
 						// Match environment condition to actual environment variable.
@@ -2179,7 +2393,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 
 								// Check environment using regular expression match.
 								var envMatchExpression = new RegExp(envValue, "i");
-								if (envMatchExpression.test(envValueRead)) {
+								if (envMatchExpression.test(envValueRead) == true) {
 									attributeMatchFound = true;
 									continue;
 								}
@@ -2234,7 +2448,7 @@ function getHostMatches(xmlNodes, getAllMatches) {
 					default:
 						// perform simple regular expression match of
 						// attribute
-						if (attrMatchExpression.test(hostInformation.Item(xmlNodeAttrName))) {
+						if (attrMatchExpression.test(hostInformation.Item(xmlNodeAttrName)) == true) {
 							attributeMatchFound = true;
 							break;
 						}
@@ -2384,7 +2598,7 @@ function getHostsApplying() {
 					if (!ipMatchSuccess) {
 						var hostNameAttributeMatcher = new RegExp("^" + hostNameAttribute + "$", "i");
 
-						if (hostNameAttributeMatcher.test(getHostname())) {
+						if (hostNameAttributeMatcher.test(getHostname()) == true) {
 							applyingHostNodes.push(hostNode);
 						}
 					}
@@ -2504,18 +2718,18 @@ function getHosts() {
  */
 function getHostsVariables(dictionary) {
 	var hostNodes = getHostsApplying() ;
+	var variables =  null;
+	// make sure variables is either assigned or created
+	if (dictionary == null) {
+		variables = new ActiveXObject("Scripting.Dictionary");
+	} else {
+		variables = dictionary;
+	}
 
 	for (var iHostNode=0; iHostNode < hostNodes.length; iHostNode++) {
 		var hostNode = hostNodes[iHostNode];
 		var hostNodeDescr = getHostNodeDescription(hostNode);
 		dinfo("Reading variables from host: " + hostNodeDescr);
-		// make sure variables is either assigned or created
-		var variables;
-		if (dictionary == null) {
-			variables = new ActiveXObject("Scripting.Dictionary");
-		} else {
-			variables = dictionary;
-		}
 
 		// Add variables from host XML node
 		variables = getVariables(hostNodes[iHostNode], variables);
@@ -3072,24 +3286,6 @@ function getPackageIncludes(packageNode, packageList) {
 }
 
 /**
- * Returns Date representation of 'installdate' attribute from the given
- * package.
- * 
- * @param packageNode
- *            the package node to read the 'installdate' attribute from
- * @return Date object representing installation date of the given package.
- *         Returns null in case the 'installdate' attribute is not set.
- */
-function getPackageInstallDate(packageNode) {
-	var installDate = null;
-	var packageInstallDate = packageNode.getAttribute("installdate");
-	if (packageInstallDate != null) {
-		installDate = parseISODate(packageInstallDate, false);
-	}
-	return installDate;
-}
-
-/**
  * Returns the package name from the given package XML node
  * 
  * @return returns the package name attribute - empty string if no name is
@@ -3410,24 +3606,6 @@ function getPackageRevision(packageNode) {
 }
 
 /**
- * Returns Date representation of 'uninstalldate' attribute from the given
- * package.
- * 
- * @param packageNode
- *            the package node to read the 'uninstalldate' attribute from
- * @return Date object representing uninstall date of the given package. Returns
- *         null in case the 'uninstalldate' attribute is not set.
- */
-function getPackageUninstallDate(packageNode) {
-	var uninstallDate = null;
-	var packageUninstallDate = packageNode.getAttribute("uninstalldate");
-	if (packageUninstallDate != null) {
-		uninstallDate = parseISODate(packageUninstallDate, true);
-	}
-	return uninstallDate;
-}
-
-/**
  * Returns XML node which contains all packages (package database).
  */
 function getPackages() {
@@ -3465,7 +3643,7 @@ function getPackageInstallAction(packageNode) {
 	var packageID   = getPackageID(packageNode);
 	var packageRev  = getPackageRevision(packageNode);
 	var executeAttr = getPackageExecute(packageNode);
-	var notifyAttr  = getPackageNotify(packageNode);
+	// var notifyAttr  = getPackageNotify(packageNode);
 
 	 // Search for the package in the local settings.
 	var installedPackage = getSettingNode(packageID);
@@ -3830,7 +4008,7 @@ function getProfilePackageIDs() {
  * @param packageNode
  *            the package definition node as specified within the profile
  *            definition
- * @return date object representing installation date
+ * @return date object representing installation date. Null if date is undefined.
  */
 function getProfilePackageInstallDate(packageNode) {
 	var installDate = null;
@@ -3859,7 +4037,7 @@ function getProfilePackageInstallDate(packageNode) {
 function getProfilePackageNodes() {
 	if (profilePackageNodes == null) {
 		// Create a new empty package array.
-		var profilePackageNodes = new Array();
+		profilePackageNodes = new Array();
 
 		/*
 		 * get package IDs which apply to the profile (without dependencies, includes and chained packages) regardless
@@ -4992,10 +5170,6 @@ function queryAllPackages() {
  * Show the user a list of packages that are currently installed.
  */
 function queryInstalledPackages() {
-	// Do not print anything during query.
-	var logLevel = getLogLevel();
-	setLogLevel(0);
-
 	// Retrieve currently installed nodes.
 	var packageNodes = getSettingNodes();
 
@@ -5168,6 +5342,11 @@ function removePackage(packageNode) {
 	var packageID = getPackageID(packageNode);
 	var notifyAttr = getPackageNotify(packageNode);
 
+	// stores if the package needs a reboot after removing
+	var rebootRequired = false;
+	// stores if a postponed reboot should be scheduled
+	var rebootPostponed = false;
+
 	// Get package removal check policy.
 	var checkPolicy = getPackagePrecheckPolicyRemove(packageNode);
 
@@ -5283,12 +5462,6 @@ function removePackage(packageNode) {
 
 					// select command lines to remove
 					var cmds = getPackageCmdRemove(packageNode, null);
-
-					// stores if the package needs a reboot after removing
-					var rebootRequired = false;
-
-					// stores if a postponed reboot should be scheduled
-					var rebootPostponed = false;
 
 					// set package specific environment
 					loadPackageEnv(packageNode);
@@ -6050,7 +6223,6 @@ function sortPackageNodes(packageNodes, sortBy, sortOrder) {
 			var prio2;
 			var priVal1 = null;
 			var priVal2 = null;
-			var pkg = sortedPackages[j];
 
 			switch(sortBy) {
 				case "NAME":
@@ -6407,7 +6579,7 @@ function loadXml(xmlPath, xmlDirectory) {
 		}
 	}
 	// dinfo("Collected XML data: " + xmlRoot.xml);
-	return source.documentElement;;
+	return source.documentElement;
 }
 
 /**
@@ -6550,12 +6722,12 @@ function initialize() {
 	// Set quiet mode to desired value.
 	if (quiet != null) {
 		setQuiet(quiet);
+	} else {
+		setQuiet(quietDefault);
 	}
 	
 	// get argument list
 	var argv = getArgv();
-	// Get special purpose argument lists.
-	var argn = argv.Named;
 
 	// will be used for file operations
 	var fso = new ActiveXObject("Scripting.FileSystemObject");
@@ -6565,7 +6737,7 @@ function initialize() {
 	var isWeb = false;
 	var base = "";
 
-	if(httpregex.test(wpkg_base)) {
+	if(httpregex.test(wpkg_base) == true) {
 		isWeb = true;
 		base = wpkg_base;
 	} else {
@@ -6863,7 +7035,7 @@ function initializeLog() {
 		 * files).
 		 */
 		var regularExp = new RegExp("\\[PROFILE\\]", "g");
-		if (regularExp.test(logFileName)) {
+		if (regularExp.test(logFileName) == true) {
 			// this will throw an error if profile is not available yet
 			var profileList = getProfileList();
 			// concatenate profile names or throw error if no names
@@ -6949,9 +7121,9 @@ function initializeLog() {
 		dinfo("Cannot initialize log file (" + err.description + "), probably not all data available " +
 				"yet, stick with local log file. ");
 		// Initialize local log file.
-		var newLogfilePath = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings("%TEMP%\\wpkg-logInit.log");
+		var newLogfile = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings("%TEMP%\\wpkg-logInit.log");
 		// create new temporary file - overwrite existing
-		newLogfileHandler = fso.OpenTextFile(newLogfilePath, 8, true, -2);
+		newLogfileHandler = fso.OpenTextFile(newLogfile, 8, true, -2);
 		newLogfileAppendMode = true;
 		dinfo("Initialized temporary local log file: " + logfilePath);
 	}
@@ -7124,7 +7296,7 @@ function parseArguments(argv) {
 		if (quietFlagValue == "true") {
 			quiet = true;
 		} else if (quietFlagValue == "false"){
-			quiet = true;
+			quiet = false;
 		}
 	}
 
@@ -7593,7 +7765,7 @@ function notify(message) {
 			cmd += msgPath + " * /TIME:" + notificationDisplayTime + " \"" + message + "\"";
 		} else {
 			// try net send method
-			cmd += "%SystemRoot%\\System32\\NET.EXE SEND ";
+			cmd += netPath + " SEND ";
 			cmd += getHostname();
 			cmd += " \"" + message + "\"";
 		}
@@ -7808,7 +7980,7 @@ function downloadFile(url, target, timeout, expandURL) {
 			if (xmlHttp.ReadyState == 4) {
 				break;
 			}
-			WScript.sleep(1000);
+			WScript.Sleep(1000);
 		}
 
 		// abort download if not finished yet
@@ -7963,7 +8135,7 @@ function exec(cmd, timeout, workdir) {
 			 */
 
 			for(var i=0; i < 10 && shellExec.status == 0 && timeUsed < timeoutMilliseconds; i++) {
-				WScript.sleep(increment);
+				WScript.Sleep(increment);
 				timeUsed += increment;
 			}
 
@@ -8050,8 +8222,6 @@ function getArchitecture() {
 function getIPAddresses() {
 	if (ipAddresses == null) {
 		ipAddresses = new Array();
-
-		var shell = new ActiveXObject("WScript.Shell");
 
 		var netCards = "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\NetworkCards\\";
 		var netInterfaces = "SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters\\Interfaces\\";
@@ -8315,7 +8485,7 @@ function getRegistryValue(registryPath) {
 
 		// force error message to get returned error string
 		// in case the key does not exist
-		var noSuchKeyError;
+		var noSuchKeyError = "";
 		try {
 			WshShell.RegRead("HKLM\\SOFTWARE\\NOSUCHKEY\\");
 		} catch (noKeyError) {
@@ -8504,14 +8674,16 @@ function loadEnv() {
  * @param ceil
  *            defines if missing date components are "rounded-up" or "rounded
  *            down", see above
- * @return Date object representing the specified date
+ * @return Date object representing the specified date. Returns null if the
+ *         date cannot be parsed.
  */
 function parseISODate(dateString, ceil) {
 	// <YYYY>[-]<MM>[-]<DD>[T ]<hh>:<mm>:<ss>.<ms>[
 	// make sure dateString is defined
 	var now = new Date();
-	if (dateString == null) {
-		dateString = now.getFullYear() + "";
+	var dateStringValue = dateString;
+	if (dateStringValue == null) {
+		dateStringValue = now.getFullYear() + "";
 	}
 
 	// http://www.w3.org/TR/NOTE-datetime
@@ -8520,67 +8692,72 @@ function parseISODate(dateString, ceil) {
 			"(?:(Z)|(?:([-+])([0-9]{1,2})(?::([0-9]{1,2}))?))?)?)?)?";
 
 	// execute matching
-	var matches = dateString.match(new RegExp(regexp));
+	var matches = dateStringValue.match(new RegExp(regexp));
 
-	if (ceil == null) {
-		ceil = false;
+	var ceilValue = ceil;
+	if (ceilValue == null) {
+		ceilValue = false;
 	}
-	var offset = 0;
 
-	// create new date object using the parsed year
+	// create new date object using the year parsed
 	var date = new Date(now.getFullYear(), 0, 1);
 	if (matches[1]) {
 		date.setFullYear(matches[1]);
-	} else if (ceil) {
-		date.setFullYear(date.getFullYear() + 1);
+	} else {
+		dinfo("Date '" + dateString + "' could not be parsed.");
+		return null;
 	}
+	/*
+	 else if (ceilValue) {
+		date.setFullYear(date.getFullYear() + 1);
+	} */
 	// parse months
 	if (matches[2]) {
 		date.setMonth(matches[2] - 1);
-	} else if (ceil) {
+	} else if (ceilValue) {
 		// month not defined, advance to next year
 		date.setFullYear(date.getFullYear() + 1);
-		ceil = false;
+		ceilValue = false;
 	}
 	// parse days (of the month)
 	if (matches[3]) {
 		date.setDate(matches[3]);
-	} else if (ceil) {
+	} else if (ceilValue) {
 		// date (day of the month) not defined, advance to next month
 		date.setMonth(date.getMonth() + 1);
-		ceil = false;
+		ceilValue = false;
 	}
 	// parse hours
 	if (matches[4]) {
 		date.setHours(matches[4]);
-	} else if (ceil) {
+	} else if (ceilValue) {
 		// hours not defined, advance to next day
 		date.setDate(date.getDate() + 1);
-		ceil = false;
+		ceilValue = false;
 	}
 	// parse minutes
 	if (matches[5]) {
 		date.setMinutes(matches[5]);
-	} else if (ceil) {
+	} else if (ceilValue) {
 		// minutes not defined, advance to next hour
 		date.setHours(date.getHours() + 1);
-		ceil = false;
+		ceilValue = false;
 	}
 	// parse seconds
 	if (matches[6]) {
 		date.setSeconds(matches[6]);
-	} else if (ceil) {
+	} else if (ceilValue) {
 		// seconds not defined, advance to next minute
 		date.setMinutes(date.getMinutes() + 1);
-		ceil = false;
+		ceilValue = false;
 	}
 	// parse milliseconds
 	if (matches[7]) {
 		date.setMilliseconds(Number(matches[7]));
-	} else if (ceil) {
+	} else if (ceilValue) {
 		// milliseconds not defined, advance to next second
 		date.setSeconds(date.getSeconds() + 1);
-		ceil = false;
+		ceilValue = false;
 	}
 	// parse timezone offset
 	var timeZoneSet = false;
@@ -8739,7 +8916,7 @@ function reboot() {
 function saveEnv() {
 	dinfo("Saving current environment");
  	var procEnv = new ActiveXObject("WScript.Shell").Environment("Process");
- 	for(e=new Enumerator(procEnv); !e.atEnd(); e.moveNext()) {
+ 	for(var e=new Enumerator(procEnv); !e.atEnd(); e.moveNext()) {
  		var env = e.item(e);
  		var RetVal = env.split("=", 1);
  		var key = RetVal[0];
@@ -8809,7 +8986,7 @@ function scanUninstallKeys(nameSearched) {
 						// try regular-expression matching
 						var displayNameRegExp = new RegExp("^" + nameSearched + "$");
 
-						if (displayNameRegExp.test(displayName)) {
+						if (displayNameRegExp.test(displayName) == true) {
 							dinfo("Uninstall entry '" + displayName +
 									"' matches expression '" + nameSearched+  "'.");
 							uninstallPath.push(registryPath);
