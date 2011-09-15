@@ -4,7 +4,7 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC19
+WPKG Version: 1.2.1-RC20
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2011-09-15
 Status      : release pending
@@ -38,6 +38,7 @@ Changes/fixes visible to the user:
 - Fixed XSD and moved installdate/uninstalldate to profile.
 - Fixed quiet mode.
 - Added file date comparison operation for checks.
+- Fixed XSD package include.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -404,6 +405,9 @@ NEW: Added file date comparison operations to checks. Basically you can compare
 
      Implements change requested in Bug 147.
      Thanks to Jason Oster.
+FIX: Fixed XSD of packages. Command-nodes are included using the 'include'
+     attribute.
+     Thanks to Stefan Pendl for reporting.
 
 
 Change notes
