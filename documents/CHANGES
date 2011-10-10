@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC21
+WPKG Version: 1.2.1-RC22
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-10-10
+Date        : 2011-10-11
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -47,6 +47,10 @@ Changes/fixes visible to the user:
 - Condition support for extended host attribute check nodes.
 - Added generic command type specification and inclusion.
 - Enhanced variable resolution (recursive variables within same node).
+- Fixed typos in config files.
+- Fixed typos in XSD files.
+- Fixed typos in NSIS package template.
+- Fixed typos in wpkg.js (non-functional related).
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -587,7 +591,6 @@ NEW: Commands can now be defined in a more well-grouped format:
 
          <command type="cleanup" cmd='"%SOFTWARE%\cleanup.cmd"' />
        </commands>
-       <install type="install" cmd='"%SOFTWARE%\install1.cmd"' />
      </package>
 
      In this example WPKG would launch the following commands during
@@ -623,6 +626,14 @@ FIX: Enhanced recursive variable evaluation. Variables can now be used within
      which were defined at a different level (host, profile...).
 
      Fixes bug 236. Thanks to Kalyniak Oleksandr.
+FIX: Fixed typos in config files.
+     Fixes bug 239. Thanks to Stefan Pendl.
+FIX: Fixed typos in XSD files.
+     Fixes bug 240. Thanks to Stefan Pendl.
+FIX: Fixed typos in NSIS package template.
+     Fixes bug 241. Thanks to Stefan Pendl.
+FIX: Fixed typos in wpkg.js (non-functional related).
+     Fixes bug 242. Thanks to Stefan Pendl.
 
 
 Change notes

@@ -136,7 +136,7 @@
 
     <package
 	id="time"
-	name="Time Synchonization"
+	name="Time Synchronization"
 	revision="1"
 	reboot="false"
 	priority="100"

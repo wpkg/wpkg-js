@@ -1,6 +1,16 @@
 ===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-10-11, v1.2.1-RC22 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed typos in config files.
+     Fixes bug 239. Thanks to Stefan Pendl.
+FIX: Fixed typos in XSD files.
+     Fixes bug 240. Thanks to Stefan Pendl.
+FIX: Fixed typos in NSIS package template.
+     Fixes bug 241. Thanks to Stefan Pendl.
+FIX: Fixed typos in wpkg.js (non-functional related).
+     Fixes bug 242. Thanks to Stefan Pendl.
+
 Changes 2011-10-10, v1.2.1-RC21 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Improved handling of recursive command inclusion. Inclusions where the
      loop did not include the root element were not detected properly. For
@@ -171,7 +181,6 @@ NEW: Commands can now be defined in a more well-grouped format:
 
          <command type="cleanup" cmd='"%SOFTWARE%\cleanup.cmd"' />
        </commands>
-       <install type="install" cmd='"%SOFTWARE%\install1.cmd"' />
      </package>
 
      In this example WPKG would launch the following commands during

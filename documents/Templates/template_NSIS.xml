@@ -29,6 +29,9 @@
         <upgrade include="install" />
 
         <remove cmd='"%PKG_DESTINATION%\uninstall.exe" %PKG_REMOVE_SWITCH%' />
+        <!-- The NSIS uninstaller does span an additional process,
+             so we need to wait for its termination.
+             Change the number 15 to the number of seconds to wait. -->
         <remove cmd='%ComSpec% /C if exist "%PKG_DESTINATION%\uninstall.exe" ping -n 15 localhost &gt;NUL' />
         <remove cmd='%ComSpec% /C if exist "%PKG_DESTINATION%\uninstall.exe" exit 999' />
     </package>

@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC21";
+var WPKG_VERSION = "1.2.1-RC22";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -1903,8 +1903,8 @@ function downloadClean(downloadNode) {
 	target = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(target);
 	var fso = new ActiveXObject("Scripting.FileSystemObject");
 	// delete temporary file if it already exists
-	if (fso.fileExists(target)) {
-		fso.deleteFile(target);
+	if (fso.FileExists(target)) {
+		fso.DeleteFile(target);
 	}
 }
 
@@ -2122,7 +2122,7 @@ function getConfig() {
 			exitIfNotFound = false;
 		}
 
-		if (fso.fileExists(config_file)) {
+		if (fso.FileExists(config_file)) {
 			try {
 				// Read in config.xml.
 				config = loadXml(config_file, null);
@@ -2229,7 +2229,7 @@ function getDownloadTimeout(downloadNode) {
  * Returns value of expandURL attribute from a download node.
  * @param downloadNode The download XML node.
  * @returns true if variables shall be expanded in URL attribute,
- * 		false if they should not be exapnded. Defaults to true if attribute is undefined.
+ * 		false if they should not be expanded. Defaults to true if attribute is undefined.
  */
 function getDownloadExandURL(downloadNode) {
 	var returnValue = true;
@@ -2383,7 +2383,7 @@ function getHostname() {
 }
 
 /**
- * Returns a string representing the regular expresion associated to the host
+ * Returns a string representing the regular expression associated to the host
  * definition in hosts.xml.
  */
 function getHostNameAttribute(hostNode) {
@@ -2551,8 +2551,8 @@ function getHostNodeDescription(hostNode) {
  * Collects information from local host and stores it into a scripting
  * dictionary object.
  * 
- * @returns host attibutes stored within a dictionary object. This currently
- *          includes the following attribues: name, architecture, os,
+ * @returns host attributes stored within a dictionary object. This currently
+ *          includes the following attributes: name, architecture, os,
  *          ipaddresses, domainname, groups, lcid
  */
 function getHostInformation() {
@@ -3196,7 +3196,7 @@ function getPackagePrecheckPolicyDowngrade(packageNode) {
 
 /**
  * Returns an array of <check /> XML sub-nodes on a given XML node.
- * In case extended host matching attributes are used only the checks whoch match the
+ * In case extended host matching attributes are used only the checks which match the
  * current host are returned.
  * 
  * @param xmlNode The XML node from which all 'check' sub-nodes are read
@@ -3387,7 +3387,7 @@ function getPackageCmd(packageNode, type, includeChain) {
 				}
 			}
 		} else {
-			// Include command in comand-list.
+			// Include command in command-list.
 			fullCommandList.push(command);
 		}
 	}
@@ -3847,7 +3847,7 @@ function getPackages() {
  * @returns Action to be performed. Can be 0=nothing, 1=install, 2=upgrade, 3=downgrade.
  */
 function getPackageInstallAction(packageNode) {
-	// Action to be perfromed when
+	// Action to be performed when
 	var actionNone = "none";
 	var actionInstall = "install";
 	var actionUpgrade = "upgrade";
@@ -3927,7 +3927,7 @@ function getPackageInstallAction(packageNode) {
 					if (isInstalled(installedPackage)) {
 						action = actionNone;
 					} else {
-						// Package found in local datase but checks failed.
+						// Package found in local database but checks failed.
 						// Maybe the user uninstalled the package manually.
 						dinfo(packageMessage + "Installed but checks failed. Re-Installing.");
 						action = actionInstall;
@@ -5195,7 +5195,7 @@ function isNoDownload() {
 }
 
 /**
- * Returns current status of /forceremove parameter
+ * Returns current status of /noforcedremove parameter
  * 
  * @return true in case forced remove is enabled, false if it is disabled
  */
@@ -5231,7 +5231,7 @@ function isNoRemove() {
 }
 
 /**
- * Returns if the noRuningState flag is set or not.
+ * Returns if the noRunningState flag is set or not.
  * 
  * @return true if noRunningState flag is set, false if noRunningState is not
  *         set (boolean)
@@ -5824,7 +5824,7 @@ function removePackage(packageNode) {
 			// Use package checks to prove if package has been removed.
 			// Zombies are removed in any case (even if uninstall failed) except
 			// if the
-			// "/noforcedremoval" parameter was set
+			// "/noforcedremove" parameter was set
 			if (!isInstalled(packageNode)) {
 				// Remove package node from local xml.
 				removeSettingsNode(packageNode, true);
@@ -6180,10 +6180,10 @@ function setNoDownload(newState) {
 }
 
 /**
- * Sets new value for the forcedremove flag.
+ * Sets new value for the noforcedremove flag.
  * 
  * @param newState
- *            new value for the forcedremove flag (boolean).
+ *            new value for the noforcedremove flag (boolean).
  */
 function setNoForcedRemove(newState) {
 	noForcedRemove = newState;
@@ -6564,13 +6564,13 @@ function synchronizeProfile() {
 	// to the profile
 	// reverse-sort packages to remove the one with lowest priority first
 	var sortedRemovablesArray = sortPackageNodes(removablesArray, "PRIORITY", 1);
-	for (var iRomovables = 0; iRomovables < sortedRemovablesArray.length; iRomovables++) {
-		var removePkgNode = sortedRemovablesArray[iRomovables];
+	for (var iRemovables = 0; iRemovables < sortedRemovablesArray.length; iRemovables++) {
+		var removePkgNode = sortedRemovablesArray[iRemovables];
 		// remove package from system
 		// the settings node might have been changed during update before
 		// reload it.
 		logStatus("Remove: Removing package '" + getPackageName(removePkgNode) +
-				"' (" + (iRomovables+1) + "/" + sortedRemovablesArray.length + ")");
+				"' (" + (iRemovables+1) + "/" + sortedRemovablesArray.length + ")");
 		// removePackage(getSettingNode(getPackageID(removePkgNode)));
 		removePackageName(getPackageID(removePkgNode));
 	}
@@ -6681,7 +6681,7 @@ function loadXml(xmlPath, xmlDirectory) {
 		dinfo("Trying to read XML files from directory: " + xmlDirectory);
 		// check if directory exists
 		var fso = new ActiveXObject("Scripting.FileSystemObject");
-		if( fso.folderExists( xmlDirectory ) ) {
+		if( fso.FolderExists( xmlDirectory ) ) {
 			var folder = fso.GetFolder(xmlDirectory);
 			var e = new Enumerator(folder.files);
 
@@ -7050,7 +7050,7 @@ function initialize() {
 
 	} else {
 		// Load or create settings file.
-		if (!fso.fileExists(settings_file)) {
+		if (!fso.FileExists(settings_file)) {
 			dinfo("Settings file does not exist. Creating a new file.");
 
 			setSettings(createSettings(), true);
@@ -7359,7 +7359,7 @@ function initializeLog() {
 			oldLogfileHandler.Close();
 		}
 		if (oldLogfilePath != null) {
-			// Read old log file and write contentes to new log file.
+			// Read old log file and write contents to new log file.
 			// Open read-only.
 			var readerFile = fso.OpenTextFile(oldLogfilePath, 1, true, -2);
 			while (!readerFile.AtEndOfStream) {
@@ -7388,8 +7388,8 @@ function parseArguments(argv) {
 	// Note: this will be done automatically on first log output
 	// initializeLog();
 
-	// Parse bare argments.
-	// All which start with a "/" and do not hava a ":" in them.
+	// Parse bare arguments.
+	// All which start with a "/" and do not have a ":" in them.
 	for (var i=0; i < argv.length; i++) {
 		var argument = argv.Item(i);
 		switch (argument) {
@@ -7557,7 +7557,7 @@ function parseArguments(argv) {
 		}
 	}
 
-	// Process notnotify mode flag.
+	// Process nonotify mode flag.
 	var nonotifyFlagValue = argn.Item("nonotify");
 	if (nonotifyFlagValue != null) {
 		if (nonotifyFlagValue == "true") {
@@ -7597,12 +7597,12 @@ function parseArguments(argv) {
 		}
 	}
 
-	// Process quotonerror mode flag.
-	var quotonerrorFlagValue = argn.Item("quotonerror");
-	if (quotonerrorFlagValue != null) {
-		if (quotonerrorFlagValue == "true") {
+	// Process quitonerror mode flag.
+	var quitonerrorFlagValue = argn.Item("quitonerror");
+	if (quitonerrorFlagValue != null) {
+		if (quitonerrorFlagValue == "true") {
 			setQuitOnError(true);
-		} else if (quotonerrorFlagValue == "false"){
+		} else if (quitonerrorFlagValue == "false"){
 			setQuitOnError(false);
 		}
 	}
@@ -8215,8 +8215,8 @@ function downloadFile(url, target, timeout, expandURL) {
 		stream.position = 0;
 
 		// delete temporary file if it already exists
-		if (fso.fileExists(target)) {
-			fso.deleteFile(target);
+		if (fso.FileExists(target)) {
+			fso.DeleteFile(target);
 		}
 
 		// check if target folder exists, crate if required
@@ -8534,7 +8534,7 @@ function getLocale() {
  * HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Nls\Language\.
  * This is the locale under which the OS has been initially installed
  * regardless of the user locale settings.<br>
- * For example on an english Windows installation with the locale settings set
+ * For example on an English Windows installation with the locale settings set
  * to German it will still return 409.
  * 
  * @returns LCID value corresponding to system install language. See
@@ -9037,11 +9037,11 @@ function psreboot() {
 		// Overwrites global variable rebootcmd!
 		var rebootCmd = "tools\\psshutdown.exe";
 		var fso = new ActiveXObject("Scripting.FileSystemObject");
-			if (!fso.fileExists(rebootCmd)) {
+			if (!fso.FileExists(rebootCmd)) {
 				var path = WScript.ScriptFullName;
 				var psBase = fso.GetParentFolderName(path);
 				rebootCmd = fso.BuildPath(psBase, rebootCmd);
-				if (!fso.fileExists(rebootCmd)) {
+				if (!fso.FileExists(rebootCmd)) {
 					throw new Error("Could not locate rebootCmd '" + rebootCmd + "'.");
 				}
 			}
@@ -9104,11 +9104,11 @@ function reboot() {
 			break;
 		default:
 			var fso = new ActiveXObject("Scripting.FileSystemObject");
-			if (!fso.fileExists(getRebootCmd())) {
+			if (!fso.FileExists(getRebootCmd())) {
 				var path = WScript.ScriptFullName;
 				var toolBase = fso.GetParentFolderName(path);
 				setRebootCmd(fso.BuildPath(toolBase, getRebootCmd()));
-				if (!fso.fileExists(getRebootCmd())) {
+				if (!fso.FileExists(getRebootCmd())) {
 					throw new Error("Could not locate rebootCmd '" + getRebootCmd() + "'.");
 				}
 			}
