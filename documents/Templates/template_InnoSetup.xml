@@ -4,9 +4,14 @@
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="../xsd/packages.xsd" >
 
+    <!-- documentation of the Inno Setup command line switches can be found at http://www.jrsoftware.org/ishelp/
+        Installer ..... http://www.jrsoftware.org/ishelp/index.php?topic=setupcmdline
+            and
+        Uninstaller ... http://www.jrsoftware.org/ishelp/index.php?topic=uninstcmdline -->
+
     <package id="ShortPackageID"
             name="Long Package Description"
-            revision="%PKG_VERSION%"
+            revision="%PKG_VERSION%rc1"
             reboot="false"
             priority="10">
 
@@ -26,7 +31,7 @@
 
         <install cmd='"%PKG_SOURCE%" %PKG_INSTALL_SWITCH% ' />
 
-        <upgrade cmd='"%PKG_SOURCE%" %PKG_INSTALL_SWITCH% ' />
+        <upgrade include="install" />
 
         <remove cmd='"%PKG_DESTINATION%\unins000.exe" %PKG_REMOVE_SWITCH% ' />
     </package>

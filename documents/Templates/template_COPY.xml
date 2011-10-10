@@ -6,7 +6,7 @@
 
     <package id="ShortPackageID"
             name="Long Package Description"
-            revision="%PKG_VERSION%"
+            revision="%PKG_VERSION%rc1"
             reboot="false"
             priority="10">
 
@@ -24,8 +24,7 @@
         <install cmd='%ComSpec% /c if not exist "%PKG_DESTINATION%\%PKG_NAME%"                 mkdir "%PKG_DESTINATION%\%PKG_NAME%"' />
         <install cmd='%ComSpec% /c copy /V /Y /B "%PKG_SOURCE%" "%PKG_DESTINATION%\%PKG_NAME%" &gt;"%TMP%\%PKG_NAME%.log"' />
 
-        <upgrade cmd='%ComSpec% /c if not exist "%PKG_DESTINATION%\%PKG_NAME%"                 mkdir "%PKG_DESTINATION%\%PKG_NAME%"' />
-        <upgrade cmd='%ComSpec% /c copy /V /Y /B "%PKG_SOURCE%" "%PKG_DESTINATION%\%PKG_NAME%" &gt;"%TMP%\%PKG_NAME%.log"' />
+        <upgrade include="install" />
 
         <remove cmd='%ComSpec% /c if exist "%PKG_DESTINATION%\%PKG_NAME%" rmdir /s /q "%PKG_DESTINATION%\%PKG_NAME%"' />
     </package>

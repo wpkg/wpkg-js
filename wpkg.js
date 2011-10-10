@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC20";
+var WPKG_VERSION = "1.2.1-RC21";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -6,7 +6,7 @@ var WPKG_VERSION = "1.2.1-RC20";
  * Copyright 2003 Jerry Haltom<br>
  * Copyright 2005 Aleksander Wysocki <papopypu (at) op . pl><br>
  * Copyright 2005-2006 Tomasz Chmielewski <mangoo (at) wpkg . org><br>
- * Copyright 2007-2009 Rainer Meier <r.meier (at) wpkg.org><br>
+ * Copyright 2007-2011 Rainer Meier <r.meier (at) wpkg.org><br>
  * 
  * Please report your issues to the list on http://wpkg.org/
  */
@@ -450,9 +450,6 @@ var settingsHostInfo = true;
  * 
  ******************************************************************************/
 
-// Save the old environment.
-var oldEnv = new ActiveXObject("Scripting.Dictionary");
-
 /** file to which the log is written to */
 var logfileHandler = null;
 
@@ -617,9 +614,6 @@ function main() {
 
 	// Initialize WPKG internals.
 	initialize();
-
-	// Save a snapshot of the current environment.
-	saveEnv();
 
 	// Process command line arguments to determine course of action.
 	// Get special purpose argument lists.
@@ -832,6 +826,47 @@ function appendProfileDependencies(profileArray, profileNode) {
 }
 
 /**
+ * Evaluates all checks in the check nodes array and returns its result.
+ * @param checkNodes Array of XML <check /> nodes to be evaluated.
+ * @returns {Boolean} true if all checks are true. False if at least one failed.
+ */
+function checkAll(checkNodes) {
+	if (checkNodes == null) {
+		return true;
+	}
+
+	// Initialize return value.
+	var result = true;
+
+	// Save environment.
+	var previousEnv = getEnv();
+	
+	// Loop over every condition check.
+	// If all are successful, we consider package as installed.
+	for (var i = 0; i < checkNodes.length; i++) {
+		try {
+			if (!checkCondition(checkNodes[i])) {
+				result = false;
+				break;
+			}
+		} catch (err) {
+			message = "Error evaluating check: " + err.description;
+			if (isQuitOnError()) {
+				throw new Error(message);
+			} else {
+				error(message);
+				result = false;
+				break;
+			}
+		} finally {
+			// Restore environment.
+			loadEnv(previousEnv);
+		}
+	}
+	return result;
+}
+
+/**
  * Checks for the success of a check condition for a package.
  * 
  * @param checkNode
@@ -855,6 +890,10 @@ function checkCondition(checkNode) {
 						"condition='" + checkCond + "', path='" + checkPath +
 						"', value='" + checkValue + "'.");
 	}
+
+	// Initialize return value;
+	var returnValue = false;
+	
 	// get expanded values for path and value used by some checks
 	var checkPathExpanded = null;
 	if (checkPath != null) {
@@ -882,17 +921,17 @@ function checkCondition(checkNode) {
 			if (getRegistryValue(checkPath) != null) {
 				// Some debugging information.
 				dinfo("The registry path '" + checkPath + "' exists: the check was successful.");
-				return true;
+				returnValue = true;
 			} else if (getRegistryValue(checkPathExpanded) != null) {
 				dinfo("The expanded registry path '" + checkPathExpanded + "' exists: the check was successful.");
-				return true;
+				returnValue = true;
 			} else {
 				// path does not exist
 				dinfo("Neither the registry path '" + checkPath + "' nor its expanded value of '" +
 						checkPathExpanded + "' exist: the check failed.");
-				return false;
+				returnValue = false;
 			}
-            break;
+			break;
 
 		case "equals":
 			// read registry value and convert it to string in order to compare
@@ -906,7 +945,8 @@ function checkCondition(checkNode) {
 				readValue = getRegistryValue(checkPathExpanded);
 				if (readValue == null) {
 					dinfo("The registry path '" + checkPath + "' did not exist. Check failed.");
-					return false;
+					returnValue = false;
+					break;
 				}
 				dinfo("The expanded registry path '" + checkPathExpanded + "' could be read.");
 			} else {
@@ -933,25 +973,27 @@ function checkCondition(checkNode) {
 				// Some debugging information.
 				dinfo("The registry path '" + checkPath + "' contained the correct value: '" +
 						checkValue + "'. The check was successful.");
-				return true;
+				returnValue = true;
 			} else {
-				// try if expanded value matches (case-insensitive)
+				// Try if expanded value matches (case-insensitive).
 				if (registyValue.toLowerCase() == checkValueExpanded.toLowerCase()) {
 					dinfo("The registry path '" + checkPath + "' contained the expanded value: '" +
 							checkValueExpanded + "'. The check was successful.");
-					  return true;
+					returnValue = true;
 				} else {
 					dinfo("The registry path '" + checkPath + "' did not contain the value: '" +
 							 checkValue + "'. Instead it contained '" + registyValue + "'. the check failed.");
-					return false;
+					returnValue = false;
 				}
 			}
-            break;
+			break;
+
 		default:
 			throw new Error("Check condition " + checkCond + " unknown " +
 							"for type registry.");
 			break;
 		}
+		break;
 
 	// check type: file
 	case "file":
@@ -973,15 +1015,15 @@ function checkCondition(checkNode) {
 			if (fso.FileExists(checkPath)) {
 				// Some debugging information.
 				dinfo("The path '" + checkPath + "' exists and is a file: the test was successful.");
-				return true;
+				returnValue = true;
 			} else if (fso.FolderExists(checkPath)) {
 				// Some debugging information.
 				dinfo("The path '" + checkPath + "' exists and is a folder: the test was successful.");
-				return true;
+				returnValue = true;
 			} else {
 				// Some debugging information.
 				dinfo("The path '" + checkPath + "' does not exist: the test failed.");
-				return false;
+				returnValue = false;
 			}
 
 		} else if (checkCond == "sizeequals") {
@@ -997,10 +1039,11 @@ function checkCondition(checkNode) {
 			var filesize = getFileSize(checkPath);
 			if (filesize == checkValueExpanded) {
 				dinfo("The file '" + checkPath + "' has size " + filesize + ": the test was successful.");
-				return true;
+				returnValue = true;
 			} else {
 				dinfo("The file '" + checkPath + "' has size " + filesize + " - wanted " +
 						checkValueExpanded + ": the test fails.");
+				returnValue = false;
 			}
 		} else if (checkCond.substring(0,7) == "version") {
 			// Sanity check: Must have a value set for version check.
@@ -1016,53 +1059,53 @@ function checkCondition(checkNode) {
 			if (fileVersion == null || fileVersion == "") {
 				 // no file version could be obtained
 				 dinfo("Unable to find the file version for '" + checkPath + "'.");
-				 return false;
+				 returnValue = false;
+			} else {
+
+				var fileVersionCompare = versionCompare(fileVersion, checkValueExpanded);
+				dinfo ("Checking file version " + fileVersion + " is " + checkCond +
+						 " (than) " + checkValueExpanded + " - got result " + fileVersionCompare + ".");
+	
+				var fileVersionCompResult = false;
+				switch (checkCond) {
+					case "versionsmallerthan":
+						if (fileVersionCompare < 0) {
+							fileVersionCompResult = true;
+						}
+						break;
+					case "versionlessorequal":
+						if (fileVersionCompare <= 0) {
+							fileVersionCompResult = true;
+						}
+						break;
+					case "versionequalto":
+						if (fileVersionCompare == 0) {
+							fileVersionCompResult = true;
+						}
+						break;
+					case "versiongreaterorequal":
+						if (fileVersionCompare >= 0) {
+							fileVersionCompResult = true;
+						}
+						break;
+					case "versiongreaterthan":
+						if (fileVersionCompare > 0) {
+							fileVersionCompResult = true;
+						}
+						break;
+					default:
+						error("Unknown operation on file versions : " + checkCond);
+						fileVersionCompResult = false;
+						break;
+				}
+	
+				dinfo("File version check for file '" + checkPath + "' returned " +
+					fileVersionCompResult + " for operation type " + checkCond + ".");
+				returnValue = fileVersionCompResult;
 			}
-
-			var fileVersionCompare = versionCompare(fileVersion, checkValueExpanded);
-			dinfo ("Checking file version " + fileVersion + " is " + checkCond +
-					 " (than) " + checkValueExpanded + " - got result " + fileVersionCompare + ".");
-
-			var fileVersionCompResult = false;
-			switch (checkCond) {
-				case "versionsmallerthan":
-					if (fileVersionCompare < 0) {
-						fileVersionCompResult = true;
-					}
-					break;
-				case "versionlessorequal":
-					if (fileVersionCompare <= 0) {
-						fileVersionCompResult = true;
-					}
-					break;
-				case "versionequalto":
-					if (fileVersionCompare == 0) {
-						fileVersionCompResult = true;
-					}
-					break;
-				case "versiongreaterorequal":
-					if (fileVersionCompare >= 0) {
-						fileVersionCompResult = true;
-					}
-					break;
-				case "versiongreaterthan":
-					if (fileVersionCompare > 0) {
-						fileVersionCompResult = true;
-					}
-					break;
-				default:
-					error("Unknown operation on file versions : " + checkCond);
-					fileVersionCompResult = false;
-					break;
-			}
-
-			dinfo("File version check for file '" + checkPath + "' returned " +
-				fileVersionCompResult + " for operation type " + checkCond + ".");
-			return fileVersionCompResult;
-
 
 		} else if (checkCond.substring(0,4) == "date") {
-			var fileDate = new Date();
+			var fileDate = null;
 			var comparisonDesc = "";
 			var dateType = checkCond.substring(4,10);
 			// Evaluate if modification date shall be checked.
@@ -1085,9 +1128,19 @@ function checkCondition(checkNode) {
 				throw new Error ("Invalid file date comparison type: " + checkCond + ".");
 			}
 
+			// If file date could not be read: Comparison failed.
+			if (fileDate == null) {
+				dinfo("File modification date could not be read, check failed.");
+				returnValue = false;
+				break;
+			}
+			// Make sure file date is in Date() format.
+			fileDate = new Date(fileDate);
+			
 			// Parse comparison date.
 			var firstChar = checkValueExpanded.substring(0,1);
 			var comparisonDate = null;
+			var comparisonType = "string";
 			if (firstChar == "+" || firstChar == "-") {
 				// Relative date. Create time offset in minutes.
 				dinfo("Reading relative comparison date: " + checkValueExpanded + " minutes.");
@@ -1095,6 +1148,8 @@ function checkCondition(checkNode) {
 				var now = new Date();
 				comparisonDate = new Date(now.getTime() + timeOffset);
 			} else if (firstChar == "@" ) {
+				// Remember type of comparison.
+				comparisonType = "file";
 				// Evaluate date of reference file.
 				var filePath = checkValueExpanded.substring(1);
 				if (dateType == "modify") {
@@ -1110,6 +1165,15 @@ function checkCondition(checkNode) {
 					// Evaluate file access date.
 					comparisonDate = getFileDateLastAccess(filePath);
 				}
+				// If comparison date could not be read then comparison failed.
+				if (comparisonDate == null) {
+					dinfo("File comparison date could not be read, check failed.");
+					returnValue = false;
+					break;
+				}
+				// Make sure comparison date is in Date() format.
+				comparisonDate = new Date(comparisonDate);
+
 			} else {
 				dinfo("Reading comparison date: " + checkValueExpanded + ".");
 				switch (checkValueExpanded) {
@@ -1161,7 +1225,7 @@ function checkCondition(checkNode) {
 			switch (comparison) {
 			case "olderthan":
 				comparisonCond = "older than";
-				if (fileDate < comparisonDate) {
+				if (fileDate.getTime() < comparisonDate.getTime()) {
 					success =  true;
 				} else {
 					success = false;
@@ -1169,8 +1233,14 @@ function checkCondition(checkNode) {
 				break;
 
 			case "equalto":
+				var fileDateCompare = new Date(fileDate);
+				// Reduce accuracy to milliseconds for equal comparison when comparing to user string.
+				if (comparisonType != "file") {
+					fileDateCompare.setMilliseconds(0);
+					comparisonDate.setMilliseconds(0);
+				}
 				comparisonCond = "equal to";
-				if (fileDate == comparisonDate) {
+				if (fileDateCompare.getTime() == comparisonDate.getTime()) {
 					success =  true;
 				} else {
 					success = false;
@@ -1179,7 +1249,7 @@ function checkCondition(checkNode) {
 
 			case "newerthan":
 				comparisonCond = "newer than";
-				if (fileDate > comparisonDate) {
+				if (fileDate.getTime() > comparisonDate.getTime()) {
 					success =  true;
 				} else {
 					success = false;
@@ -1187,9 +1257,10 @@ function checkCondition(checkNode) {
 				break;
 				
 			default:
-				throw new Error ("Invalid file date comparison parameter: " + checkCond + ".");
+				throw new Error ("Invalid file date comparison parameter: '" + checkCond + "'.");
 				break;
 			}
+
 			if (success) {
 				dinfo(comparisonDesc + " date of file '" + checkPath + "' is " + fileDate +
 						" which is " + comparisonCond + " the comparison date " +
@@ -1199,7 +1270,7 @@ function checkCondition(checkNode) {
 						" which isn't " + comparisonCond + " the comparison date " +
 						comparisonDate + " check failed.");
 			}
-			return success;
+			returnValue = success;
 		} else {
 			throw new Error("Check condition " + checkCond + " unknown for " +
 							"type file.");
@@ -1217,7 +1288,7 @@ function checkCondition(checkNode) {
 							"', path='" + checkPath + "'.");
 		}
 		var uninstallLocations = scanUninstallKeys(checkPath);
-		// if expanded path is different to path read these keys too
+		// If expanded path is different to path read these keys too.
 		if (checkPath != checkPathExpanded) {
 			var uninstallLocationsExpanded = scanUninstallKeys(checkPathExpanded);
 			for (var i=0; i < uninstallLocationsExpanded.length; i++) {
@@ -1228,10 +1299,10 @@ function checkCondition(checkNode) {
 		if (checkCond == "exists") {
 			if (uninstallLocations.length > 0) {
 				dinfo("Uninstall entry for " + checkPath + " was found: test successful.");
-				return true;
+				returnValue = true;
 			} else {
 				dinfo("Uninstall entry for " + checkPath + " missing: test failed.");
-				return false;
+				returnValue = false;
 			}
 		} else if (checkCond.substring(0,7) == "version") {
 			// check versions of all installed instances
@@ -1244,73 +1315,79 @@ function checkCondition(checkNode) {
 			if (uninstallLocations.length <= 0) {
 				dinfo("No uninstall entry for '" + checkPath + "' found. " +
 						"Version comparison check failed.");
-				return false;
+				returnValue = false;
+			} else {
+	
+				var uninstallCheckResult = true;
+				for (var iUninstKey=0; iUninstKey < uninstallLocations.length; iUninstKey++) {
+					var uninstallValue = getRegistryValue(uninstallLocations[iUninstKey] + "\\DisplayVersion");
+	
+					dinfo("Found version of '" + checkPath + "' at " + uninstallLocations[iUninstKey] +
+						": " + uninstallValue + "\n" + "Comparing to expected version: " + checkValue + ".");
+	
+					// check if valid version value was returned
+					if (uninstallValue == null || uninstallValue == "") {
+						error("Check condition '" + checkCond + "' cannot be executed" +
+							" since no version information is available for '" + checkPath + "'" +
+							" at " + uninstallLocations[iUninstKey] + ".");
+						uninstallCheckResult = false;
+						break;
+					} else {
+	
+						var uninstallVersionCompare = versionCompare(uninstallValue, checkValueExpanded);
+						dinfo ("Comparing uninstall version '" + uninstallValue + "' to expected version '" +
+								checkValueExpanded + "' using condition '" + checkCond  + "' returned " + uninstallVersionCompare + ".");
+		
+						var uninstallVersionCompResult = false;
+						switch (checkCond) {
+							case "versionsmallerthan":
+								if (uninstallVersionCompare < 0) {
+									uninstallVersionCompResult = true;
+								}
+								break;
+							case "versionlessorequal":
+								if (uninstallVersionCompare <= 0) {
+									uninstallVersionCompResult = true;
+								}
+								break;
+							 case "versionequalto":
+								if (uninstallVersionCompare == 0) {
+									uninstallVersionCompResult = true;
+								}
+								break;
+							case "versiongreaterorequal":
+								if (uninstallVersionCompare >= 0) {
+									uninstallVersionCompResult = true;
+								}
+								break;
+							 case "versiongreaterthan":
+								if (uninstallVersionCompare > 0) {
+									uninstallVersionCompResult = true;
+								}
+								break;
+							default:
+								error("Unknown operation on uninstall version check: " + checkCond + ".");
+								uninstallVersionCompResult = false;
+								break;
+						}
+		
+						dinfo("Uninstall version check for package '" + checkPath + "' returned " +
+							uninstallVersionCompResult + " for operation type " + checkCond + ".");
+		
+						// in case the current entry does not match the condition,
+						// immediately return
+						// else the next uninstall entry might be checked
+						if (uninstallVersionCompResult == false) {
+							uninstallCheckResult = false;
+							break;
+						}
+					}
+				}
+				// If all checks succeeded, set return value to true.
+				if (uninstallCheckResult) {
+					returnValue = true;
+				}
 			}
-
-			for (var iUninstKey=0; iUninstKey < uninstallLocations.length; iUninstKey++) {
-				var uninstallValue = getRegistryValue(uninstallLocations[iUninstKey] + "\\DisplayVersion");
-
-				dinfo("Found version of '" + checkPath + "' at " + uninstallLocations[iUninstKey] +
-					": " + uninstallValue + "\n" + "Comparing to expected version: " + checkValue + ".");
-
-				// check if valid version value was returned
-				if (uninstallValue == null || uninstallValue == "") {
-					error("Check condition '" + checkCond + "' cannot be executed" +
-						" since no version information is available for '" + checkPath + "'" +
-						" at " + uninstallLocations[iUninstKey] + ".");
-					return false;
-				}
-
-				var uninstallVersionCompare = versionCompare(uninstallValue, checkValueExpanded);
-				dinfo ("Comparing uninstall version '" + uninstallValue + "' to expected version '" +
-						checkValueExpanded + "' using condition '" + checkCond  + "' returned " + uninstallVersionCompare + ".");
-
-				var uninstallVersionCompResult = false;
-				switch (checkCond) {
-					case "versionsmallerthan":
-						if (uninstallVersionCompare < 0) {
-							uninstallVersionCompResult = true;
-						}
-						break;
-					case "versionlessorequal":
-						if (uninstallVersionCompare <= 0) {
-							uninstallVersionCompResult = true;
-						}
-						break;
-					 case "versionequalto":
-						if (uninstallVersionCompare == 0) {
-							uninstallVersionCompResult = true;
-						}
-						break;
-					case "versiongreaterorequal":
-						if (uninstallVersionCompare >= 0) {
-							uninstallVersionCompResult = true;
-						}
-						break;
-					 case "versiongreaterthan":
-						if (uninstallVersionCompare > 0) {
-							uninstallVersionCompResult = true;
-						}
-						break;
-					default:
-						error("Unknown operation on uninstall version check: " + checkCond + ".");
-						uninstallVersionCompResult = false;
-						break;
-				}
-
-				dinfo("Uninstall version check for package '" + checkPath + "' returned " +
-					uninstallVersionCompResult + " for operation type " + checkCond + ".");
-
-				// in case the current entry does not match the condition,
-				// immediately return
-				// else the next uninstall entry might be checked
-				if (uninstallVersionCompResult == false) {
-					return uninstallVersionCompResult;
-				}
-			}
-
-			// it looks like all entries evaluated true
-			return true;
 		} else {
 			throw new Error("Check condition " + checkCond + " unknown for " +
 							"type uninstall.");
@@ -1332,7 +1409,7 @@ function checkCondition(checkNode) {
 			checkValueExpanded = 0;
 		} else {
 			checkValueExpanded = parseInt(checkValueExpanded);
-			if(isNaN(checkValueExpanded)) {
+			if(isNaN(checkValueExpanded) == true) {
 				checkValueExpanded = 0;
 			}
 		}
@@ -1380,7 +1457,8 @@ function checkCondition(checkNode) {
 				exitCode + "'. Evaluating condition '" + checkCond +
 				"' revealed " + executeResult + " when comparing to expected" +
 				" value of '" + checkValueExpanded + "'.");
-		return executeResult;
+		returnValue = executeResult;
+		break;
 
 	// check type: logical
 	case "logical":
@@ -1395,33 +1473,48 @@ function checkCondition(checkNode) {
 		switch (checkCond) {
 		case "not":
 			if (subcheckNodes.length == 1) {
-				retval = !checkCondition(subcheckNodes[0]);
-				dinfo("Result of logical 'NOT' check therefore " + retval);
-				return retval;
+				returnValue = !checkCondition(subcheckNodes[0]);
+				dinfo("Result of logical 'NOT' check therefore " + returnValue);
 			} else {
 				throw new Error("Check condition 'not' requires one and only " +
 						 "one child check condition. Instead " + checkNodes.length + " childs have been found.");
 			}
+			break;
+
 		case "and":
+			var checkResult = true;
 			for (var iAndNodes = 0; iAndNodes < subcheckNodes.length; iAndNodes++) {
 				// check if one of the subchecks return false
 				if (!checkCondition(subcheckNodes[iAndNodes])) {
-					dinfo("Result of logical 'AND' check is false.");
-					return false;
+					checkResult = false;
+					break;
 				}
 			}
-			dinfo("Result of logical 'AND' check is true.");
-			return true;
+			if (checkResult) {
+				dinfo("Result of logical 'AND' check is true.");
+			} else {
+				dinfo("Result of logical 'AND' check is false.");
+			}
+			returnValue = checkResult;
+			break;
+
 		case "or":
 			// check if one of the sub-checks returns true
+			var checkResult = false;
 			for (var iOrNodes = 0; iOrNodes < subcheckNodes.length; iOrNodes++) {
 				if (checkCondition(subcheckNodes[iOrNodes])) {
-					dinfo("Result of logical 'OR' check is true.");
-					return true;
+					checkResult = true;
+					break;
 				}
 			}
-			dinfo("Result of logical 'OR' check is false");
-			return false;
+			if (checkResult) {
+				dinfo("Result of logical 'OR' check is true.");
+			} else {
+				dinfo("Result of logical 'OR' check is false");
+			}
+			returnValue = checkResult;
+			break;
+
 		case "atleast":
 			if (checkValue == null) {
 				throw new Error("Check condition logical 'atleast' requires a value.");
@@ -1429,45 +1522,265 @@ function checkCondition(checkNode) {
 
 			// count number of checks which return true
 			var numAtLeastNodes=0;
+			var checkResult = false;
 			for (var iAtLeastNodes = 0; iAtLeastNodes < subcheckNodes.length; iAtLeastNodes++) {
 				if (checkCondition(subcheckNodes[iAtLeastNodes])) {
 					numAtLeastNodes++;
 				}
 				// check if at least x checks revealed true
 				if (numAtLeastNodes >= checkValue) {
-					dinfo("Result of logical 'AT LEAST' check is true.");
-					return true;
+					checkResult = true;
+					break;
 				}
 			}
-			dinfo("Result of logical 'AT LEAST' check is false.");
-			return false;
+			if (checkResult) {
+				dinfo("Result of logical 'AT LEAST' check is true.");
+			} else {
+				dinfo("Result of logical 'AT LEAST' check is false.");
+			}
+			returnValue = checkResult;
+			break;
+
 		case "atmost":
 			// check if maximum x checks return true
+			var checkResult = true;
 			var numAtMostNodes = 0;
 			for (var iAtMostNodes = 0; iAtMostNodes < subcheckNodes.length; iAtMostNodes++) {
 				if (checkCondition(subcheckNodes[iAtMostNodes])) {
 					numAtMostNodes++;
 				}
 				if (numAtMostNodes > checkValue) {
-					dinfo("Result of logical 'AT MOST' check is false.");
-					return false;
+					checkResult = false;
+					break;
 				}
 			}
-			// Result will be true now.
-			dinfo("Result of logical 'AT MOST' check is true.");
-			return true;
+			if (checkResult) {
+				dinfo("Result of logical 'AT MOST' check is true.");
+			} else {
+				dinfo("Result of logical 'AT MOST' check is false.");
+			}
+			returnValue = checkResult;
+			break;
+
 		default:
 			throw new Error("Check condition " + checkCond + " unknown for " +
 			"type logical.");
+			break;
 		}
+		break;
+
+	// Check type: host
+	case "host":
+		// check if logical condition is set
+		if (checkCond == null) {
+			throw new Error("Condition is null for a host check.");
+		}
+		if (checkValueExpanded == null) {
+			throw new Error("Value is null for a host check.");
+		}
+
+		// Verify if the host check matches current host.
+		returnValue = checkHostAttribute(checkCond, checkValueExpanded);
+		break;
 
 	// no such check type
 	default:
 		throw new Error("Check condition type " + checkType + " unknown.");
+		break;
 	}
 
-	return false;
+	return returnValue;
 }
+
+/**
+ * Checks whether the specified host attribute matches the expression passed as
+ * argument.
+ * 
+ * @param attributeName
+ *              Name of host attribute to match. See getHostInformation()
+ *              function for valid host attributes.
+ * @param expression
+ *              Regular expression (or list for certain attributes) to use for
+ *              matching.
+ * @returns {Boolean} True if attribute matches the expression.
+ */
+function checkHostAttribute(attributeName, expression) {
+	// Terminate if attribute name is not specified.
+	if (attributeName == null) {
+		error("Host attribute matching failed. No attribute name specified.");
+		return false;
+	}
+	var hostAttribute = attributeName;
+
+	// Terminate if expression is not specified.
+	if (expression == null) {
+		error("Host attribute matching for attribute '" + hostAttribute + "' failed. No expression specified.");
+		return false;
+	}
+	var checkExpression = expression;
+
+	// Initialize return value.
+	var returnValue = false;
+
+	// Fetch current host attributes.
+	var globalHostInformation = getHostInformation();
+
+	// Add "environment" key since we want to support environment matching too.
+	var hostInformation = new ActiveXObject("Scripting.Dictionary");
+	var keys = globalHostInformation.keys().toArray();
+	for (var i=0; i<keys.length; i++) {
+		hostInformation.Add(keys[i], globalHostInformation.Item(keys[i]));
+	}
+	hostInformation.Add("environment", "");
+
+	// First verify if the requested host information attribute exists.
+	var hostInfoValue = hostInformation.Item(hostAttribute);
+	if (hostInfoValue == null || (typeof(hostInfoValue) == "object" && hostInfoValue.length <= 0) ) {
+		dinfo("Host match requires attribute '" + hostAttribute + "' "
+				+ "which is not defined for current host. No match found."); 
+		return false;
+	}
+	
+	var attrMatchExpression = new RegExp(checkExpression, "i");
+	// First try to match array objects.
+	if (typeof(hostInfoValue) == "object" && hostInfoValue.length > 0) {
+		for (var iHostInfo=0; iHostInfo < hostInfoValue.length; iHostInfo++) {
+			// Get value from attribute array
+			var hostInfoElement = hostInfoValue[iHostInfo];
+			dinfo("Comparing multi-valued attribute '" + hostAttribute + "' with value '" +
+					hostInfoElement + "' using expression '" + checkExpression + "'.");
+
+			// Compare attribute array element with expected
+			// value.
+			if (attrMatchExpression.test(hostInfoElement) == true) {
+				dinfo("Match for attribute '" + hostAttribute + "' with value '" + hostInfoElement + "' found.");
+				returnValue = true;
+				break;
+			}
+		}
+	// } else if (typeof(host[hostNodeAttrName]) != "object") {
+	} else {
+		// Match simple attributes.
+		switch (hostAttribute) {
+			case "environment":
+				// Match environment condition to actual environment variable.
+
+				// Get condition value from from parameter, could be multiple, separated by '|'.
+				var environmentConditions = checkExpression.split('|');
+				returnValue = true;
+				for (var iEnv=0; iEnv < environmentConditions.length; iEnv++) {
+					var environmentCondition = environmentConditions[iEnv];
+					// Split environment conditions into key and value pairs.
+					var envConditionSplit = environmentCondition.split("=");
+					// Need at least the key and value. If there are less components, then skip it.
+					if (envConditionSplit.length >= 2) {
+						// The first value is the key.
+						var envKey = envConditionSplit[0];
+						if (envKey == "") {
+							dinfo("Invalid empty environment variable name.");
+							returnValue = false;
+							break;
+						}
+
+						// Fetch environment value.
+						var expandString = "%" + envKey + "%";
+						var envValueRead = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(expandString);
+						
+						if (envValueRead == expandString) {
+							// Environment variable is not defined, match failed.
+							dinfo("Required environment not matched. Environment variable '" + envKey + "' not defined.");
+							returnValue = false;
+							break;
+						}
+
+						// All following values are belonging to the value.
+						/*
+						var valueParts = new Array();
+						for (var iValues=1; iValues < envConditionSplit.length; iValues++) {
+							valueParts.push(envConditionSplit[iValues]);
+						}
+						// Join values to re-assemble the value specified.
+						var envValue = valueParts.join("");
+						*/
+
+						// Re-assemble value.
+						var valueStartOffset = envKey.length + 1;
+						var envValue = environmentCondition.substr(valueStartOffset);
+
+						// Check environment using regular expression match.
+						var envMatchExpression = new RegExp(envValue, "i");
+						if (envMatchExpression.test(envValueRead) == true) {
+							dinfo("Required environment matched. Environment variable '" + envKey +
+									"' with value '" + envValueRead + "' matches '" + envValue + "'.");
+							// Check next value. All of them need to be true.
+							continue;
+						} else {
+							dinfo("Required environment dit not match. Environment variable '" + envKey +
+									"' with value '" + envValueRead + "' does not match '" + envValue + "'.");
+							returnValue = false;
+							break;
+						}
+					} else {
+						error("Invalid environment match expression '" + environmentCondition + "'. Match skipped.");
+					}
+				}
+				break;
+
+			case "lcid":
+				// Check whether any LCID matches the current host executing user LCID.
+				var attributeLCIDs = checkExpression.split(",");
+				for (var iLCID=0; iLCID < attributeLCIDs.length; iLCID++) {
+					// check if it corresponds to the system LCID
+					var currentLcid = trimLeadingZeroes(trim(attributeLCIDs[iLCID]));
+					if (currentLcid == hostInfoValue) {
+						dinfo("Required LCID match found. LCID '" + currentLcid + "' matches current user LCID.");
+						returnValue = true;
+						break;
+					}
+				}
+				if (!returnValue) {
+					dinfo("None of the required LCID values (" + checkExpression +
+							") matched the current host LCID of '" + hostInfoValue + "'.");
+				}
+				break;
+
+			case "lcidOS":
+				// Check whether any LCID matches the current host OS LCID.
+				var attributeLCIDs = checkExpression.split(",");
+				for (var iLCIDOS=0; iLCIDOS < attributeLCIDs.length; iLCIDOS++) {
+					// check if it corresponds to the system LCID
+					var currentLcid = trimLeadingZeroes(trim(attributeLCIDs[iLCIDOS]));
+					if (currentLcid == hostInfoValue) {
+						dinfo("Required OS LCID match found. LCID '" + currentLcid + "' matches current host LCID.");
+						returnValue = true;
+						break;
+					}
+				}
+				if (!returnValue) {
+					// Check if any LCID matched the current host.
+					dinfo("None of the required LCID values (" + checkExpression +
+							") matched the current host LCID of '" + hostInfoValue + "'.");
+				}
+				break;
+				
+			default:
+				// perform simple regular expression match of
+				// attribute
+				if (attrMatchExpression.test(hostInfoValue) == true) {
+					dinfo("Host attribute '" + hostAttribute + "' with value '" +
+							hostInfoValue + "' matches expression '" + checkExpression + "'.");
+					returnValue = true;
+				} else {
+					dinfo("Host attribute '" + hostAttribute + "' with value '" +
+							hostInfoValue + "' does not match expression '" + checkExpression + "'.");
+					returnValue = false;
+				}
+				break;
+		}
+	}
+	return returnValue;
+}
+
 
 /**
  * Creates a new hosts XML root-node and returns it
@@ -1672,6 +1985,9 @@ function getCommandExitCodeAction(cmdNode, exitCode) {
 	if (exitNode == null) {
 		exitNode = cmdNode.selectSingleNode("exit[@code='any']");
 	}
+	if (exitNode == null) {
+		exitNode = cmdNode.selectSingleNode("exit[@code='*']");
+	}
 	if (exitNode != null) {
 		if (exitNode.getAttribute("reboot") == "true") {
 			// This exit code forces a reboot.
@@ -1693,7 +2009,7 @@ function getCommandExitCodeAction(cmdNode, exitCode) {
 			// This exit code is successful.
 			info("Command '" + getCommandCmd(cmdNode) + "' returned " +
 				" exit code [" + exitCode + "]. This exit code " +
-				"is not an error.");
+				"indicates success.");
 			returnValue = "success";
 		}
 	}
@@ -1743,6 +2059,28 @@ function getCommandTimeout(cmdNode) {
 function getCommandWorkdir(cmdNode) {
 	var workdir = cmdNode.getAttribute("workdir");
 	return workdir;
+}
+
+/**
+ * Returns condition node of a given XML node. Returns null if there is no
+ * condition node specified.
+ * 
+ * @param xmlNode XML node which is supposed to have a <condition /> sub-node.
+ * @returns Array of condition XML-nodes, might be null if no condition is specified
+ */
+function getConditions(xmlNode) {
+	// Read condition nodes (might be 0, 1 or any number)
+	var conditionNodes = xmlNode.selectNodes("condition");
+
+	// Per specification only one single condition node shall be specified
+	/*
+	if (conditionNodes != null && conditionNodes.length > 1) {
+		error("More than one condition node specified. Ignoring all but the first condition.");
+	}
+	*/
+
+	// Return condition node.
+	return conditionNodes;
 }
 
 /**
@@ -1845,13 +2183,13 @@ function getDownloads(xmlNode, downloadsArray) {
 	if (!isNoDownload()) {
 		var downloads = xmlNode.selectNodes("download");
 		if (downloads != null) {
-			var matchingDownloads = getHostMatches(downloads, true);
-			for(var i=0; i<matchingDownloads.length; i++) {
-				downloadsArrayRef.push(matchingDownloads[i]);
+			var filteredDownloads = filterConditionalNodes(downloads, true);
+			for(var i=0; i<filteredDownloads.length; i++) {
+				downloadsArrayRef.push(filteredDownloads[i]);
 			}
 		}
 	}
-	return downloadsArray;
+	return downloadsArrayRef;
 }
 
 /**
@@ -1870,7 +2208,7 @@ function getDownloadTarget(downloadNode){
  * 
  * @param downloadNode
  *            download XML node
- * @return value of 'timeout' attribute, returns value of downloadTimeout if no
+ * @return {Number} Value of 'timeout' attribute, returns value of downloadTimeout if no
  *         timeout value exists or it cannot be parsed. Returns integer.
  */
 function getDownloadTimeout(downloadNode) {
@@ -2121,7 +2459,7 @@ function getDomainName() {
 			var QueryRes = objWMIService.ExecQuery("Select * from Win32_ComputerSystem where PartOfDomain=True ");
 			var items=new Enumerator(QueryRes);
 			items.moveFirst();
-			if (items.atEnd() ) {
+			if (items.atEnd() == true) {
 				// Not a domain member
 				dinfo("Not a domain member.");
 				// set
@@ -2273,7 +2611,7 @@ function getHostInformation() {
  *            If set to true returns all matches. If set to false just returns the first matching node from xmlNodes. In this case the return array will contain only one element (or 0 if no match was found).
  * @returns Array of XML nodes which match the current host.
  */
-function getHostMatches(xmlNodes, getAllMatches) {
+function filterConditionalNodes(xmlNodes, getAllMatches) {
 	// Create array to store the XML nodes which match this host.
 	var applyingNodes = new Array();
 
@@ -2321,140 +2659,10 @@ function getHostMatches(xmlNodes, getAllMatches) {
 		for (var iAttr=0; iAttr<attrsKeys.length; iAttr++) {
 			var xmlNodeAttrName = attrsKeys[iAttr];
 			var xmlNodeAttrValue = xmlNodeAttrs.Item(xmlNodeAttrName);
-			// Set to true if attribute matches to current host.
-			var attributeMatchFound = false;
 
-			// If host specification requires an attribute which does
-			// not exist on current host, then continue with next host specification and
-			// state that this XML node does not match the current host.
-			if (hostInformation.Item(xmlNodeAttrName) == null
-				|| (typeof(hostInformation.Item(xmlNodeAttrName)) == "object" && hostInformation.Item(xmlNodeAttrName).length <= 0) ) {
-				dinfo("Host match requires attribute '" + xmlNodeAttrName + "' "
-						+ "which is not defined for current host. No match found."); 
-				attributeMatchFound = false;
-				hostMatchFound = false;
-				break;
-			}
-
-			var attrMatchExpression = new RegExp(xmlNodeAttrValue, "i");
-			// First try to match array objects.
-			if (typeof(hostInformation.Item(xmlNodeAttrName)) == "object" && hostInformation.Item(xmlNodeAttrName).length > 0) {
-				var attributeObject = hostInformation.Item(xmlNodeAttrName);
-				for (var iHostAttribute=0; iHostAttribute < attributeObject.length; iHostAttribute++) {
-					// Get value from attribute array
-					var attributeElement = attributeObject[iHostAttribute];
-					dinfo("Comparing multi-valued attribute '" + xmlNodeAttrName + "' to value '" + attributeElement + "'.");
-
-					// Compare attribute array element with expected
-					// value.
-					if (attrMatchExpression.test(attributeElement) == true) {
-						dinfo("Match for attribute '" + xmlNodeAttrName + "' with value '" + xmlNodeAttrValue + "' found.");
-						// Found match in host.xml definition with local
-						// host attribute.
-						attributeMatchFound = true;
-						break;
-					}
-				}
-			// } else if (typeof(host[hostNodeAttrName]) != "object") {
-			} else {
-				// Match simple attributes.
-				switch (xmlNodeAttrName) {
-					case "environment":
-						// Match environment condition to actual environment variable.
-						// Get condition value from from XML, could be multiple, separated by '|'.
-						var environmentConditions = xmlNodeAttrValue.split('|');
-						for (var iEnv=0; iEnv < environmentConditions.length; iEnv++) {
-							var environmentCondition = environmentConditions[iEnv];
-							// Split environment conditions into key and value pairs.
-							var envConditionSplit = environmentCondition.split("=");
-							// Need at least the key and value. If there are less components, then skip it.
-							if (envConditionSplit.length >= 2) {
-								// The first value is the key.
-								var envKey = envConditionSplit[0];
-
-								// Fetch environment value.
-								var expandString = "%" + envKey + "%";
-								var envValueRead = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(expandString);
-								
-								if (envValueRead == expandString) {
-									// Environment variable is not defined, match failed.
-									dinfo("Required environment not matched. Environment variable '" + envKey + "' not defined.");
-									attributeMatchFound = false;
-									break;
-								}
-
-								// All following values are belonging to the value.
-								var valueParts = new Array();
-								for (var iValues=1; iValues < envConditionSplit.length; iValues++) {
-									valueParts.push(envConditionSplit[iValues]);
-								}
-								// Join values to re-assemble the value specified.
-								var envValue = valueParts.join("");
-
-								// Check environment using regular expression match.
-								var envMatchExpression = new RegExp(envValue, "i");
-								if (envMatchExpression.test(envValueRead) == true) {
-									attributeMatchFound = true;
-									continue;
-								}
-							}
-						}
-						break;
-
-					case "lcid":
-						// Check whether any LCID matches the current host executing user LCID.
-						if (xmlNodeAttrValue != null) {
-							attributeMatchFound = false;
-							var attributeLCIDs = xmlNodeAttrValue.split(",");
-							for (var iLCID=0; iLCID < attributeLCIDs.length; iLCID++) {
-								// check if it corresponds to the system LCID
-								var currentLcid = trimLeadingZeroes(trim(attributeLCIDs[iLCID]));
-								if (currentLcid == hostInformation.Item("lcid")) {
-									dinfo("Required LCID match found. LCID '" + currentLcid + "' matches current user LCID.");
-									attributeMatchFound = true;
-									break;
-								}
-							}
-							// Check if any LCID matched the current host.
-							if (!attributeMatchFound) {
-								dinfo("None of the required LCID values (" + xmlNodeAttrValue +
-										") matched the current host LCID of '" + hostInformation.Item("lcid") + "'.");
-							}
-						}
-						break;
-
-					case "lcidOS":
-						// Check whether any LCID matches the current host OS LCID.
-						if (xmlNodeAttrValue != null) {
-							attributeMatchFound = false;
-							var attributeLCIDs = xmlNodeAttrValue.split(",");
-							for (var iLCIDOS=0; iLCIDOS < attributeLCIDs.length; iLCIDOS++) {
-								// check if it corresponds to the system LCID
-								var currentLcid = trimLeadingZeroes(trim(attributeLCIDs[iLCIDOS]));
-								if (currentLcid == hostInformation.Item("lcidOS")) {
-									dinfo("Required LCID match found. LCID '" + currentLcid + "' matches current host LCID.");
-									attributeMatchFound = true;
-									break;
-								}
-							}
-							// Check if any LCID matched the current host.
-							if (!attributeMatchFound) {
-								dinfo("None of the required LCID values (" + xmlNodeAttrValue +
-										") matched the current host LCID of '" + hostInformation.Item("lcid") + "'.");
-							}
-						}
-						break;
-						
-					default:
-						// perform simple regular expression match of
-						// attribute
-						if (attrMatchExpression.test(hostInformation.Item(xmlNodeAttrName)) == true) {
-							attributeMatchFound = true;
-							break;
-						}
-						break;
-				}
-			}
+			// Check whether the attribute matches the current host.
+			var attributeMatchFound = checkHostAttribute(xmlNodeAttrName, xmlNodeAttrValue);
+			
 			// Verify if the attribute does match to current host.
 			if (attributeMatchFound != true) {
 				// No match found. Advance to next host.
@@ -2471,6 +2679,8 @@ function getHostMatches(xmlNodes, getAllMatches) {
 		// All nodes which do not specify advanced host match attributes are included too.
 		if (hostMatchFound) {
 			// All attributes matched
+
+			// Print some debug information about which extended host attributes matched.
 			if (xmlNodeAttrs.count > 0) {
 				var attrsKeys = xmlNodeAttrs.keys().toArray();
 				var attrDesc = new Array();
@@ -2479,11 +2689,31 @@ function getHostMatches(xmlNodes, getAllMatches) {
 				}
 				dinfo("XML node with special host attribute match found: " + attrDesc.join(", "));
 			}
+
+			// Verify if the XML node has a <condition /> sub-node
+			var conditionMatched = true;
+			var conditionNode = getConditions(xmlNode);
+			if (conditionNode != null) {
+				for (var iCond=0; iCond < conditionNode.length; iCond++) {
+					var condition = conditionNode[iCond];
+					// Run all checks
+					conditionMatched = checkAll(getChecks(condition));
+					if (conditionMatched) {
+						dinfo("Additional conditions matched successfully.");
+					} else {
+						dinfo("Additional conditions did not match.");
+						break;
+					}
+				}
+			}
+
 			// Insert node to list of matched nodes.
-			applyingNodes.push(xmlNode);
-			if (!getAllMatches) {
-				dinfo("Single-match mode. Host match finished.");
-				break;
+			if (conditionMatched) {
+				applyingNodes.push(xmlNode);
+				if (!getAllMatches) {
+					dinfo("Single-match mode. Host match finished.");
+					break;
+				}
 			}
 		} else {
 			dinfo("Could not match all attributes of XML node to current host. Skipping to next definition.");
@@ -2614,7 +2844,7 @@ function getHostsApplying() {
 		}
 		
 		// Filter host nodes by matching them to the local host.
-		applyingHostNodes = getHostMatches(applyingHostNodes, isApplyMultiple());
+		applyingHostNodes = filterConditionalNodes(applyingHostNodes, isApplyMultiple());
 
 		// Matches might have returned multiple matching results. In case of
 		// single-matching mode (default) only the first result shall be
@@ -2667,7 +2897,7 @@ function getHostProfiles(hostNode) {
 	var profileNodes = hostNode.selectNodes("profile");
 	if (profileNodes != null) {
 		// Get only dependencies which match the current host.
-		var matchingProfileNodes = getHostMatches(profileNodes, true);
+		var matchingProfileNodes = filterConditionalNodes(profileNodes, true);
 		for (var iProfile=0; iProfile<matchingProfileNodes.length; iProfile++) {
 			var profileNode = matchingProfileNodes[iProfile];
 			// get id attribute
@@ -2817,7 +3047,7 @@ function getPackageChained(packageNode, packageList) {
 	if(packageNode != null) {
 		var includeNodes = packageNode.selectNodes("chain");
 		if (includeNodes != null) {
-			matchingChainNodes = getHostMatches(includeNodes, true);
+			matchingChainNodes = filterConditionalNodes(includeNodes, true);
 			for (var i=0; i < matchingChainNodes.length; i++) {
 				var dependId = matchingChainNodes[i].getAttribute("package-id");
 
@@ -2976,211 +3206,196 @@ function getPackagePrecheckPolicyDowngrade(packageNode) {
  *         then checks which do not match the current host are not returned.
  */
 function getChecks(xmlNode) {
-	return getHostMatches(xmlNode.selectNodes("check"));
+	return filterConditionalNodes(xmlNode.selectNodes("check"));
 }
 
 /**
- * Returns 'downgrade' XML node array on a given package XML node
+ * This is a convenience-method to get all downgrade commands.
  * 
  * @param packageNode
  *            package XML node which contains 'downgrade' nodes
- * @param includeRoot
- *            Root of inclusion, used to detect inclusion loops.
  * @return Array of 'downgrade' XML nodes, returns empty array if no nodes are
  *         defined
  */
-function getPackageCmdDowngrade(packageNode, includeRoot) {
-	// Fetch commands from package node
-	var downgradeNodes = packageNode.selectNodes("downgrade");
-	// Filter out all packages which do not apply to current host.
-	downgradeNodes = getHostMatches(downgradeNodes, true);
-
-	// Set include root.
-	if (includeRoot == null) {
-		includeRoot = "downgrade";
-	}
-
-	// Expand command includes.
-	downgradeNodes = getPackageCmdIncluded(downgradeNodes, packageNode, includeRoot);
+function getPackageCmdDowngrade(packageNode, includeChain) {
+	// Fetch commands from package node.
+	var commandNodes = getPackageCmd(packageNode, "downgrade", null);
 
 	// Return list of applying install commands.
-	return downgradeNodes;
+	return commandNodes;
 }
 
 /**
- * Returns 'install' XML node array on a given package XML node
+ * This is a convenience-method to get all install commands.
  * 
  * @param packageNode
  *            package XML node which contains 'install' nodes
- * @param includeRoot
- *            Root of inclusion, used to detect inclusion loops.
  * @return Array of 'install' XML nodes, returns empty array if no nodes are
  *         defined
  */
-function getPackageCmdInstall(packageNode, includeRoot) {
-	dinfo("Fetching install commands.");
-	// Fetch commands from package node
-	var installNodes = packageNode.selectNodes("install");
-	// Filter out all packages which do not apply to current host.
-	installNodes = getHostMatches(installNodes, true);
-
-	// Set include root.
-	if (includeRoot == null) {
-		includeRoot = "install";
-	}
-	// Expand command includes.
-	installNodes = getPackageCmdIncluded(installNodes, packageNode, includeRoot);
+function getPackageCmdInstall(packageNode, includeChain) {
+	// Fetch commands from package node.
+	var commandNodes = getPackageCmd(packageNode, "install", null);
 
 	// Return list of applying install commands.
-	return installNodes;
+	return commandNodes;
 }
 
 
 /**
- * Parses a list of commands and replaces all include commands with real
- * command nodes. Returns a full list of command nodes (no include nodes).
+ * This is a convenience-method to get all remove commands.
  * 
- * @param commandList
- * 	        Array of command nodes where include commands shall be expanded.
  * @param packageNode
- *          The package node from which included commands are read.
- * @param includeRoot
- * 	        Reference the type of command which is the root for this inclusion.
- *          This is used to detect inclusion loops (recursive inclusion).
- * 
- * @returns Complete list of commands including all included commands.
+ *            package XML node which contains 'remove' nodes
+ * @return Array of 'remove' XML nodes, returns empty array if no nodes are
+ *         defined
  */
-function getPackageCmdIncluded(commandList, packageNode, includeRoot) {
-	// Check whether provided list of commands is not empty.
-	if(commandList == null || commandList.length < 1) {
-		return commandList;
+function getPackageCmdRemove(packageNode, includeChain) {
+	// Fetch commands from package node.
+	var commandNodes = getPackageCmd(packageNode, "remove", null);
+
+	// Return list of applying install commands.
+	return commandNodes;
+}
+
+/**
+ * This is a convenience-method to get all upgrade commands.
+ * 
+ * @param packageNode
+ *            package XML node which contains 'remove' nodes
+ * @return Array of 'upgrade' XML nodes, returns empty array if no nodes are
+ *         defined
+ */
+function getPackageCmdUpgrade(packageNode, includeChain) {
+	// Fetch commands from package node.
+	var commandNodes = getPackageCmd(packageNode, "upgrade", null);
+
+	// Return list of applying install commands.
+	return commandNodes;
+}
+
+
+/**
+ * Returns a list of commands which apply to the given command type.
+ * Common types are 'install', 'upgrade', 'downgrade' or 'remove' but WPKG
+ * allows any custom type definition within the commands/command XML structure.
+ * For example it is possible to specify <command type="test-type" /> and then
+ * receive all "test-type" commands using this method.
+ * 
+ * @param packageNode
+ *            package XML node which contains command nodes.
+ * @param type
+ *            Type description. Defines which command group to receive.
+ * @param includeChain
+ * 	        Array of command types (install/upgrade/downgrade/remove) already
+ *          included.
+ *          This is used to detect inclusion loops (recursive inclusion).
+ * @return Array of command XML nodes, returns empty array if no nodes are
+ *         defined
+ */
+function getPackageCmd(packageNode, type, includeChain) {
+	// Verify input parameters.
+	if (packageNode == null) {
+		return null;
 	}
 
+	// Type must be specified in order to get command group.
+	if (type == null || type == "") {
+		return null;
+	}
+
+	var alreadyIncluded;
+	if (includeChain == null) {
+		alreadyIncluded = new Array();
+	} else {
+		alreadyIncluded = includeChain;
+	}
+	alreadyIncluded.push(type);
+	
+	// This variable holds the result set returned.
+	var commandNodeList = new Array();
+	
+	// Fetch commands directly attached to package node
+	var directCommandNodes = null;
+	switch (type) {
+	case "install":
+		directCommandNodes = packageNode.selectNodes("install");
+		break;
+	case "upgrade":
+		directCommandNodes = packageNode.selectNodes("upgrade");
+		break;
+	case "downgrade":
+		directCommandNodes = packageNode.selectNodes("downgrade");
+		break;
+	case "remove":
+		directCommandNodes = packageNode.selectNodes("remove");
+		break;
+	default:
+		// Command type is none of the "default" types This command type is
+		// supported in command nodes only.
+		break;
+	}
+
+	// Fetch command-nodes from <commands><command type="type" /></commands> structure.
+	var commandNodes = packageNode.selectNodes("commands/command[@type=\"" + type + "\"]");
+
+	// Merge command lists.
+	for (var iCmd=0; iCmd < directCommandNodes.length; iCmd++) {
+		commandNodeList.push(directCommandNodes[iCmd]);
+	}
+	for (var iCmd=0; iCmd < commandNodes.length; iCmd++) {
+		commandNodeList.push(commandNodes[iCmd]);
+	}
+	
+	// Filter out all packages which do not apply to current host.
+	commandNodeList = filterConditionalNodes(commandNodeList, true);
+
+	// Expand command includes.
 	// Create array which is returned as a complete command list.
 	var fullCommandList = new Array();
 
 	// Check all commands for inclusion.
-	for (var i=0; i<commandList.length; i++) {
-		var command = commandList[i];
+	for (var iTypeCommands=0; iTypeCommands<commandNodeList.length; iTypeCommands++) {
+		var command = commandNodeList[iTypeCommands];
 		var include = getCommandInclude(command);
 		
 		// Inclusion found.
 		if (include != null) {
 			dinfo("Found inclusion for command type " + include + ".");
-			var includedCommands = new Array();
-			try {
-				switch (include) {
-				case "install":
-					if (includeRoot != include) {
-						// Read install nodes.
-						includedCommands = getPackageCmdInstall(packageNode, includeRoot);
-					} else {
-						throw new Error("Recursive inclusion detected!");
-					}
-					break;
-	
-				case "upgrade":
-					if (includeRoot != include) {
-						// Read upgrade nodes.
-						includedCommands = getPackageCmdUpgrade(packageNode, includeRoot);
-					} else {
-						throw new Error("Recursive inclusion detected!");
-					}
-					break;
-	
-				case "downgrade":
-					if (includeRoot != include) {
-						// Read downgrade nodes.
-						includedCommands = getPackageCmdDowngrade(packageNode, includeRoot);
-					} else {
-						throw new Error("Recursive inclusion detected!");
-					}
-					break;
-	
-				case "remove":
-					if (includeRoot != include) {
-						// Read remove nodes.
-						includedCommands = getPackageCmdRemove(packageNode, includeRoot);
-					} else {
-						throw new Error("Recursive inclusion detected!");
-					}
-					break;
-	
-				default:
-					throw new Error("Package error: Cannot include commands of type " + include + " unknown command type.");
-					break;
+			
+			// Clone array of already included command types which helps to
+			// detect duplicated includes.
+			// The same loop will check whether the type to be included has
+			// already been included (recursive inclusion detection).
+			var prevIncluded = new Array();
+			for (var j=0; j<alreadyIncluded.length; j++) {
+				var includeElement = alreadyIncluded[j];
+				if (includeElement == include) {
+					throw new Error("Recursive inclusion detected!");
+				} else {
+					prevIncluded.push(alreadyIncluded[j]);
 				}
-			} catch (e) {
-				error("Include error during " + include + " inclusion: " + e.description);
 			}
+
+			// Fetch commands of specified type (if any)
+			var includedCommands = getPackageCmd(packageNode, include, prevIncluded);
+
 			// Insert fetched commands to command list.
-			for (var j=0; j<includedCommands.length; j++) {
-				fullCommandList.push(includedCommands[j]);
+			if (includedCommands != null) {
+				for (var iIncCmds=0; iIncCmds<includedCommands.length; iIncCmds++) {
+					fullCommandList.push(includedCommands[iIncCmds]);
+				}
 			}
 		} else {
 			// Include command in comand-list.
 			fullCommandList.push(command);
 		}
 	}
+
+	// Return list of applying commands.
 	return fullCommandList;
 }
 
-
-/**
- * Returns 'remove' XML node array on a given package XML node
- * 
- * @param packageNode
- *            package XML node which contains 'remove' nodes
- * @param includeRoot
- *            Root of inclusion, used to detect inclusion loops.
- * @return Array of 'remove' XML nodes, returns empty array if no nodes are
- *         defined
- */
-function getPackageCmdRemove(packageNode, includeRoot) {
-	// Fetch commands from package node
-	var removeNodes = packageNode.selectNodes("remove");
-	// Filter out all packages which do not apply to current host.
-	removeNodes = getHostMatches(removeNodes, true);
-
-	// Set include root.
-	if (includeRoot == null) {
-		includeRoot = "remove";
-	}
-
-	// Expand command includes.
-	removeNodes = getPackageCmdIncluded(removeNodes, packageNode, includeRoot);
-
-	// Return list of applying install commands.
-	return removeNodes;
-}
-
-/**
- * Returns 'install' XML node array on a given package XML node
- * 
- * @param packageNode
- *            package XML node which contains 'remove' nodes
- * @param includeRoot
- *            Root of inclusion, used to detect inclusion loops.
- * @return Array of 'remove' XML nodes, returns empty array if no nodes are
- *         defined
- */
-function getPackageCmdUpgrade(packageNode, includeRoot) {
-	// Fetch commands from package node
-	var upgradeNodes = packageNode.selectNodes("upgrade");
-	// Filter out all packages which do not apply to current host.
-	upgradeNodes = getHostMatches(upgradeNodes, true);
-
-	// Set include root.
-	if (includeRoot == null) {
-		includeRoot = "upgrade";
-	}
-
-	// Expand command includes.
-	upgradeNodes = getPackageCmdIncluded(upgradeNodes, packageNode, includeRoot);
-
-	// Return list of applying install commands.
-	return upgradeNodes;
-}
 
 /**
  * Returns array of package IDs which represent the package dependencies.
@@ -3204,7 +3419,7 @@ function getPackageDependencies(packageNode, packageList) {
 		var dependNodes = packageNode.selectNodes("depends");
 		if (dependNodes != null) {
 			// Get only dependencies which match the current host.
-			var matchingDependNodes = getHostMatches(dependNodes, true);
+			var matchingDependNodes = filterConditionalNodes(dependNodes, true);
 			for (var i=0; i < matchingDependNodes.length; i++) {
 				var dependId = matchingDependNodes[i].getAttribute("package-id");
 
@@ -3267,7 +3482,7 @@ function getPackageIncludes(packageNode, packageList) {
 	if(packageNode != null) {
 		var includeNodes = packageNode.selectNodes("include");
 		if (includeNodes != null) {
-			var matchingIncludeNodes = getHostMatches(includeNodes, true);
+			var matchingIncludeNodes = filterConditionalNodes(includeNodes, true);
 			for (var i=0; i < matchingIncludeNodes.length; i++) {
 				var dependId = matchingIncludeNodes[i].getAttribute("package-id");
 
@@ -3589,7 +3804,7 @@ function getPackageRevision(packageNode) {
 		// variable)
 		if( packageRevision.match(new RegExp("%.+%"), "ig") ) {
 			// Generate the correct environment.
-			saveEnv();
+			var previousEnv = getEnv();
 
 			// set package specific environment
 			loadPackageEnv(packageNode);
@@ -3599,7 +3814,7 @@ function getPackageRevision(packageNode) {
 			packageRevision = wshObject.ExpandEnvironmentStrings(packageRevision);
 
 			// reset environment
-			loadEnv();
+			loadEnv(previousEnv);
 		}
 	}
 	return packageRevision;
@@ -3804,7 +4019,7 @@ function getProfileDependencies(profileNode) {
 	var dependNodes = profileNode.selectNodes("depends");
 	if (dependNodes != null) {
 		// Get only dependencies which match the current host.
-		var matchingDependNodes = getHostMatches(dependNodes, true);
+		var matchingDependNodes = filterConditionalNodes(dependNodes, true);
 		for (var i=0; i < matchingDependNodes.length; i++) {
 			var dependencyId = matchingDependNodes[i].getAttribute("profile-id");
 
@@ -3940,7 +4155,7 @@ function getProfilePackageIDs() {
 		// Fetch packages from profile.
 		var profilePackageNodes = profileNode.selectNodes("package");
 		// Filter out packages which shall not apply to this host
-		var packageNodes = getHostMatches(profilePackageNodes, true);
+		var packageNodes = filterConditionalNodes(profilePackageNodes, true);
 
 		// Add all package IDs to the array and avoid duplicates
 		for (var j = 0; j < packageNodes.length; j++) {
@@ -3951,7 +4166,7 @@ function getProfilePackageIDs() {
 			if (packageId == null || packageId == "") {
 				continue;
 			}
-
+			
 			// Use package methods for profile package node because the
 			// attribute is the same.
 			var installDate = getProfilePackageInstallDate(packageNode);
@@ -4274,12 +4489,15 @@ function getVariables(XMLNode, dictionary) {
 		variables = dictionary;
 	}
 
+	// Save current environment.
+	var previousEnv = getEnv();
+	
 	// create a shell to expand variables immediately
 	var shell = new ActiveXObject("WScript.Shell");
 	var variableNodes = XMLNode.selectNodes("variable");
 
 	// Perform host matching on variables.
-	variableNodes = getHostMatches(variableNodes, true);
+	variableNodes = filterConditionalNodes(variableNodes, true);
 
 	for (var i=0; i < variableNodes.length; i++) {
 		var variableName = variableNodes[i].getAttribute("name");
@@ -4289,6 +4507,10 @@ function getVariables(XMLNode, dictionary) {
 		variableValue = shell.ExpandEnvironmentStrings(variableValue);
 		dinfo("Got variable '" + variableName + "' of value '" + variableValue + "'");
 
+		// Set environment variable on current environment so future variables
+		// can make use of it.
+		setEnv(variableName, variableValue);
+		
 		// remove eventually existing variable
 		// I don't like to use
 		// variables.Item(variableName)=variableValue;
@@ -4311,6 +4533,9 @@ function getVariables(XMLNode, dictionary) {
 		}
 	}
 
+	// Restore environment.
+	loadEnv(previousEnv);
+	
 	return variables;
 }
 
@@ -4323,7 +4548,7 @@ function getVariables(XMLNode, dictionary) {
 function installPackage(packageNode) {
 	// Initialize return value.
 	var success = false;
-
+	
 	var packageName = getPackageName(packageNode);
 	var packageID   = getPackageID(packageNode);
 	var packageRev  = getPackageRevision(packageNode);
@@ -4516,6 +4741,9 @@ function installPackage(packageNode) {
 	}
 
 	if (!bypass) {
+		// Store current environment.
+		var previousEnv = getEnv();
+
 		try {
 			// install dependencies
 			var depInstallSuccess = installPackageReferences(packageNode, "dependencies");
@@ -4537,9 +4765,8 @@ function installPackage(packageNode) {
 			var rebootPostponed = false;
 
 			// Generate the correct environment.
-			saveEnv();
 
-			// set package specific environment
+			// Set package specific environment.
 			loadPackageEnv(packageNode);
 
 			// Select command lines to install.
@@ -4721,7 +4948,7 @@ function installPackage(packageNode) {
 			// restore old environment
 			dinfo("Restoring previous environment.");
 			// restore previous environment
-			loadEnv();
+			loadEnv(previousEnv);
 		}
 	}
 	return success;
@@ -4943,33 +5170,17 @@ function isInstalled(packageNode) {
 		return false;
 	}
 
-	// save current environment
-	saveEnv();
+	// Save current environment.
+	var previousEnv = getEnv();
+
 	// load package specific environment
 	loadPackageEnv(packageNode);
 
-	// Loop over every condition check.
-	// If all are successful, we consider package as installed.
-	for (var i = 0; i < checkNodes.length && result != false; i++) {
-		try {
-			if (!checkCondition(checkNodes[i])) {
-				result = false;
-			}
-		} catch (err) {
-			message = "Error evaluating package check for package '" + packageName +
-						"': " + err.description;
-			if (isQuitOnError()) {
-				// restore environment
-				loadEnv();
-				throw new Error(message);
-			} else {
-				error(message);
-				result = false;
-			}
-		}
-	}
+	// Verify checks
+	result = checkAll(checkNodes);
+
 	// restore environment
-	loadEnv();
+	loadEnv(previousEnv);
 
 	return result;
 }
@@ -5457,6 +5668,9 @@ function removePackage(packageNode) {
 					error(failedRemove);
 				}
 			} else {
+				// Save environment.
+				var previousEnv = getEnv();
+				
 				try {
 					info("Removing " + packageName + " (" + packageID + ")...");
 
@@ -5600,7 +5814,7 @@ function removePackage(packageNode) {
 					dinfo("Restoring previous environment.");
 
 					// restore previous environment
-					loadEnv();
+					loadEnv(previousEnv);
 				}
 			}
 
@@ -8574,43 +8788,50 @@ function loadPackageEnv(packageNode) {
 		// ...and lastly host variables.
 		getHostsVariables(variables);
 
-		var procEnv=new ActiveXObject("WScript.Shell").Environment("Process");
 		// apply variable keys to environment
 		var variableKeys = variables.keys().toArray();
 		for (var i = 0; i < variableKeys.length; i++) {
 			var key = variableKeys[i];
 			var value = variables.Item(key);
 			dinfo("Variable " + key + " = " + value);
-			// yields warning in my IDE:
-			procEnv(key) = value;
-			/*
-			 * if (procEnv.Exist(key)) { procEnv.Remove(key); } procEnv.add(key, value);
-			 */
+			setEnv(key, value);
 		}
 }
 
 /**
- * To restore the environment.
+ * Restores environment using the given dictionary object.
+ * Variables which are not defined within the dictionary object are unset.
+ * Variables which are defined within the dictionary object are set to the
+ * value defined in the dictionary object.
+ * @param environment
+ *           Optionally specify a Scripting.Dictionary object which contains
+ *           the environment to load. If null is passed loads the environment
+ *           previously saved with parameter-less saveEnv().
+ * @return Always returns true.
  */
-function loadEnv() {
-	dinfo("Loading saved environment");
+function loadEnv(environment) {
+	// dinfo("Loading environment");
+	if (environment == null) {
+		return true;
+	}
+	var success = true;
 	var procEnv = new ActiveXObject("WScript.Shell").Environment("Process");
-	for(e = new Enumerator(procEnv); !e.atEnd(); e.moveNext()) {
+	for(var e = new Enumerator(procEnv); !e.atEnd(); e.moveNext()) {
 		var env = e.item(e);
 		var splitEnv = env.split("=", 1);
 		var key = splitEnv[0];
 		if (key != null && key != "") {
-			if (oldEnv.Exists(key)) {
-				procEnv(key) = oldEnv(key);
+			if (environment.Exists(key)) {
+				procEnv(key) = environment(key);
 				// yields warning in my IDE:
 				// procEnv.Remove(key);
-				// var valueStartOffset = key + 1;
-				// procEnv.add(key, env.substr(valueStartOffset));
+				// procEnv.add(key, environment.Item(key));
 			} else {
 				procEnv.Remove(key);
 			}
 		}
 	}
+	return success;
 }
 
 /**
@@ -8910,25 +9131,52 @@ function reboot() {
 }
 
 /**
- * To save the current environment in order to allow later restore. See
- * loadEnv() method.
+ * Fetches current environment and returns Scripting.Dictionary object
+ * containing current environment.
+ * @returns {ActiveXObject} Dictionary representing current environment.
  */
-function saveEnv() {
-	dinfo("Saving current environment");
- 	var procEnv = new ActiveXObject("WScript.Shell").Environment("Process");
- 	for(var e=new Enumerator(procEnv); !e.atEnd(); e.moveNext()) {
- 		var env = e.item(e);
- 		var RetVal = env.split("=", 1);
- 		var key = RetVal[0];
- 		if (key != null && key != "") {
- 			if (oldEnv.Exists(key)) {
- 				oldEnv.Remove(key);
- 			}
- 			var valueStartOffset = key.length + 1;
- 			oldEnv.add(RetVal[0], env.substr(valueStartOffset));
- 		}
- 	}
- }
+function getEnv() {
+	// dinfo("Fetching environment");
+	var currentEnvironment = new ActiveXObject("Scripting.Dictionary");
+	var procEnv = new ActiveXObject("WScript.Shell").Environment("Process");
+	for(var e=new Enumerator(procEnv); !e.atEnd(); e.moveNext()) {
+		var env = e.item(e);
+		var envKey = env.split("=", 1);
+		var key = envKey[0];
+		if (key != null && key != "") {
+			var valueStartOffset = key.length + 1;
+			currentEnvironment.add(envKey[0], env.substr(valueStartOffset));
+		}
+	}
+	return currentEnvironment;
+}
+
+
+/**
+ * Set an environment variable in the current script environment.
+ * @param key Environment variable name.
+ * @param value Value to assign to the variable.
+ */
+function setEnv(key, value) {
+	if (key == null) {
+		dinfo("Cannot set environment variable: No key specified!");
+		return;
+	}
+	if (value == null) {
+		dinfo("Cannot set environment variable '" + key + "': No value specified!");
+		return;
+	}
+
+	// Fetch process environment.
+	var procEnv=new ActiveXObject("WScript.Shell").Environment("Process");
+
+	// Set environment.
+	procEnv(key) = value;
+	/*
+	 * if (procEnv.Exist(key)) { procEnv.Remove(key); } procEnv.add(key, value);
+	 */
+}
+
 
 /**
  * Scans uninstall list for given name. Uninstall list is placed in registry

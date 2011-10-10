@@ -1,6 +1,214 @@
 ===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-10-10, v1.2.1-RC21 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Improved handling of recursive command inclusion. Inclusions where the
+     loop did not include the root element were not detected properly. For
+     example:
+     upgrade -> remove -> downgrade -> remove
+     This did cause an unhandled infinite loop.
+     The new implementation will detect it and ignore the inclusion of remove
+     from downgrade (printing an error to the log).
+FIX: Fixed download tag. Thanks for Heiko Helmle for reporting and providing
+     fix.
+NEW: Updated package templates to include latest WPKG features.
+     Fixes bug 238. Thanks to Stefan Pendl.
+NEW: When doing file date equal comparison to a date entered in ISO8601 format
+     then milliseconds are ignored. So the comparison resolution is limited to
+     1 second intervals.
+     WPKG still applies full millisecond resolution when comparing to reference
+     files or when using the olderthan/newerthan operators.
+     Fixes bug 237. Thanks to Stefan Pendl.
+NEW: Added support for "host" checks in <check /> nodes. All additional host
+     check attributes are supported. Some examples:
+     <check type="host" condition="hostname" value="^hostname$" />
+     <check type="host" condition="os" value="windows 7" />
+     <check type="host" condition="architecture" value="x64" />
+NEW: Enhanced host attributes check modification applied. Now all XML nodes
+     which support enhanced host attribute checks also allow more complex
+     "condition" checks.
+     Conditions specify whether the given node is applied or simply ignored
+     by WPKG. The checks supported are identical to the checks supported for
+     package installation.
+     Here are some examples...
+
+     Conditional installation
+     ------------------------
+     <profile id="default">
+     	<package id="pidgin" >
+          <condition>
+            <check type="uninstall" condition="exists" path="Pidgin" />
+          </condition>
+       </package />
+     </profile>
+
+     Apply a package only if it is already installed. For example this could
+     be used if users are allowed to install software. In case Pidgin was
+     already installed when WPKG is run, then the package is applied.
+     Caution: Your checks have to match the old and the new version on future
+     updates. If you forget to update the check for future versions then you
+     might end up with a profile which "lost" this package after upgrade and
+     therefore results in uninstall on subsequent runs.
+     For example an application with an uninstall entry of "App 1.0" should
+     be checked for "App.*" (regular expression) instead of checking the full
+     "App 1.0" string. Since later versions are likely to be named "App 1.1"
+     or similar the condition will not match it and therefore the package is
+     removed from the profile.
+
+     Advanced host check (new style)
+     -------------------------------
+     Conditions combined with the new "host" type checks introduced in this
+     update allows you to specify host checks in more advanced way. One
+     example:
+     <package id="pidgin" revision="1">
+       <install cmd='setup-32.exe ...'>
+          <condition>
+            <check type="host" condition="architecture" value="x86" />
+          </condition>
+       </install>
+       <install cmd='setup-64.exe ...'>
+          <condition>
+            <check type="host" condition="architecture" value="x64" />
+          </condition>
+       </install>
+     </package>
+
+     This definition is identical to:
+     <package id="pidgin" revision="1">
+       <install cmd='setup-32.exe ...' architecture="x86" />
+       <install cmd='setup-64.exe ...' architecture="x64" />
+     </package>
+
+     Sure the later one (old style) is much shorter but offers less flexibility
+     in terms of logical condition chaining. Moreover future attributes might
+     clash with future attributes.
+     The following construct would be possible too:
+
+     <package id="pidgin" revision="1">
+       <install cmd='setup-64.exe ...'>
+          <condition>
+            <check type="logical" condition="or">
+              <check type="host" condition="architecture" value="x64" />
+              <check type="host" condition="os" value="windows 7" />
+              <check type="logical" condition="and">
+                <check type="uninstall" condition="exists" path="some-prog" />
+                <check type="registry" condition="exists" path="HKLM\..." />
+              </check>
+            </check>
+          </condition>
+       </install>
+     </package>
+
+     This would execute "setup-64.exe" only if either the architecture is x64,
+     the OS string matches "windows 7" or if "some-prog" is installed along
+     with a registry key.
+
+     NOTE: Currently both advanced host checks are supported, the old
+     attribute-style and the new check-style using condition XML nodes.
+     In future versions of WPKG the attributes might be dropped.
+
+NEW: Commands can now be defined in a more well-grouped format:
+     <package id='pidgin' name='Pidgin IM' revision='2.10.0'>
+       <check type='uninstall' condition='exists' path='Pidgin' />
+       <commands>
+         <command type="install" cmd='"%SOFTWARE%\..."' />
+         <command type="remove" cmd='"%SOFTWARE%\..."' />
+         <command type="upgrade" cmd='"%SOFTWARE%\..."' />
+         <command type="downgrade" cmd='"%SOFTWARE%\..."' />
+       </commands>
+     </package>
+
+     It's also allowed to mix old and new style where old-style commands are
+     installed first:
+
+     <package id='pidgin' name='Pidgin IM' revision='2.10.0'>
+       <check type='uninstall' condition='exists' path='Pidgin' />
+       <install type="install" cmd='"%SOFTWARE%\install1.cmd"' />
+       <commands>
+         <command type="install" cmd='"%SOFTWARE%\install2.cmd"' />
+         <command type="remove" cmd='"%SOFTWARE%\..."' />
+         <command type="upgrade" cmd='"%SOFTWARE%\..."' />
+         <command type="downgrade" cmd='"%SOFTWARE%\..."' />
+       </commands>
+     </package>
+
+     Here WPKG would first install "install1.cmd" and then "install2.cmd".
+     This is still the case if the commands are re-ordered:
+
+     <package id='pidgin' name='Pidgin IM' revision='2.10.0'>
+       <check type='uninstall' condition='exists' path='Pidgin' />
+       <commands>
+         <command type="install" cmd='"%SOFTWARE%\install2.cmd"' />
+         <command type="remove" cmd='"%SOFTWARE%\..."' />
+         <command type="upgrade" cmd='"%SOFTWARE%\..."' />
+         <command type="downgrade" cmd='"%SOFTWARE%\..."' />
+       </commands>
+       <install type="install" cmd='"%SOFTWARE%\install1.cmd"' />
+     </package>
+
+     Here still "install1.cmd" is launched first and then "install2.cmd".
+
+     This new style of commands also allows you to specify any artificial name
+     for type and refer to it in includes.
+     For example:
+
+     <package id='pidgin' name='Pidgin IM' revision='2.10.0'>
+       <commands>
+         <command type="install" include='prepare' />
+         <command type="install" cmd='"%SOFTWARE%\install.cmd"' />
+         <command type="install" include='cleanup' />
+
+         <command type="remove" include='prepare' />
+         <command type="remove" cmd='"%SOFTWARE%\remove.cmd"' />
+         <command type="remove" include='cleanup' />
+
+         <command type="upgrade" cmd='"%SOFTWARE%\upgrade.cmd"' />
+
+         <command type="downgrade" cmd='"%SOFTWARE%\downgrade.cmd"' />
+
+         <command type="prepare" cmd='"%SOFTWARE%\prepare1.cmd"' />
+         <command type="prepare" cmd='"%SOFTWARE%\prepare2.cmd"' />
+
+         <command type="cleanup" cmd='"%SOFTWARE%\cleanup.cmd"' />
+       </commands>
+       <install type="install" cmd='"%SOFTWARE%\install1.cmd"' />
+     </package>
+
+     In this example WPKG would launch the following commands during
+     installation;
+     - prepare1.cmd
+     - prepare2.cmd
+     - install.cmd
+     - cleanup.cmd
+     During remove the following commands would be run:
+     - prepare1.cmd
+     - prepare2.cmd
+     - remove.cmd
+     - cleanup.cmd
+
+     NOTE: WPKG will not run any of the "prepare" or "cleanup" commands
+     automatically if not included by command types known to WPKG (install,
+     remove, upgrade or downgrade at time of writing).
+
+     This is supposed to implement as well a request by Peter Hoeg
+     submitted in Bug 184.
+
+FIX: Enhanced recursive variable evaluation. Variables can now be used within
+     other variable definitions as long as they are specified in correct order.
+     For example specifying the following shall work now:
+
+     <variable name="ext_id" value="{e2fda1a4-762b-4020-b5ad-a41df1933103}" />
+     <variable name="ext_dirname" value="lightning" />
+     <variable name="instdir" value="%PROGRAMFILES%\Mozilla \
+               Thunderbird\extensions\%ext_id%" />
+     ...
+
+     Note that the last variable included a variable which is defined within
+     the package itself. Previously it was only allowed to include variables
+     which were defined at a different level (host, profile...).
+
+     Fixes bug 236. Thanks to Kalyniak Oleksandr.
+
 Changes 2011-09-15, v1.2.1-RC20 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed XSD of packages. Command-nodes are included using the 'include'
      attribute.
