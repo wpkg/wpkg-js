@@ -4,7 +4,7 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC23
+WPKG Version: 1.2.1-RC24
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2011-10-16
 Status      : release pending
@@ -55,6 +55,8 @@ Changes/fixes visible to the user:
 - Prevent crash in case invalid variable specification with missing attributes.
 - Fixed handling of packages without any classical commands.
 - Allow mixing profile and manual installations using /install:<package>
+- Further improvement of NSIS template.
+- Further improvement on notifications in config.xml.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -688,6 +690,11 @@ NEW: New feature allowing manual package installation to be combined with
      administrators to kind of modify or extend the server-based profile with
      some manually chosen packages which keep updated automatically when
      synchronizing.
+MOD: Updated package template for NSIS using _? parameter which works with most
+     NSIS installers to prevent installer forking.
+     Thanks to Malte Starostik. Further request in Bug 241.
+MOD: Further improvement of default user notification strings in config.xml.
+     Thanks to Malte Starostik. Further request in Bug 239.
 
 
 Change notes

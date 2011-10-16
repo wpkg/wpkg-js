@@ -1,6 +1,13 @@
 ===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-10-16, v1.2.1-RC24 by Rainer Meier <r.meier (at) wpkg.org>
+MOD: Updated package template for NSIS using _? parameter which works with most
+     NSIS installers to prevent installer forking.
+     Thanks to Malte Starostik. Further request in Bug 241.
+MOD: Further improvement of default user notification strings in config.xml.
+     Thanks to Malte Starostik. Further request in Bug 239.
+
 Changes 2011-10-16, v1.2.1-RC23 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Modified XSD data structure. Moved common elements to wpkg.xsd in order
      not to duplicate documentation.
