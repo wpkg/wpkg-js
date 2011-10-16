@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC24";
+var WPKG_VERSION = "1.2.1-RC25";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -9320,14 +9320,20 @@ function setEnv(key, value) {
 		dinfo("Cannot set environment variable '" + key + "': No value specified!");
 		return;
 	}
+	// Somehow an empty string is not accepted as string in set instruction below.
+	// So make sure value is of type string.
+	var valueToSet = value + "";
 
 	// Fetch process environment.
 	var procEnv=new ActiveXObject("WScript.Shell").Environment("Process");
 
 	// Set environment.
-	procEnv(key) = value;
+	procEnv(key) = valueToSet;
 	/*
-	 * if (procEnv.Exist(key)) { procEnv.Remove(key); } procEnv.add(key, value);
+	 if (procEnv.Exist(key)) {
+		 procEnv.Remove(key);
+	 }
+	 procEnv.add(key, value);
 	 */
 }
 

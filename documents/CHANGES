@@ -4,7 +4,7 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC24
+WPKG Version: 1.2.1-RC25
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2011-10-16
 Status      : release pending
@@ -57,6 +57,7 @@ Changes/fixes visible to the user:
 - Allow mixing profile and manual installations using /install:<package>
 - Further improvement of NSIS template.
 - Further improvement on notifications in config.xml.
+- Further fix to empty environment variable definition on Win 2k/XP.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -695,6 +696,8 @@ MOD: Updated package template for NSIS using _? parameter which works with most
      Thanks to Malte Starostik. Further request in Bug 241.
 MOD: Further improvement of default user notification strings in config.xml.
      Thanks to Malte Starostik. Further request in Bug 239.
+FIX: Fixed setting empty environment varaible value on Windows 2k/XP.
+     Thanks to Stefan Pendl for poiting this out. Fixes Bug 243.
 
 
 Change notes

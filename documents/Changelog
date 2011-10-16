@@ -1,6 +1,10 @@
 ===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-10-16, v1.2.1-RC25 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed setting empty environment varaible value on Windows 2k/XP.
+     Thanks to Stefan Pendl for poiting this out. Fixes Bug 243.
+
 Changes 2011-10-16, v1.2.1-RC24 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Updated package template for NSIS using _? parameter which works with most
      NSIS installers to prevent installer forking.
