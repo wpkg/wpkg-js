@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC22";
+var WPKG_VERSION = "1.2.1-RC23";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -561,6 +561,11 @@ var skippedRemoveNodes = null;
 var systemChanged = false;
 
 /**
+ * Holds a list of packages which have been manually installed.
+ */
+var manuallyInstalled = null;
+
+/**
  * Marks volatile releases and "inverts" the algorithm that a longer version
  * number is newer. For example 1.0RC2 would be newer than 1.0 because it
  * appends characters to the version. Using "rc" as a volatile release marker
@@ -708,7 +713,7 @@ function main() {
 	} else if (argn.Item("install") != null) {
 		var packageList = argn.Item("install").split(",");
 		for (var iPackage=0; iPackage < packageList.length; iPackage++) {
-			installPackageName(packageList[iPackage]);
+			installPackageName(packageList[iPackage], true);
 		}
 	} else if (argn.Item("remove") != null) {
 		var packageList = argn.Item("remove").split(",");
@@ -718,7 +723,7 @@ function main() {
 	} else if (argn.Item("upgrade") != null) {
 		var packageList = argn.Item("upgrade").split(",");
 		for (var iPackage=0; iPackage < packageList.length; iPackage++) {
-			installPackageName(packageList[iPackage]);
+			installPackageName(packageList[iPackage], false);
 		}
 	} else if (isArgSet(argv, "/synchronize")) {
 		synchronizeProfile();
@@ -3340,11 +3345,15 @@ function getPackageCmd(packageNode, type, includeChain) {
 	var commandNodes = packageNode.selectNodes("commands/command[@type=\"" + type + "\"]");
 
 	// Merge command lists.
-	for (var iCmd=0; iCmd < directCommandNodes.length; iCmd++) {
-		commandNodeList.push(directCommandNodes[iCmd]);
+	if (directCommandNodes != null) {
+		for (var iCmd=0; iCmd < directCommandNodes.length; iCmd++) {
+			commandNodeList.push(directCommandNodes[iCmd]);
+		}
 	}
-	for (var iCmd=0; iCmd < commandNodes.length; iCmd++) {
-		commandNodeList.push(commandNodes[iCmd]);
+	if (commandNodes != null) {
+		for (var iCmd=0; iCmd < commandNodes.length; iCmd++) {
+			commandNodeList.push(commandNodes[iCmd]);
+		}
 	}
 	
 	// Filter out all packages which do not apply to current host.
@@ -3501,6 +3510,30 @@ function getPackageIncludes(packageNode, packageList) {
 }
 
 /**
+ * Reads the "manualInstall" attribute from a package node.
+ * This attribute is true only if the package as installed manually via
+ * command line. It is false for packages which are initially installed by
+ * package synchronization.
+ * 
+ * @param packageNode the package from which the attribute is read.
+ * @returns {Boolean} True if package was installed manually, false if it is
+ *        applied by profile.
+ */
+function getPackageManualInstallation(packageNode) {
+	// Initialize return variable.
+	var isManualInstall = false;
+
+	// Read yctual value.
+	var manualInstall = packageNode.getAttribute("manualInstall");
+
+	// Evaluate result.
+	if (manualInstall != null && manualInstall == "true") {
+		isManualInstall = true;
+	}
+	return isManualInstall;
+}
+
+/**
  * Returns the package name from the given package XML node
  * 
  * @return returns the package name attribute - empty string if no name is
@@ -3567,7 +3600,7 @@ function getPackageNodeFromAnywhere(packageID) {
 	if(packageDBNode != null) {
 		// package found in package database, mark for installation/upgrade
 		dinfo("Found package node '" + getPackageName(packageDBNode) + "' (" +
-				getPackageID(packageDBNode) + ") in package database");
+				getPackageID(packageDBNode) + ") in package database.");
 		packageNode = packageDBNode;
 	} else {
 		// error package not in package database
@@ -3585,10 +3618,17 @@ function getPackageNodeFromAnywhere(packageID) {
 		// if no package definition has been found jet the package is not
 		// installed
 		if(packageSettingsNode != null) {
-			var messageLocalOnly = "Database inconsistency: Package with package ID '" +
-							packageID + "' missing in package database. Package information " +
-							"found on local installation:\n" +
-							"Package ID: " + getPackageID(packageSettingsNode) + "\n" +
+			// Check if the package has been manually installed.
+			var messageLocalOnly = "";
+			var isManualInstall = getPackageManualInstallation(packageSettingsNode);
+			if (isManualInstall == true) {
+				messageLocalOnly = "Manually installed package not found in server database.";
+			} else {
+				messageLocalOnly = "Database inconsistency: Package with package ID '" +
+								packageID + "' missing in package database. Package information " +
+								"found on local installation:\n";
+			}
+			messageLocalOnly += "Package ID: " + messageLocalOnly + "\n" +
 							"Package Name: " + getPackageName(packageSettingsNode) + "\n" +
 							"Package Revision: " + getPackageRevision(packageSettingsNode) + "\n";
 			warning(messageLocalOnly);
@@ -3940,21 +3980,51 @@ function getPackageInstallAction(packageNode) {
 }
 
 /**
+ * Returns list of packages which have been manually installed.
+ * 
+ * @returns List of packages manually installed in local settings database.
+ *          Returns empty array if no package is found.
+ */
+function getPackagesManuallyInstalled() {
+	if (manuallyInstalled == null) {
+		// Get list of currently installed packages.
+		var settings = getSettings();
+		
+		// Filter manually installed packages.
+		// Fetch command-nodes from <commands><command type="type" /></commands> structure.
+		manuallyInstalled = settings.selectNodes("package[@manualInstall=\"true\"]");
+
+		// Return empty array if no package is found.
+		if (manuallyInstalled == null) {
+			manuallyInstalled = new Array();
+		}
+	}
+	return manuallyInstalled;
+}
+
+/**
  * Returns an array of packages which are not assigned to the current host any more.
  * 
+ * Packages which are manually installed are not included in the list of packages
+ * to be removed. Except if the package does not exist on server side any more.
+ * Therefore in case a package is removed from the server it is removed from
+ * clients as well even if the package was installed manually because it is to be
+ * assumed tha the administrator no longer wants to support this type of software.
+ *  
  * @return Array of packages which will be removed during synchronization.
  */
 function getPackagesRemoved() {
+	dinfo("Evaluating packages to be removed.");
 	/**
 	 * Get package nodes referenced within the profile (and profile
 	 * dependencies). This includes package dependencies as well.
 	 */
 	var profilePackageNodes = getProfilePackageNodes();
 
-	// get list of currently installed packages
+	// Get list of currently installed packages.
 	var installedPackages = getSettingNodes();
 
-	// array to store packages to be removed
+	// Array to store packages to be removed.
 	var removablesArray = new Array();
 
 	// Loop over each installed package and check whether it still applies.
@@ -3976,11 +4046,27 @@ function getPackagesRemoved() {
 			}
 		}
 
-		// If package is no longer present, mark for remove.
+		// If package is no longer present, mark for remove if not installed manually.
 		if (!found) {
-			dinfo("Package '" + getPackageName(installedPackageNode) + "' (" +
-					getPackageID(installedPackageNode) + ") is marked for removal.");
-			removablesArray.push(installedPackageNode);
+			// Check if package was installed manually.
+			// Manually installed packages remain on the system.
+			var packageMessage = "Package '" + getPackageName(installedPackageNode) + "' (" +
+			getPackageID(installedPackageNode) + "): ";
+			var isManuallyInstalled = getPackageManualInstallation(installedPackageNode);
+			if (isManuallyInstalled == true) {
+				if (isZombie(installedPackageNode)) {
+					// Package is not in server package database any more.
+					dinfo("Package was manually installed but is " +
+							"not in package database any more.  Marking package for removal.");
+					removablesArray.push(installedPackageNode);
+				} else {
+					dinfo("Package was manually installed and is " +
+							"still available in package database. Keeping package.");
+				}
+			} else {
+				dinfo(packageMessage + "Marked for removal.");
+				removablesArray.push(installedPackageNode);
+			}
 		}
 	}
 
@@ -4503,6 +4589,13 @@ function getVariables(XMLNode, dictionary) {
 		var variableName = variableNodes[i].getAttribute("name");
 		var variableValue = variableNodes[i].getAttribute("value");
 
+		if (variableName == null || variableValue == null) {
+			error("Incomplete variable specification found. " +
+					"Variable name is '" + variableName + "' and variable value is '" +
+					variableValue + "'. Ignoring variable.");
+			continue;
+		}
+		
 		// Expand environment variables in value.
 		variableValue = shell.ExpandEnvironmentStrings(variableValue);
 		dinfo("Got variable '" + variableName + "' of value '" + variableValue + "'");
@@ -4568,6 +4661,16 @@ function installPackage(packageNode) {
 	 // search for the package in the local settings
 	var installedPackage = getSettingNode(packageID);
 
+	// Check if package is manually installed.
+	if (installedPackage != null) {
+		var isManual = getPackageManualInstallation(installedPackage);
+		if (isManual == true) {
+			// Transfer manual install flag to new package.
+			setPackageManualInstallation(packageNode, true);
+		}
+	}
+	
+	
 	// if set then the package installation will be bypassed
 	var bypass = false;
 	// type of installation "install" or "upgrade"
@@ -5033,14 +5136,36 @@ function installPackage(packageNode) {
 
 /**
  * Installs a package by name.
+ * 
+ * @param name Package ID of package to be installed.
+ * @param manualInstall Boolean value specifying whether the package is
+ *        manually added. These packages are handled differently and not
+ *        removed during synchronization. 
  */
-function installPackageName(name) {
+function installPackageName(name, manualInstall) {
+	// Check package name.
+	if (name == null || name == "") {
+		info("Package ID missing!");
+		return;
+	}
+
+	// Query manual installation flag.
+	var isManual = false;
+	if (manualInstall != null && manualInstall == true) {
+		isManual = true;
+	}
+
 	// Query the package node.
 	var node = getPackageNode(name);
 
 	if (node == null) {
 		info("Package " + name + " not found!");
 		return;
+	}
+	
+	// Set manual installation flag.
+	if (isManual) {
+		setPackageManualInstallation(node, true);
 	}
 
 	 installPackage(node);
@@ -5320,7 +5445,7 @@ function isQuitOnError() {
 
 /**
  * Checks if a package is a zombie package which means that it exists within the
- * locale package database (wpkg.xml) but not on server database (packages.xml)
+ * locale package database (wpkg.xml) but not on server database (packages.xml).
  * 
  * @return true in case the package is a zombie, false otherwise
  */
@@ -5526,7 +5651,6 @@ function queryProfilePackages(listInstall, listUpgrade, listDowngrade, listRemov
 	// Print packages which are pending for removal.
 	if (listRemove) {
 		var removeList = getPackagesRemoved();
-		WScript.Echo("NUM: " + removeList.length);
 		for (var i=0; i<removeList.length; i++) {
 			var packageNode = removeList[i];
 			message += queryPackage(packageNode, "Remove pending") + "\n\n";
@@ -5733,9 +5857,12 @@ function removePackage(packageNode) {
 									"exit code [" + result + "]. This exit code " +
 									"requires an immediate reboot.");
 
+								// Verify if the package is a zombie (not in package
+								// database any more). If it is a zombie, and not referenced
+								// in the profile then prevent endless reboots by removing
+								// the package from local database.
 								if(isZombie(packageNode)) {
-									// check if still referenced within the
-									// profile
+									// check if still referenced within the profile
 									var profilePackageArray = getProfilePackageNodes();
 									var referenceFound = false;
 									for (var iPackage = 0; iPackage < profilePackageArray.length; iPackage++) {
@@ -5745,8 +5872,7 @@ function removePackage(packageNode) {
 										}
 									}
 									// if package is a zombie and not referenced
-									// within the profile
-									// remove the settings entry
+									// within the profile remove the settings entry
 									if(!referenceFound && !isNoForcedRemove()) {
 										removeSettingsNode(packageNode, true);
 										info("Removed '" + packageName + "' ("
@@ -5839,9 +5965,9 @@ function removePackage(packageNode) {
 					info("Removal of " + packageName + " successful.");
 				}
 			} else {
-				// check if package is a zombie
+				// Check if package is a zombie.
 				if(isZombie(packageNode)) {
-					// check if still referenced within the profile
+					// Check if still referenced within the profile.
 					var packageArray = getProfilePackageNodes();
 					var referenced = false;
 					for (var i=0; i < packageArray.length; i++) {
@@ -5850,9 +5976,8 @@ function removePackage(packageNode) {
 							break;
 						}
 					}
-					// if package is a zombie and not referenced within the
-					// profile
-					// remove the settings entry
+					// If package is a zombie and not referenced within the profile
+					// remove the settings entry.
 					if(!referenced && !isNoForcedRemove()) {
 						removeSettingsNode(packageNode, true);
 						warning("Errors occurred while removing '" + packageName + "' ("
@@ -6232,7 +6357,29 @@ function setPackageID(packageNode, packageID) {
 }
 
 /**
- * Set a new packages node
+ * Set a new value for the manual installation flag of the given package.
+ * Manual installations are flagged only for packages which are installed via
+ * command line directly and not via synchronization.
+ * 
+ * @param packageNode package to be modified.
+ * @param manualInstall {Boolean} new value of package installation flag.
+ */
+function setPackageManualInstallation(packageNode, manualInstall) {
+	if (packageNode == null) {
+		error("No package node specified. Cannot set manual installation flag.");
+		return;
+	}
+	if (manualInstall == null) {
+		error("No manual installation flag value specified.");
+		return;
+	}
+	if (manualInstall == true) {
+		packageNode.setAttribute("manualInstall", "true");
+	}
+}
+
+/**
+ * Set a new packages node.
  * 
  * @param newPackages
  *            the new packages XML node to be used fro now on
@@ -6510,13 +6657,6 @@ function sortSettings() {
  * adding, removing or upgrading packages.
  */
 function synchronizeProfile() {
-	/**
-	 * get package IDs of all packages which should be installed according to
-	 * the profile. Regardless if the package exists within the package
-	 * database.
-	 */
-	// var profilePackageIDs = getProfilePackageIDs();
-
 	// send message to client
 	logStatus("Starting software synchronization");
 
@@ -6525,9 +6665,23 @@ function synchronizeProfile() {
 	 * dependencies). This includes package dependencies as well.
 	 */
 	var profilePackageNodes = getProfilePackageNodes();
-	dinfo("Synchronizing: Number of packages referenced by profile: " + profilePackageNodes.length);
+	dinfo("Synchronizing. Number of packages referenced by profile: " + profilePackageNodes.length + ".");
+
+	var localPackages = getPackagesManuallyInstalled();
+	if (localPackages.length > 0) {
+		dinfo("Synchronizing. Locally installed packages: " + localPackages.length + ".");
+		for(var i=0; i<localPackages.length; i++) {
+			// Fetch latest package node to schedule installation/upgrade.
+			var localPackage = localPackages[i];
+			var latestVersion = getPackageNode(getPackageID(localPackage));
+			if (latestVersion != null) {
+				profilePackageNodes.push(latestVersion);
+			}
+		}
+	}
 
 	// Get list of packages scheduled for removal.
+	// This excludes manually installed packages except if they do not exist.
 	var removablesArray = getPackagesRemoved();
 
 	dinfo("Number of packages to remove: " + removablesArray.length);
