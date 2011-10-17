@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC25
+WPKG Version: 1.2.1-RC26
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-10-16
+Date        : 2011-10-18
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -58,6 +58,7 @@ Changes/fixes visible to the user:
 - Further improvement of NSIS template.
 - Further improvement on notifications in config.xml.
 - Further fix to empty environment variable definition on Win 2k/XP.
+- Improved downloader.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -698,6 +699,18 @@ MOD: Further improvement of default user notification strings in config.xml.
      Thanks to Malte Starostik. Further request in Bug 239.
 FIX: Fixed setting empty environment varaible value on Windows 2k/XP.
      Thanks to Stefan Pendl for poiting this out. Fixes Bug 243.
+MOD: Improved downloader.
+     Now supports UNC paths in download URL. If UNC path is specified the
+     file is copied using robocopy.exe utility which is built-in into newer
+     Windows versions (Windows 7). For older Windows Versions (Windows XP) it
+     can be downloaded via the resource kit of Windows Server 2003 and placed
+     in the downloader tool folder.
+     Referring to UNC directories (eg. "\\server\share\folder\" (note the
+     trailing slash) will synchronize the whole folder to the target directory.
+     Of course MD5/SHA1 verification is only available when copying single
+     files but not when synchronizing complete folder structures.
+     Extensions inspired by enhancements made by David Petterson.
+     Thank you!
 
 
 Change notes

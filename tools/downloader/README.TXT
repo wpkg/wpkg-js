@@ -1,4 +1,4 @@
-﻿Description
+Description
 ===========
 
 This script can be used to perform downloads in normal WPKG package 
@@ -51,6 +51,14 @@ on the gcrypt project FTP:
 <ftp://ftp.gnupg.org/gcrypt/binary/>
 <ftp://ftp.gnupg.org/gcrypt/binary/sha1sum.exe>
 
+robocopy.exe: This tool is used if your download URL is a valid UNC path (either
+a file or a directory). This tool is preinstalled on Windows 7 but needs to be
+either deployed to older clients. Download a copy included in the Windows
+Server 2003 Resource Kit Tools:
+<http://www.microsoft.com/download/en/details.aspx?displaylang=en&id=17657>
+The downloader tool will automatically use robocopy.exe if placed in the
+%TOOLS_PATH% folder. If no robocopy.exe is found in %TOOLS_PATH% it will try
+to run robocopy.exe from the PATH (local installation on client).
 
 
 Examples
@@ -97,3 +105,25 @@ exits with non-zero exit code.
 The downloader script will also remove the file downloaded if checksum
 verification fails. So following commands will not succeed even if exit codes
 would be added.
+
+
+More examples
+--------------
+
+Use MD5 check only, omotting SHA1 check:
+downloader.cmd
+  "http://download.mozilla.org/?product=firefox-6.0.2&amp;os=win&amp;lang=en-US"
+  "%TEMP%\firefox\firefox-setup.exe" 
+  "ba36842c5c50515b0e114b61f5b72f4d" 
+
+Copy single file from UNC path:
+downloader.cmd
+  "\\server\share\file.exe"
+  "%TEMP%\firefox\file.exe" 
+  "ba36842c5c50515b0e114b61f5b72f4d"
+  "5d631a8766ada20fc15e014942ffc2861a1f1165"
+
+Mirror complete directory:
+downloader.cmd
+  "\\server\share\"
+  "%TEMP%\application-x\" 

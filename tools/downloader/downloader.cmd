@@ -1,5 +1,6 @@
-﻿@echo off
-setlocal enableextensions
+@echo off
+setlocal EnableExtensions EnableDelayedExpansion
+
 :: :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 :: Title:           WPKG download helper
 :: Author:          Rainer Meier <r.meier@wpkg.org>
@@ -25,6 +26,9 @@ setlocal enableextensions
 ::  3   SHA1 verification failed.
 :: 98   Incomplete command-line parameters.
 :: 99   Pre-condition not met (for example required tool missing).
+::
+:: Contributors:
+:: David Petterson <david@ifm.liu.se>
 :: :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 
@@ -32,10 +36,24 @@ setlocal enableextensions
 :: Set location where to find required tools.
 set TOOLS_PATH=%~dp0
 
-: Additional options to pass to the downloader application (wget).
+:: Path to web downloader tool (wget).
+set DOWNLOADER_TOOL_WEB=%TOOLS_PATH%wget.exe
+
+:: Path to UNC/file copy tool (robocopy).
+:: Default (Client with Robocopy already installed):
+set DOWNLOADER_TOOL_UNC=robocopy.exe
+if exist "%TOOLS_PATH%0robocopy.exe" "%TOOLS_PATH%0robocopy.exe"
+
+:: How many download attempts before giving up?
+set DOWNLOAD_RETRY=3
+
+:: Additional options to pass to the web downloader application (wget).
 :: e.g.
-:: set DOWNLOADER_OPTIONS=--user=username --password=password
-set DOWNLOADER_OPTIONS=
+:: set DOWNLOADER_OPTIONS_WEB=--user=username --password=password
+set DOWNLOADER_OPTIONS_WEB=
+
+:: Additional options to pass to the UNC downloader application (Robocopy).
+set DOWNLOADER_OPTIONS_UNC=
 
 :: :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 :: :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
@@ -43,18 +61,23 @@ set DOWNLOADER_OPTIONS=
 :: :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 :: :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-:: Enable debugging
+:: Enable debugging.
 :: Note: This should not be enabled in productive environment as WSH has some
 :: issues dealing with commands printing output on console.
 :: See <http://wpkg.org/FAQ#My_install_command_just_stalls_and_never_finishes>
-set DEBUG_FLAG=0
+set DEBUG_FLAG=1
 
-:: Path to downloader tool (wget).
-set DOWNLOADER_TOOL=%TOOLS_PATH%wget.exe
+:: Reset download retry counter.
+set RETRY_COUNTER=1
 
-:: Default options passed to downloader.
-set DOWNLOADER_DEFAULT_OPTIONS=-q -N
-if %DEBUG_FLAG% NEQ 0 set DOWNLOADER_DEFAULT_OPTIONS=-nv -N
+:: Default options passed to web downloader.
+:: Disable certificate verification (not recommended)
+:: set DOWNLOADER_DEFAULT_OPTIONS_WEB=-q -N --no-check-certificate
+:: Default:
+set DOWNLOADER_DEFAULT_OPTIONS_WEB=-q -N
+
+:: Default options passed to UNC downloader.
+set DOWNLOADER_DEFAULT_OPTIONS_UNC=/LOG:%TEMP%\robocopy.log /NP
 
 :: Set path to MD5 checksumming tool.
 set MD5_TOOL=%TOOLS_PATH%md5sum.exe
@@ -62,8 +85,14 @@ set MD5_TOOL=%TOOLS_PATH%md5sum.exe
 :: Set path to SHA1 checksumming tool.
 set SHA1_TOOL=%TOOLS_PATH%sha1sum.exe
 
-:: Get URL.
+:: Get URL (for web downloads).
 set DOWNLOAD_URL=%~1
+
+:: Get download path (for UNC sync).
+set DOWNLOAD_SOURCE=%~dp1
+
+:: Get download file (for UNC copy).
+set DOWNLOAD_FILE=%~nx1
 
 :: Get target file path.
 set TARGET_FILE_PATH=%~dp2
@@ -81,26 +110,13 @@ set SHA1SUM=%~4
 set EXIT_CODE=0
 
 :: Debug path components read.
-if %DEBUG_FLAG% NEQ 0 echo Path: %TARGET_FILE_PATH% - %TARGET_FILE_NAME%
+if %DEBUG_FLAG% NEQ 0 echo Downloading '%DOWNLOAD_URL%' to '%TARGET_FILE_PATH%\%TARGET_FILE_NAME%'
 
-:: Check if everything is ready to start.
-if not exist "%DOWNLOADER_TOOL%" (
-	echo Error: Unable to locate downloader tool: %DOWNLOADER_TOOL%
-	exit /b 99
-)
-if not exist "%MD5_TOOL%" (
-	echo Error: Unable to locate MD5 checksum tool: %MD5_TOOL%
-	exit /b 99
-)
-if not exist "%SHA1_TOOL%" (
-	echo Error: Unable to locate SHA1 checksum tool: %SHA1_TOOL%
-	exit /b 99
-)
 :: Check required command line parameters.
 
 :: Check download URL.
 if "%DOWNLOAD_URL%" == "" (
-	call :usage
+	goto usage
 	set EXIT_CODE=98
 	goto end
 )
@@ -108,13 +124,13 @@ if "%DOWNLOAD_URL%" == "" (
 :: Check file path.
 if "%TARGET_FILE_PATH%" == "%~dp0" (
 	echo Error: Invalid download target specified!
-	call :usage
+	goto usage
 	set EXIT_CODE=98
 	goto end
 )
 if "%TARGET_FILE_PATH%" == "" (
 	echo Error: No download target specified!
-	call :usage
+	goto usage
 	set EXIT_CODE=98
 	goto end
 )
@@ -123,6 +139,49 @@ if "%TARGET_FILE_NAME%" == "" (
 	echo Warning: No target file name specified. No checksum verficiation will be done!"
 )
 
+:: Evaluate downloader tool to be used.
+set DOWNLOADER_TOOL=
+:: Check and set downloader tool
+echo %DOWNLOAD_URL%|findstr /R /I "^http">NUL
+if %ERRORLEVEL% EQU 0 (
+	set DOWNLOADER_TOOL=WGET
+	goto downloaderEvalComplete
+)
+echo %DOWNLOAD_URL%|findstr /R /I "^ftp">NUL
+if %ERRORLEVEL% EQU 0 (
+	set DOWNLOADER_TOOL=WGET
+	goto downloaderEvalComplete
+)
+set DOWNLOADER_TOOL=ROBOCOPY
+goto downloaderEvalComplete
+:downloaderEvalComplete
+if %DEBUG_FLAG% NEQ 0 echo Downloader tool: %DOWNLOADER_TOOL%
+
+:: Check if everything is ready to start.
+if "%DOWNLOADER_TOOL%" == "WGET" (
+	if not exist "%DOWNLOADER_TOOL_WEB%" (
+		echo Error: Unable to locate web downloader tool: %DOWNLOADER_TOOL_WEB%
+		exit /b 99
+	)
+)
+
+if "%MD5SUM%" == "" goto skipMD5ToolCheck
+if "%TARGET_FILE_NAME%" == "" goto skipMD5ToolCheck
+if not exist "%MD5_TOOL%" (
+	echo Error: Unable to locate MD5 checksum tool: %MD5_TOOL%
+	exit /b 99
+)
+:skipMD5ToolCheck
+
+if "%SHA1SUM%" == "" goto skipSHA1ToolCheck
+if "%TARGET_FILE_NAME%" == "" goto skipSHA1ToolCheck
+if not exist "%SHA1_TOOL%" (
+	echo Error: Unable to locate SHA1 checksum tool: %SHA1_TOOL%
+	exit /b 99
+)
+:skipSHA1ToolCheck
+
+:: Skip forward to download of files.
 goto runDownload
 
 :: Print usage information.
@@ -135,8 +194,10 @@ echo.
 echo While:
 echo   ^<download-url^>  URL to file which should be downloaded
 echo                     eg. "http://host/installer.exe"
+echo                         "\\fileserver\folder\file.exe"
 echo   ^<target^>        Target path where the file shall be stored.
 echo                     eg. "%%TEMP%%\folder\setup.exe"
+echo                     eg. "%%TEMP%%\folder\"
 echo   [MD5]             Expected MD5 checksum of file.
 echo                     eg. "0123456789abcdef0123456789abcdef"
 echo   [SHA1]            Expected SHA1 checksum of file.
@@ -151,13 +212,18 @@ echo downloader.cmd "http://host/file.exe" "%%TEMP%%\file.exe" "0123456789abcdef
 echo.
 echo Download file with SHA1 verification only
 echo downloader.cmd "http://host/file.exe" "%%TEMP%%\file.exe" "" "0123456789abcdef0123456789abcdef01234567"
+echo.
+echo In order to synchronize folders make sure to your path ends with a backslash '\'
+echo downloader.cmd "\\server\folder\" "%%TEMP%%\folder\"
+
 goto :eof
-
-
-:runDownload
 
 :: :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 :: Everything ready to start.
+:runDownload
+
+:: Reset parameters.
+set DOWNLOADER_OPTIONS=
 
 :: Assure target path to exist
 set FOLDER_CREATED=0
@@ -168,21 +234,59 @@ if not exist "%TARGET_FILE_PATH%" (
 
 :: :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 :: Download file.
-:: Check whether there is a filename specified
-if not "%TARGET_FILE_NAME%" == "" (
-	if exist "%TARGET_FILE_PATH%%TARGET_FILE_NAME%" del /F /Q "%TARGET_FILE_PATH%%TARGET_FILE_NAME%"
-	set DOWNLOADER_DEFAULT_OPTIONS=%DOWNLOADER_DEFAULT_OPTIONS% -O "%TARGET_FILE_PATH%%TARGET_FILE_NAME%"
+if "%DOWNLOADER_TOOL%" == "WGET" (
+	:: Web download.
+	if not "%TARGET_FILE_NAME%" == "" (
+		:: Clean eventually incomplete file.
+		if exist "%TARGET_FILE_PATH%%TARGET_FILE_NAME%" del /F /Q "%TARGET_FILE_PATH%%TARGET_FILE_NAME%"
+		:: For WEB downloads append options
+		set DOWNLOADER_OPTIONS=-O "%TARGET_FILE_PATH%%TARGET_FILE_NAME%"
+	)
+	:: Build command line arguments.
+	set DOWNLOADER_OPTIONS=!DOWNLOADER_OPTIONS! %DOWNLOADER_DEFAULT_OPTIONS_WEB% %DOWNLOADER_OPTIONS_WEB% --directory-prefix="%TARGET_FILE_PATH%\." "%DOWNLOAD_URL%"
+) else (
+	:: UNC download.
+	if "%DOWNLOAD_FILE%" == "" (
+		:: Copy directory from UNC path.
+		set DOWNLOADER_OPTIONS=/E /Z /PURGE /MIR "%DOWNLOAD_URL:~0,-1%" "%TARGET_FILE_PATH:~0,-1%"
+	) else (
+		:: Copy single file from UNC path.
+		set DOWNLOADER_OPTIONS="%DOWNLOAD_SOURCE:~0,-1%" "%TARGET_FILE_PATH:~0,-1%" "%DOWNLOAD_FILE%"
+	)
+	set DOWNLOADER_OPTIONS=%DOWNLOADER_DEFAULT_OPTIONS_UNC% %DOWNLOADER_OPTIONS_UNC% !DOWNLOADER_OPTIONS!
 )
-set DOWNLOADER_DEFAULT_OPTIONS=%DOWNLOADER_DEFAULT_OPTIONS% --directory-prefix="%TARGET_FILE_PATH%\."
 
-if %DEBUG_FLAG% NEQ 0 echo Starting download from %DOWNLOAD_URL%.
-"%DOWNLOADER_TOOL%" %DOWNLOADER_DEFAULT_OPTIONS% %DOWNLOADER_OPTIONS% "%DOWNLOAD_URL%"
-if %ERRORLEVEL% NEQ 0 (
+:: :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+:: Perform download
+
+set DOWNLOAD_TOOL_PATH=%DOWNLOADER_TOOL_UNC%
+if "%DOWNLOADER_TOOL%" == "WGET" set DOWNLOAD_TOOL_PATH=%DOWNLOADER_TOOL_WEB% 
+
+if %DEBUG_FLAG% NEQ 0 echo Starting download from %DOWNLOAD_URL% using %DOWNLOAD_TOOL_PATH%.
+"%DOWNLOAD_TOOL_PATH%" %DOWNLOADER_OPTIONS%
+set DOWNLOAD_EXIT_CODE=%ERRORLEVEL%
+
+:: For Robocopy translate exit code 1 to success.
+:: 1 means that one or more files were successfully copied.
+if "%DOWNLOADER_TOOL%" == "ROBOCOPY" (
+	if %DOWNLOAD_EXIT_CODE% EQU 1 set DOWNLOAD_EXIT_CODE=0
+	:: Robocopy is unable to rename files. Rename it if target file name is specified.
+	if not "%TARGET_FILE_NAME%" == "" (
+		ren "%TARGET_FILE_PATH%%DOWNLOAD_FILE%" "%TARGET_FILE_NAME%"
+	)
+)
+
+if %DOWNLOAD_EXIT_CODE% NEQ 0 (
+	echo Failed download command line:
+	echo "%DOWNLOAD_TOOL_PATH%" %DOWNLOADER_OPTIONS%
 	echo Error downloading %DOWNLOAD_URL%. Exit code %ERRORLEVEL%.
 	set EXIT_CODE=1
 	goto end
 )
 if %DEBUG_FLAG% NEQ 0 echo Download successfully finished.
+
+:: Clean robocopy log if not in debug mode
+if %DEBUG_FLAG% EQU 0 del /f "%TEMP%\robocopy.log" > NUL
 
 :: :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 :: Verify MD5 sum (if requested)
@@ -192,7 +296,7 @@ if "%TARGET_FILE_NAME%" == "" goto skipMD5
 if not exist "%TARGET_FILE_PATH%%TARGET_FILE_NAME%" (
 	echo Error: Downloaded file "%TARGET_FILE_PATH%%TARGET_FILE_NAME%" does not exist!
 	set EXIT_CODE=1
-	goto end
+	goto downloadFinished
 )
 
 :: Get MD5 sum.
@@ -210,7 +314,7 @@ if %MD5_VERIFICATION% NEQ 0 (
 	) else (
 		del /F /Q "%TARGET_FILE_PATH%%TARGET_FILE_NAME%"
 	)
-	goto end
+	goto downloadFinished
 )
 if %DEBUG_FLAG% NEQ 0 echo MD5 verfication successfully finished.
 :skipMD5
@@ -240,11 +344,21 @@ if %SHA1_VERIFICATION% NEQ 0 (
 	) else (
 		del /F /Q "%TARGET_FILE_PATH%%TARGET_FILE_NAME%"
 	)
-	goto end
+	goto downloadFinished
 )
 if %DEBUG_FLAG% NEQ 0 echo SHA1 verfication successfully finished.
 :: popd
 :skipSHA1
+
+:downloadFinished
+if %EXIT_CODE% NEQ 0 (
+	set /A RETRY_COUNTER=%RETRY_COUNTER%+1
+	if !RETRY_COUNTER! GTR %DOWNLOAD_RETRY% goto end
+	if %DEBUG_FLAG% NEQ 0 echo Attempt number !RETRY_COUNTER!. Trying again.
+	goto runDownload
+)
+goto end
+
 
 :end
 exit /b %EXIT_CODE%

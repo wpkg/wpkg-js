@@ -1,6 +1,20 @@
 ===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-10-18, v1.2.1-RC26 by Rainer Meier <r.meier (at) wpkg.org>
+MOD: Improved downloader.
+     Now supports UNC paths in download URL. If UNC path is specified the
+     file is copied using robocopy.exe utility which is built-in into newer
+     Windows versions (Windows 7). For older Windows Versions (Windows XP) it
+     can be downloaded via the resource kit of Windows Server 2003 and placed
+     in the downloader tool folder.
+     Referring to UNC directories (eg. "\\server\share\folder\" (note the
+     trailing slash) will synchronize the whole folder to the target directory.
+     Of course MD5/SHA1 verification is only available when copying single
+     files but not when synchronizing complete folder structures.
+     Extensions inspired by enhancements made by David Petterson.
+     Thank you!
+
 Changes 2011-10-16, v1.2.1-RC25 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed setting empty environment varaible value on Windows 2k/XP.
      Thanks to Stefan Pendl for poiting this out. Fixes Bug 243.
