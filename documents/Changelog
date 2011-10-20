@@ -1,7 +1,7 @@
 ===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
-Changes 2011-10-18, v1.2.1-RC26 by Rainer Meier <r.meier (at) wpkg.org>
+Changes 2011-10-20, v1.2.1-RC26 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Improved downloader.
      Now supports UNC paths in download URL. If UNC path is specified the
      file is copied using robocopy.exe utility which is built-in into newer
@@ -14,6 +14,22 @@ MOD: Improved downloader.
      files but not when synchronizing complete folder structures.
      Extensions inspired by enhancements made by David Petterson.
      Thank you!
+MOD: Changed variable expansion order. Now the order is clearly defined as
+     follows:
+     - Host variables
+     - Profile variables (in reverse order, dependencies first)
+     - Package variables
+     This way package variables can refer to profile variables.
+     Profile variables in turn can refer to host variables.
+     Variables can always also include the value of variables already defined
+     using the %VARIABLE% syntax in the value attribute of the variable
+     definition. So for example a package variable can refer to a profile
+     variable. A package variable can also refer to a variable defined within
+     the same package as long as the variable it refers to appears before the
+     one referring to it.
+     Thanks to Brent A Nelson for pointing us to the issue.
+     Thanks to Stefan Pendl for analyzing the issue.
+MOD: Improved variable reading using caches for host and profile variables.
 
 Changes 2011-10-16, v1.2.1-RC25 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed setting empty environment varaible value on Windows 2k/XP.

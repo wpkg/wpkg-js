@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC25";
+var WPKG_VERSION = "1.2.1-RC26";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -581,6 +581,12 @@ var volatileReleaseMarkers = ["rc", "i", "m", "alpha", "beta", "pre", "prereleas
 
 /** stores if system is running on a 64-bit OS */
 var x64 = null;
+
+/** Stores variables assigned to host definitions applying to current host */
+var hostsVariables = null;
+
+/** Stores variables from profiles assigned to current hsot */
+var profilesVariables = null;
 
 /***********************************************************************************************************************
  * 
@@ -2952,24 +2958,28 @@ function getHosts() {
  *         pairs from the applying hosts.
  */
 function getHostsVariables(dictionary) {
-	var hostNodes = getHostsApplying() ;
-	var variables =  null;
-	// make sure variables is either assigned or created
-	if (dictionary == null) {
-		variables = new ActiveXObject("Scripting.Dictionary");
-	} else {
-		variables = dictionary;
+	dinfo("Reading variables from hosts[s]");
+
+	// Fetch host definitions which apply to current host.
+	if (hostsVariables == null) {
+		hostsVariables = new ActiveXObject("Scripting.Dictionary");
+		var hostNodes = getHostsApplying() ;
+		for (var iHostNode=0; iHostNode < hostNodes.length; iHostNode++) {
+			var hostNode = hostNodes[iHostNode];
+			dinfo("Reading variables from host: " + getHostNodeDescription(hostNode));
+
+			// Add variables from host XML node.
+			hostsVariables = getVariables(hostNode, hostsVariables);
+		}
 	}
 
-	for (var iHostNode=0; iHostNode < hostNodes.length; iHostNode++) {
-		var hostNode = hostNodes[iHostNode];
-		var hostNodeDescr = getHostNodeDescription(hostNode);
-		dinfo("Reading variables from host: " + hostNodeDescr);
-
-		// Add variables from host XML node
-		variables = getVariables(hostNodes[iHostNode], variables);
+	// Concatenate variable list if list was passed as parameter.
+	var concatenatedVariables = hostsVariables;
+	if (dictionary != null) {
+		concatenatedVariables = concatenateDictionary(dictionary, hostsVariables);
 	}
-	return variables;
+
+	return concatenatedVariables;
 }
 
 /**
@@ -4470,29 +4480,31 @@ function getProfilesLogLevel() {
  */
 function getProfileVariables(dictionary) {
 	dinfo("Reading variables from profile[s]");
-	var profileArray = getProfilesApplying();
-	dinfo(profileArray.length + " profiles apply to this host.");
+	if (profilesVariables == null) {
+		profilesVariables = new ActiveXObject("Scripting.Dictionary");
+		var profileArray = getProfilesApplying();
+		// dinfo(profileArray.length + " profiles apply to this host.");
 
-	var variables;
-	// make sure variables is either assigned or created
-	if (dictionary == null) {
-		variables = new ActiveXObject("Scripting.Dictionary");
-	} else {
-		variables = dictionary;
+		/*
+		 * add each profile's variables to the array in reverse order reversing the order is done in order to allow
+		 * overwriting of variables from dependent profiles
+		 */
+
+		for (var iProfiles=profileArray.length-1; iProfiles >= 0; iProfiles--) {
+			var profileNode = profileArray[iProfiles];
+			dinfo("Reading variables from profile " + getProfileID(profileNode));
+
+			// Add variables from profile XML node.
+			profilesVariables = getVariables(profileNode, profilesVariables);
+		}
 	}
 
-	/*
-	 * add each profile's variables to the array in reverse order reversing the order is done in order to allow
-	 * overwriting of variables from dependent profiles
-	 */
-	for (var i=profileArray.length-1; i >= 0; i--) {
-		var profileNode = profileArray[i];
-		dinfo("Reading variables from profile " + getProfileID(profileNode));
-
-		variables = getVariables(profileNode, variables);
+	var concatenatedVariables = profilesVariables;
+	if (dictionary != null) {
+		concatenatedVariables = concatenateDictionary(dictionary, profilesVariables);
 	}
 
-	return variables;
+	return concatenatedVariables;
 }
 
 /**
@@ -4566,7 +4578,7 @@ function getSkippedRemoveNodes() {
  */
 function getVariables(XMLNode, dictionary) {
 	// a new empty array of variables
-	var variables;
+	var variables = null;
 
 	// make sure variables is either created or assigned
 	if(dictionary == null) {
@@ -4575,11 +4587,6 @@ function getVariables(XMLNode, dictionary) {
 		variables = dictionary;
 	}
 
-	// Save current environment.
-	var previousEnv = getEnv();
-	
-	// create a shell to expand variables immediately
-	var shell = new ActiveXObject("WScript.Shell");
 	var variableNodes = XMLNode.selectNodes("variable");
 
 	// Perform host matching on variables.
@@ -4597,13 +4604,9 @@ function getVariables(XMLNode, dictionary) {
 		}
 		
 		// Expand environment variables in value.
-		variableValue = shell.ExpandEnvironmentStrings(variableValue);
+		// variableValue = shell.ExpandEnvironmentStrings(variableValue);
 		dinfo("Got variable '" + variableName + "' of value '" + variableValue + "'");
 
-		// Set environment variable on current environment so future variables
-		// can make use of it.
-		setEnv(variableName, variableValue);
-		
 		// remove eventually existing variable
 		// I don't like to use
 		// variables.Item(variableName)=variableValue;
@@ -4612,7 +4615,7 @@ function getVariables(XMLNode, dictionary) {
 		try {
 			variables.Remove(variableName);
 		} catch(e) {
-			dinfo("Variable '" + variableName + "' was not defined before. Creating now.");
+			// dinfo("New variable '" + variableName + "' fetched.");
 		}
 		try {
 			variables.Add(variableName, variableValue);
@@ -4626,9 +4629,6 @@ function getVariables(XMLNode, dictionary) {
 		}
 	}
 
-	// Restore environment.
-	loadEnv(previousEnv);
-	
 	return variables;
 }
 
@@ -8294,6 +8294,60 @@ function concatenateList(list1, list2) {
 	return list;
 }
 
+/**
+ * Concatenates two Dictionary object and returns concatenated list.
+ * Does not modify any of the dictionaries passed as paramters. Returns new
+ * Dictionary object instead.
+ * If an element is listed in both dictionaries, then the value of the second
+ * Dictionary is applied (overwrite).
+ * Throws error in case an error occurs during dictionary append.
+ * @param dictionary1 Dictionary to be used as a base.
+ * @param dictionary2 Dictionary to be appended to dictionary1.
+ * @returns Dictionary object containing values of dicitonary1 and dictionary2.
+ */
+function concatenateDictionary(dictionary1, dictionary2) {
+	// Return variable.
+	var concatenatedDictionary = new ActiveXObject("Scripting.Dictionary");
+
+	var dictionaries = new Array();
+	dictionaries.push(dictionary1);
+	dictionaries.push(dictionary2);
+	
+	// Concatenate
+	for (var iDictionary=0; iDictionary<dictionaries.length; iDictionary++) {
+		var dictionary = dictionaries[iDictionary];
+		var dictKeys = dictionaries[iDictionary].keys().toArray();
+
+		for (var iDictKey=0; iDictKey<dictKeys.length; iDictKey++) {
+			var key = dictKeys[iDictKey];
+			var value = dictionary.Item(key);
+	
+			// remove eventually existing variable
+			// I don't like to use
+			// variables.Item(variableName)=variableValue;
+			// because my IDE/parser treats it as an error:
+			// "The left-hand side of an assignment must be a variable"
+			try {
+				concatenatedDictionary.Remove(key);
+			} catch(e) {
+				// dinfo("Dictionary element '" + key + "' was not defined before. Creating now.");
+			}
+			try {
+				concatenatedDictionary.Add(key, value);
+			} catch(e) {
+				var message = "Dictionary element '" + key + "' with value '" + value + "'" +
+					" could not be assigned to dictionary!";
+				if (isQuitOnError()) {
+					throw new Error(message);
+				}
+				error(message);
+			}
+		}
+	}
+
+	return concatenatedDictionary;
+}
+
 
 /**
  * Downloads a file by url, target directory and timeout
@@ -8933,23 +8987,27 @@ function isArgSet(argv, arg) {
  * @param packageNode The package definition to load the environment from
  */
 function loadPackageEnv(packageNode) {
-		// Package variables first...
-		var variables = getPackageVariables(packageNode, null);
 
-		// ...then profile variables...
-		getProfileVariables(variables);
+	// Dictionary to store 
+	var variables =  new ActiveXObject("Scripting.Dictionary");
 
-		// ...and lastly host variables.
-		getHostsVariables(variables);
+	// ...and lastly host variables.
+	variables = getHostsVariables(variables);
 
-		// apply variable keys to environment
-		var variableKeys = variables.keys().toArray();
-		for (var i = 0; i < variableKeys.length; i++) {
-			var key = variableKeys[i];
-			var value = variables.Item(key);
-			dinfo("Variable " + key + " = " + value);
-			setEnv(key, value);
-		}
+	// ...then profile variables...
+	variables = getProfileVariables(variables);
+
+	// Package variables first...
+	variables = getPackageVariables(packageNode, variables);
+
+	// Apply variables to environment.
+	var variableKeys = variables.keys().toArray();
+	for (var i = 0; i < variableKeys.length; i++) {
+		var key = variableKeys[i];
+		var value = variables.Item(key);
+		dinfo("Setting variable: '" + key + "=" + value + "'.");
+		setEnv(key, value);
+	}
 }
 
 /**
@@ -9320,15 +9378,19 @@ function setEnv(key, value) {
 		dinfo("Cannot set environment variable '" + key + "': No value specified!");
 		return;
 	}
+
+	// Expand environment variables in variable definition.
+	var shell = new ActiveXObject("WScript.Shell");
 	// Somehow an empty string is not accepted as string in set instruction below.
 	// So make sure value is of type string.
-	var valueToSet = value + "";
-
+	var valueExpanded = shell.ExpandEnvironmentStrings(value + "");
+	
 	// Fetch process environment.
-	var procEnv=new ActiveXObject("WScript.Shell").Environment("Process");
+	var procEnv = new ActiveXObject("WScript.Shell").Environment("Process");
 
 	// Set environment.
-	procEnv(key) = valueToSet;
+	procEnv(key) = valueExpanded;
+
 	/*
 	 if (procEnv.Exist(key)) {
 		 procEnv.Remove(key);
