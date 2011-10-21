@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC28";
+var WPKG_VERSION = "1.2.1-RC29";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -48,9 +48,11 @@ var message = "" +
 "	d - List packages which are about to be downgraded during synchronization. \n" +
 "	r - List packages which are about to be removed during synchronization. \n" +
 "	m - List all modifications which would apply during synchronization \n" +
-"       (equal to Iudr) \n" +
+"	    (equal to Iudr) \n" +
 "	n - List packages which belong to the profile but are not modified during \n" +
-"       synchronization. \n" +
+"	    synchronization. \n" +
+"	s - List host attributes from settings (wpkg.xml). \n" +
+"	l - List host attributes read from local host. \n" +
 "\n" +
 "/remove:<package>[,package2[,package3,[...]]] \n" +
 "	Remove the specified package(s) from the system. \n" +
@@ -120,7 +122,7 @@ var message = "" +
 "	where <script-path> is the directory from which the script is executed. \n" +
 "		e.g. '\\\\server\\share\\directory\\config.xml'. \n" +
 "		e.g. 'directory\\config.xml'. \n" +
-"	You can use environment variables as well as the following expressions:" +
+"	You can use environment variables as well as the following expressions: \n" +
 "	 [HOSTNAME]  Replaced by the executing hostname. \n" +
 "	 [PROFILE]   Replaced by the concatenated list of profiles applied. \n" +
 "\n" +
@@ -129,11 +131,11 @@ var message = "" +
 "	be absolute or relative but including the XML file name. This parameter is \n" +
 "	entirely OPTIONAL and should normally not be specified at all. \n" +
 "	If not specified the settings file will be searched at: \n" +
-"	%SystemRoot%\system32\wpkg.xml \n" +
-"		e.g. '%SystemRoot%\system32\wpkg-custom.xml'. \n" +
-"       e.g. '\\\\server\share\directory\\[HOSTNAME].xml'. \n" +
-"	If you store the settings file on a share make sure the names is unique!" +
-"	You can use environment variables as well as the following expressions:" +
+"	%SystemRoot%\\system32\\wpkg.xml \n" +
+"		e.g. '%SystemRoot%\\system32\\wpkg-custom.xml'. \n" +
+"		e.g. '\\\\server\share\directory\\[HOSTNAME].xml'. \n" +
+"	If you store the settings file on a share make sure the names is unique! \n" +
+"	You can use environment variables as well as the following expressions: \n" +
 "	 [HOSTNAME]  Replaced by the executing hostname. \n" +
 "	 [PROFILE]   Replaced by the concatenated list of profiles applied. \n" +
 "\n" +
@@ -656,7 +658,7 @@ function main() {
 		setSkipEventLog(true);
 		// Do not log to log file during query.
 		var logValue = getLogLevel();
-		setLogLevel(0);
+		// setLogLevel(0);
 
 		var queryRequest = argn.Item("query").split("");
 		// Supported arguments:
@@ -669,6 +671,8 @@ function main() {
 		// r List packages which are about to be removed during synchronization.
 		// m List all modifications which would apply during synchronization (equal to Iudr)
 		// n List packages which belong to the profile but are not modified during synchronization.
+		// s List host attributes from settings (wpkg.xml).
+		// l List host attributes read from local host.
 		var listSyncInstall = false;
 		var listSyncUpgrade = false;
 		var listSyncDowngrade = false;
@@ -714,6 +718,14 @@ function main() {
 				listSyncUpgrade = true;
 				listSyncDowngrade = true;
 				listSyncRemove = true;
+				break;
+
+			case "s":
+				queryHostInformationFromSettings();
+				break;
+
+			case "l":
+				queryHostInformation();
 				break;
 
 			default:
@@ -2971,19 +2983,18 @@ function getHosts() {
 /**
  * Returns a list of variables from the applying hosts definition.
  * 
- * @param dictionary
- *            Dictionary of type Scripting.Dictionary to which the the variables
- *            are written to (existing values are overwritten). In case null is
- *            supplied it returns a new dictionary object.
+ * @param array
+ *            Object of type Array to which the the variables appended.
+ *            In case null is supplied it returns a new Array object.
  * @return Object of type Scripting.Dictionary which contains all key/value
  *         pairs from the applying hosts.
  */
-function getHostsVariables(dictionary) {
+function getHostsVariables(array) {
 	dinfo("Reading variables from hosts[s]");
 
 	// Fetch host definitions which apply to current host.
 	if (hostsVariables == null) {
-		hostsVariables = new ActiveXObject("Scripting.Dictionary");
+		hostsVariables = new Array();
 		var hostNodes = getHostsApplying() ;
 		for (var iHostNode=0; iHostNode < hostNodes.length; iHostNode++) {
 			var hostNode = hostNodes[iHostNode];
@@ -2996,8 +3007,9 @@ function getHostsVariables(dictionary) {
 
 	// Concatenate variable list if list was passed as parameter.
 	var concatenatedVariables = hostsVariables;
-	if (dictionary != null) {
-		concatenatedVariables = concatenateDictionary(dictionary, hostsVariables);
+	if (array != null) {
+		// concatenatedVariables = concatenateDictionary(dictionary, hostsVariables);
+		concatenatedVariables = hostsVariables.concat(array);
 	}
 
 	return concatenatedVariables;
@@ -4110,17 +4122,16 @@ function getPackagesRemoved() {
  * 
  * @param packageNode
  *            The package node to get the variables from.
- * @param dictionary
- *            Dictionary of type Scripting.Dictionary to which the the variables
- *            are written to (existing values are overwritten). In case null is
- *            supplied it returns a new dictionary object.
+ * @param array
+ *            Object of type Array to which the the variables appended.
+ *            In case null is supplied it returns a new Array object.
  * @return Object of type Scripting.Dictionary which contains all key/value
  *         pairs from the given package including its dependencies
  */
-function getPackageVariables(packageNode, dictionary) {
+function getPackageVariables(packageNode, array) {
 	dinfo("Reading variables from package '" + getPackageName(packageNode) + "'.");
-	dictionary = getVariables(packageNode, dictionary);
-	return dictionary;
+	array = getVariables(packageNode, array);
+	return array;
 }
 
 /**
@@ -4492,17 +4503,16 @@ function getProfilesLogLevel() {
 /**
  * Returns a list of variables from the Profile.
  * 
- * @param dictionary
- *            Dictionary of type Scripting.Dictionary to which the the variables
- *            are written to (existing values are overwritten). In case null is
- *            supplied it returns a new dictionary object.
+ * @param array
+ *            Object of type Array to which the the variables are appended.
+ *            In case null is supplied it returns a new Array object.
  * @return Object of type Scripting.Dictionary which contains all key/value
  *         pairs from the given profile including its dependencies
  */
-function getProfileVariables(dictionary) {
+function getProfileVariables(array) {
 	dinfo("Reading variables from profile[s]");
 	if (profilesVariables == null) {
-		profilesVariables = new ActiveXObject("Scripting.Dictionary");
+		profilesVariables = new Array();
 		var profileArray = getProfilesApplying();
 		// dinfo(profileArray.length + " profiles apply to this host.");
 
@@ -4521,8 +4531,8 @@ function getProfileVariables(dictionary) {
 	}
 
 	var concatenatedVariables = profilesVariables;
-	if (dictionary != null) {
-		concatenatedVariables = concatenateDictionary(dictionary, profilesVariables);
+	if (array != null) {
+		concatenatedVariables = profilesVariables.concat(array);
 	}
 
 	return concatenatedVariables;
@@ -4646,22 +4656,25 @@ function getSkippedRemoveNodes() {
  * 
  * @param XMLNode
  *            The XML node to get the variables from
- * @param dictionary
- *            Dictionary of type Scripting.Dictionary to which the the variables
- *            are written to (existing values are overwritten). In case null is
- *            supplied it returns a new dictionary object.
+ * @param array
+ *            Object of type Array to which the the variables are appended.
+ *            In case null is supplied it returns a new Array object.
+ *            Each array element is a dictionary object containing a key and
+ *            a value. The key is the variable name and the value is the
+ *            variable value to be assigned.
  * @return Object of type Scripting.Dictionary which contains all key/value
  *         pairs from the given XML node.
  */
-function getVariables(XMLNode, dictionary) {
+function getVariables(XMLNode, array) {
 	// a new empty array of variables
 	var variables = null;
 
 	// make sure variables is either created or assigned
-	if(dictionary == null) {
-		variables = new ActiveXObject("Scripting.Dictionary");
+	if(array == null) {
+		// variables = new ActiveXObject("Scripting.Dictionary");
+		variables = new Array();
 	} else {
-		variables = dictionary;
+		variables = array;
 	}
 
 	var variableNodes = XMLNode.selectNodes("variable");
@@ -4684,26 +4697,11 @@ function getVariables(XMLNode, dictionary) {
 		// variableValue = shell.ExpandEnvironmentStrings(variableValue);
 		dinfo("Got variable '" + variableName + "' of value '" + variableValue + "'");
 
-		// remove eventually existing variable
-		// I don't like to use
-		// variables.Item(variableName)=variableValue;
-		// because my IDE/parser treats it as an error:
-		// "The left-hand side of an assignment must be a variable"
-		try {
-			variables.Remove(variableName);
-		} catch(e) {
-			// dinfo("New variable '" + variableName + "' fetched.");
-		}
-		try {
-			variables.Add(variableName, variableValue);
-		} catch(e) {
-			var message = "Variable '" + variableName + "' of value '" + variableValue + "'" +
-				" could not be assigned to dictionary!";
-			if (isQuitOnError()) {
-				throw new Error(message);
-			}
-			error(message);
-		}
+		var variable = new ActiveXObject("Scripting.Dictionary");
+		variable.Add(variableName, variableValue);
+		
+		// Add to variables list.
+		variables.push(variable);
 	}
 
 	return variables;
@@ -5555,6 +5553,75 @@ function isZombie(packageNode) {
 	return zombie;
 }
 
+
+/**
+ * Query and print local host information (read from the host where wpkg.js is
+ * executed).
+ */
+function queryHostInformation() {
+	var hostInfoAttributes = getHostInformation();
+	var hostInfo = hostInfoAttributes.keys().toArray();
+	// Initialize output message.
+	var message = "Host information attributes from local host:\n";
+	// Fetch all host information attributes.
+	for (var i=0; i < hostInfo.length; i++) {
+		var hostInfoKey = hostInfo[i];
+		message += "    " + hostInfoKey + ":";
+
+		// Pad label to 20 characters (minus one for the colon ":").
+		var padding = 19 - hostInfoKey.length;
+		for (var iPadding=0; iPadding < padding; iPadding++) {
+			message += " ";
+		}
+		message += hostInfoAttributes.Item(hostInfoKey) + "\n";
+	}
+	message += "\n\n";
+
+	// Print message.
+	alert(message);
+}
+
+
+/**
+ * Query and print host information fread from settings file. This requires
+ * that host information is available in settings file. You must have
+ * settingsHostInfo enabled in your configuration.
+ */
+function queryHostInformationFromSettings() {
+	// Fetch settings.
+	var settings = getSettings();
+	var attributes = settings.attributes;
+
+	// Initialize output message.
+	var message = "Host information attributes from settings database:\n";
+
+	// Check whether attributes are defined.
+	if (attributes.length > 0) {
+	
+		for (var iAttribute=0; iAttribute < attributes.length; iAttribute++) {
+			var node = attributes.item(iAttribute);
+			var attribute = node.nodeName;
+			var value = node.nodeValue;
+
+			message += "    " + attribute + ":";
+	
+			// Pad label to 20 characters (minus one for the colon ":").
+			var padding = 19 - attribute.length;
+			for (var iPadding=0; iPadding < padding; iPadding++) {
+				message += " ";
+			}
+			message += value + "\n";
+		}
+	} else {
+		message += "    No host attributes found in settings database.\n" +
+			"Make sure \"settingsHostInfo\" is enabled in your configuration.\n";
+	}
+	message += "\n\n";
+
+	// Print message.
+	alert(message);
+}
+
 /**
  * Queries all available packages (from package database and local settings) and
  * prints a quick summary.
@@ -5681,11 +5748,20 @@ function queryUninstalledPackages() {
  * @param listUnmodified List packages which are not modified during synchronization.
  */
 function queryProfilePackages(listInstall, listUpgrade, listDowngrade, listRemove, listUnmodified) {
+	// Message to be shown as a result of query.
 	var message = "Current profile packages:\n";
+
+	// Message which is appended when system is modified (includes execute="change" packages).
+	var messageOnChangeOnly = "";
+
+	// Flag whether the system would be modified when WPKG is run.
+	var systemModified = false;
+
 	var profilePackageNodes = getProfilePackageNodes();
 	// Read all packages applying to current profile.
 	for (var i=0; i<profilePackageNodes.length; i++) {
 		var packageNode = profilePackageNodes[i];
+
 		// Check package action which would be applied during synchronization.
 		var packageAction = getPackageInstallAction(packageNode);
 
@@ -5695,34 +5771,55 @@ function queryProfilePackages(listInstall, listUpgrade, listDowngrade, listRemov
 		// New version higher than installed version
 		// "downgrade" Downgrade package which already exists on the system
 		// New version lower than installed version
+		var packageMessage = "";
+		var changesSystem = false;
 		switch (packageAction) {
 		case "none":
 			if (listUnmodified) {
-				message += queryPackage(packageNode, "None") + "\n\n";
+				packageMessage += queryPackage(packageNode, "None") + "\n\n";
 			}
 			break;
 
 		case "install":
 			if (listInstall) {
-				message += queryPackage(packageNode, "Installation pending") + "\n\n";
+				packageMessage += queryPackage(packageNode, "Installation pending") + "\n\n";
+				changesSystem = true;
 			}
 			break;
 
 		case "upgrade":
 			if (listUpgrade) {
-				message += queryPackage(packageNode, "Upgrade pending") + "\n\n";
+				packageMessage += queryPackage(packageNode, "Upgrade pending") + "\n\n";
+				changesSystem = true;
 			}
 			break;
 
 		case "downgrade":
 			if (listDowngrade) {
-				message += queryPackage(packageNode, "Downgrade pending") + "\n\n";
+				packageMessage += queryPackage(packageNode, "Downgrade pending") + "\n\n";
+				changesSystem = true;
 			}
 			break;
 
 		default:
 			break;
 		}
+		var executeAttribute = getPackageExecute(packageNode);
+		if (executeAttribute == "changed") {
+			messageOnChangeOnly += packageMessage;
+		} else {
+			message += packageMessage;
+			// If the package modifies the system also packages which are
+			// executed on change only shall be executed.
+			if (changesSystem) {
+				systemModified = changesSystem;
+			}
+		}
+	}
+	dinfo("H: " + messageOnChangeOnly);
+	dinfo("H: " + messageOnChangeOnly);
+	if (systemModified) {
+		message += messageOnChangeOnly;
 	}
 	
 	// Print packages which are pending for removal.
@@ -9088,7 +9185,7 @@ function isArgSet(argv, arg) {
 function loadPackageEnv(packageNode) {
 
 	// Dictionary to store 
-	var variables =  new ActiveXObject("Scripting.Dictionary");
+	var variables =  new Array();
 
 	// ...and lastly host variables.
 	variables = getHostsVariables(variables);
@@ -9100,12 +9197,15 @@ function loadPackageEnv(packageNode) {
 	variables = getPackageVariables(packageNode, variables);
 
 	// Apply variables to environment.
-	var variableKeys = variables.keys().toArray();
-	for (var i = 0; i < variableKeys.length; i++) {
-		var key = variableKeys[i];
-		var value = variables.Item(key);
-		dinfo("Setting variable: '" + key + "=" + value + "'.");
-		setEnv(key, value);
+	for (var iVariable=0; iVariable < variables.length; iVariable++) {
+		var varDefinition = variables[iVariable];
+		var variableKeys = varDefinition.keys().toArray();
+		for (var iVarKey = 0; iVarKey < variableKeys.length; iVarKey++) {
+			var key = variableKeys[iVarKey];
+			var value = varDefinition.Item(key);
+			dinfo("Setting variable: '" + key + "=" + value + "'.");
+			setEnv(key, value);
+		}
 	}
 }
 
