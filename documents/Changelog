@@ -1,6 +1,31 @@
 ===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-10-21, v1.2.1-RC28 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: Added /settings:<path> command-line parameter. It allows to specify an
+     alternative path to the settings file on command-line rather than
+     specifying setings_file_path and settings_file_name in config.xml.
+     Note: /settings:<path> takes precedence over config.xml settings.
+
+     /settings:<path>
+     Path to the settings (local WPKG database) file to be used. The path might
+     be absolute or relative but including the XML file name. This parameter is
+     entirely OPTIONAL and should normally not be specified at all.
+     If not specified the settings file will be searched at:
+     %SystemRoot%\system32\wpkg.xml
+     	e.g. '%SystemRoot%\system32\wpkg-custom.xml'.
+             e.g. '\\\\server\share\directory\\[HOSTNAME].xml'.
+     If you store the settings file on a share make sure the names is unique!
+     You can use environment variables as well as the following expressions:
+      [HOSTNAME]  Replaced by the executing hostname.
+      [PROFILE]   Replaced by the concatenated list of profiles applied.
+
+	 This feature will potentially ease reporting as settings XML files stored
+	 on a share can be queried against the host database using wpkg.js
+	 directly. So no duplicated code with external tools is required to
+	 determine whether a package is scheduled to be changed.
+	 Thanks to Kai Pastor for the hint.
+
 Changes 2011-10-20, v1.2.1-RC27 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Changed variable expansion order. Now the order is clearly defined as
      follows:

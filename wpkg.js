@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC27";
+var WPKG_VERSION = "1.2.1-RC28";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -120,6 +120,22 @@ var message = "" +
 "	where <script-path> is the directory from which the script is executed. \n" +
 "		e.g. '\\\\server\\share\\directory\\config.xml'. \n" +
 "		e.g. 'directory\\config.xml'. \n" +
+"	You can use environment variables as well as the following expressions:" +
+"	 [HOSTNAME]  Replaced by the executing hostname. \n" +
+"	 [PROFILE]   Replaced by the concatenated list of profiles applied. \n" +
+"\n" +
+"/settings:<path> \n" +
+"	Path to the settings (local WPKG database) file to be used. The path might \n" +
+"	be absolute or relative but including the XML file name. This parameter is \n" +
+"	entirely OPTIONAL and should normally not be specified at all. \n" +
+"	If not specified the settings file will be searched at: \n" +
+"	%SystemRoot%\system32\wpkg.xml \n" +
+"		e.g. '%SystemRoot%\system32\wpkg-custom.xml'. \n" +
+"       e.g. '\\\\server\share\directory\\[HOSTNAME].xml'. \n" +
+"	If you store the settings file on a share make sure the names is unique!" +
+"	You can use environment variables as well as the following expressions:" +
+"	 [HOSTNAME]  Replaced by the executing hostname. \n" +
+"	 [PROFILE]   Replaced by the concatenated list of profiles applied. \n" +
 "\n" +
 "/profile:<profile> \n" +
 "	Force the name of the profile to use. If not specified, the profile to use \n" +
@@ -179,14 +195,14 @@ var message = "" +
 "/logfilePattern:<pattern> \n" +
 "	Pattern for log file naming: \n" +
 "	Recognized patterns: \n" +
-"	 [HOSTNAME]  replaced by the executing hostname \n" +
-"	 [PROFILE]   replaced by the  name \n" +
-"	 [YYYY]      replaced by year (4 digits) \n" +
-"	 [MM]        replaced by month number (2 digits) \n" +
-"	 [DD]        replaced by the day of the month (2 digits) \n" +
-"	 [hh]        replaced by hour of the day (24h format, 2 digits) \n" +
-"	 [mm]        replaced by minutes (2 digits) \n" +
-"	 [ss]        replaced by seconds (2 digits) \n" +
+"	 [HOSTNAME]  Replaced by the executing hostname. \n" +
+"	 [PROFILE]   Replaced by the concatenated list of profiles applied. \n" +
+"	 [YYYY]      Replaced by year (4 digits). \n" +
+"	 [MM]        Replaced by month number (2 digits). \n" +
+"	 [DD]        Replaced by the day of the month (2 digits). \n" +
+"	 [hh]        Replaced by hour of the day (24h format, 2 digits). \n" +
+"	 [mm]        Replaced by minutes (2 digits). \n" +
+"	 [ss]        Replaced by seconds (2 digits). \n" +
 "\n" +
 "	 Examples: \n" +
 "		'wpkg-[YYYY]-[MM]-[DD]-[HOSTNAME].log' \n" +
@@ -485,8 +501,11 @@ var ipAddresses = null;
 var hostGroups = null;
 var hostAttributes = null;
 
-/** FS object where the settings are stored */
+/** String representing path where the settings are stored */
 var settings_file = null;
+
+/** Flag whether settings path was processed to replace parameters */
+var settings_file_processed = false;
 
 /** declare variables for data storage */
 var packages = null;
@@ -1848,10 +1867,12 @@ function createSettings() {
 /**
  * Create a new settings XML root-node by reading a file and returns it
  * 
+ * @param fileName String pointing to the settings file to be created
+ *                 (full path).
  * @return settings root node as stored within the file
  */
 function createSettingsFromFile(fileName) {
-	var newSettings = loadXml(settings_file, null);
+	var newSettings = loadXml(fileName, null);
 	return newSettings;
 }
 
@@ -4539,6 +4560,62 @@ function getSettingNodes() {
 }
 
 /**
+ * Returns current path to settings file.
+ * 
+ * @returns Settings file FS object.
+ */
+function getSettingsPath() {
+	if (settings_file == null || settings_file == "") {
+		// Will be used for file operations.
+		var fso = new ActiveXObject("Scripting.FileSystemObject");
+
+		// Evaluate path.
+		// Our default settings file is located in %SystemRoot%\system32.
+		// If settings path was not specified via command line, then evaluate it
+		// from the configuration file or fall back to default.
+		if (settings_file_path == null) {
+			var SystemFolder = 1;
+			settings_file_path = fso.GetSpecialFolder(SystemFolder);
+		}
+		settings_file = settings_file_path + "\\" + settings_file_name;
+		settings_file_processed = false;
+	}
+
+	if (!settings_file_processed) {
+		// Check whether [PROFILE] epxression was used and repace it.
+		var profileExp = new RegExp("\\[PROFILE\\]", "g");
+		if (profileExp.test(settings_file) == true) {
+			// This will throw an error if profile is not available yet.
+			var profileList = getProfileList();
+	
+			// concatenate profile names or throw error if no names
+			// available
+			if (profileList.length > 0) {
+				var allProfiles = "";
+				for (var i=0; i<profileList.length; i++) {
+					if (allProfiles == "") {
+						allProfiles = profileList[i];
+					} else {
+						allProfiles += "-" + profileList[i];
+					}
+				}
+				settings_file = settings_file.replace(profileExp, allProfiles);
+			} else {
+				throw new Error("Profile information not available.");
+			}
+		}
+	
+		// Check whether [HOSTNAME] expression was used and replace it.
+		var hostnameExp = new RegExp("\\[HOSTNAME\\]", "g");
+		if (hostnameExp.test(settings_file) == true) {
+			settings_file = settings_file.replace(hostnameExp, getHostname());
+		}
+	}
+
+	return settings_file;
+}
+
+/**
  * Returns XML node which contains all settings (local package database).
  */
 function getSettings() {
@@ -6525,6 +6602,28 @@ function setSettings(newSettings, saveImmediately) {
 }
 
 /**
+ * Set path to local settings file (locak package database).
+ * The path might contain environment variables as well as the following
+ * expressions:
+ *	 [HOSTNAME]  Replaced by the executing hostname.
+ *	 [PROFILE]   Replaced by the concatenated list of profiles applied.
+ * @param path path to settings XML file.
+ */
+function setSettingsPath(path) {
+	if (path == null || path == "") {
+		error("Path to settings is required");
+		return;
+	}
+
+	var wshObject = new ActiveXObject("WScript.Shell");
+	var expandedSettingsPath = wshObject.ExpandEnvironmentStrings(path);
+
+	// Set global variable holding settings file path.
+	settings_file = expandedSettingsPath;
+}
+
+
+/**
  * Sets the system changed attribute to true. Call this method to make WPKG
  * aware that a system change has been done.
  * 
@@ -7097,7 +7196,7 @@ function initialize() {
 	// get argument list
 	var argv = getArgv();
 
-	// will be used for file operations
+	// Will be used for file operations.
 	var fso = new ActiveXObject("Scripting.FileSystemObject");
 
 	var httpregex = new RegExp("^http");
@@ -7183,17 +7282,7 @@ function initialize() {
 	// Flag log file ready for initialization.
 	logInitReady = true;
 
-	// our settings file is located in System32
-	var SystemFolder = 1;
-	var settings_folder = null;
-	var wshShell = new ActiveXObject("WScript.Shell");
-	if (settings_file_path != null) {
-		settings_file = wshShell.ExpandEnvironmentStrings(settings_file_path + "\\" + settings_file_name);
-	} else {
-		settings_folder = fso.GetSpecialFolder(SystemFolder);
-		settings_file = fso.BuildPath(settings_folder, wshShell.ExpandEnvironmentStrings(settings_file_name));
-	}
-
+	
 	// Load packages and profiles.
 	if (isForce() && isArgSet(argv, "/synchronize")) {
 		dinfo("Skipping current settings. Checking for actually installed packages.");
@@ -7204,14 +7293,14 @@ function initialize() {
 
 	} else {
 		// Load or create settings file.
-		if (!fso.FileExists(settings_file)) {
+		if (!fso.FileExists(getSettingsPath())) {
 			dinfo("Settings file does not exist. Creating a new file.");
 
 			setSettings(createSettings(), true);
 		} else {
-			dinfo("Reading settings file: " + settings_file);
-			// no need to save immediately because there is no change yet
-			setSettings(createSettingsFromFile(settings_file), false);
+			dinfo("Reading settings file: " + getSettingsPath());
+			// No need to save immediately because there is no change yet.
+			setSettings(createSettingsFromFile(getSettingsPath()), false);
 		}
 	}
 
@@ -7848,7 +7937,7 @@ function parseArguments(argv) {
 		wpkg_base = argn("base");
 	}
 	
-	// Process log level
+	// Process log level.
 	if (argn.Item("logLevel") != null) {
 		setLogLevel(parseInt(argn.Item("logLevel")));
 	}
@@ -7858,36 +7947,46 @@ function parseArguments(argv) {
 		setHostname(argn("host"));
 	}
 
+	// Parse OS override setting.
 	if (argn.Item("os") != null) {
 		setHostOS(argn("os"));
 	}
 
+	// Parse IP address override setting.
 	if (argn.Item("ip") != null) {
 		var ipListParam = argn.Item("ip").split(",");
 		setIPAddresses(ipListParam);
 	}
 
+	// Parse domain name override setting.
 	if (argn.Item("domainname") != null) {
 		setDomainName(argn.Item("domainname"));
 	}
 
+	// Parse group override setting.
 	if (argn.Item("group") != null) {
 		var hostGroupParam = argn.Item("group").split(",");
 		setHostGroups(hostGroupParam);
 	}
 
-	// Process log file pattern
+	// Process log file pattern.
 	if (argn.Item("logfilePattern") != null) {
 		setLogfilePattern(argn.Item("logfilePattern"));
 	}
 
-	// Process path to log file
+	// Process path to log file.
 	if (argn.Item("log_file_path") != null) {
 		log_file_path = argn.Item("log_file_path");
 	}
 
+	// Parse reboot command.
 	if (argn.Item("rebootcmd") != null) {
 		setRebootCmd(argn.Item("rebootcmd"));
+	}
+
+	// Parse path to settings file.
+	if (argn.Item("settings") != null) {
+		setSettingsPath(argn.Item("settings"));
 	}
 }
 
@@ -7895,10 +7994,10 @@ function parseArguments(argv) {
  * saves settings to file system
  */
 function saveSettings() {
-	dinfo("Saving sorted settings to '" + settings_file + "'.");
+	dinfo("Saving sorted settings to '" + getSettingsPath() + "'.");
 	sortSettings();
-	if (settings_file != null && settings != null) {
-		saveXml(settings, settings_file);
+	if (getSettingsPath() != null && settings != null) {
+		saveXml(settings, getSettingsPath());
 	} else {
 		dinfo("Settings not saved!");
 	}
