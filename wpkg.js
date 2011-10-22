@@ -4609,7 +4609,7 @@ function getSettingHostAttributes() {
 		for (var iAttribute=0; iAttribute < attributes.length; iAttribute++) {
 			var node = attributes.item(iAttribute);
 			var attribute = node.nodeName;
-			dinfo("A: " + attribute);
+
 			var value = node.nodeValue;
 			switch (attribute) {
 			case "hostname":
@@ -6529,7 +6529,6 @@ function setHostname(newHostname) {
  *            host OS name
  */
 function setHostOS(newHostOS) {
-	dinfo("NEW OS: " + newHostOS);
 	hostOs = newHostOS;
 }
 
