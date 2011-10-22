@@ -675,7 +675,7 @@ function main() {
 		setSkipEventLog(true);
 		// Do not log to log file during query.
 		var logValue = getLogLevel();
-		// setLogLevel(0);
+		setLogLevel(0);
 
 		// Read query argument characters.
 		var queryRequest = argn.Item("query").split("");
