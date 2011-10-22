@@ -432,6 +432,44 @@
 
 	<!--
 		****************************************************************************
+		* Allows to switch to remote mode where package verification is skipped.
+		* remote: Disable package checks and assume that packages in settings
+		*         database are still correctly installed. In remote mode also the
+		*         host information is read from the local settings database.
+		* local:  Default setting. Query verifies package status using all checks.
+		* Note: Query mode can only be used with the query switch. It is ignored
+		* if no /query: command line parameter is used.
+		*
+		* Details: If you intend to copy the local wpkg.xml file to a remote system
+		* and execute WPKG queries based on this settings database (wpkg.xml) then
+		* WPKG might print some packages as "required for installation" since the
+		* package checks fail on the remote host as the package might not be
+		* installed on the remote host. If remote mode is enabled, then WPKG assumes
+		* that the packages are properly installed on the executing host without
+		* actually verifying it.
+		* Of course it might happen in this case that a package query on the remote
+		* system says that a package does not need any change but on the real system
+		* the user might have removed the software meanwhile which will trigger an
+		* installation if WPKG is run on the client.
+		*
+		* Also note that in remote query mode WPKG will read all host attributes
+		* from the settings file (wpkg.xml) if these attributes are available. This
+		* includes hostname, architecture, OS, IP addresses, domainname, groups,
+		* LCID of the executing user and LCID of the operating system.
+		* This is required in order to allow evaluation of all conditional
+		* attributes in exactly the same way as it will evaluate on the client.
+		*
+		* Default value      : local
+		* Command-line switch: /queryMode:<local|remote>
+		****************************************************************************
+	-->
+	<!--
+		<param name='queryMode' value='local' />
+		<param name='queryMode' value='remote' />
+	-->
+
+	<!--
+		****************************************************************************
 		****************************************************************************
 		*
 		*  Logging properties

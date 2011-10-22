@@ -4,7 +4,7 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC29
+WPKG Version: 1.2.1-RC30
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2011-10-22
 Status      : release pending
@@ -66,6 +66,7 @@ Changes/fixes visible to the user:
 - New query parameters to query host information.
 - Fixed /query:m not to show execute="changed" packages if there is no change.
 - Fixed /help screen messages.
+- added /queryMode:remote switch to allow remote query of changes.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -787,6 +788,45 @@ FIX: /query:m shall list execute="changed" packages only if there are other
      Fixes bug 246. Thanks to Stefan Pendl for reporting.
 FIX: Fixed formatting errors in help message (/help switch).
      Fixes bug 247. Thanks to Stefan Pendl for reporting.
+NEW: Added /queryMode:<local|remote> command line switch and remoteMode
+     configuration parameter. This switch is used to create reliable queries
+     on expected changes to a host when running WPKG on a remote node.
+     For example when you copy wpkg.xml of a client to your server and use
+     wpkg.js /query:im /settings:local\wpkg.xml
+     just to query the impact of the next synchronization to this client.
+     IN this case WPKG needs to know the host attributes like hostname, IP-
+     addresses, architecture etc.
+     In remote query mode WPKG will read these values from wpkg.xml (if
+     available, check that settingsHostInfo parameter in config.xml is
+     enabled).
+     
+     Here's a description of the new parameter as added to config.xml:
+          Allows to switch to remote mode where package verification is skipped.
+     remote: Disable package checks and assume that packages in settings
+             database are still correctly installed. In remote mode also the
+             host information is read from the local settings database.
+     local:  Default setting. Query verifies package status using all checks.
+     Note: Query mode can only be used with the query switch. It is ignored
+     if no /query: command line parameter is used.
+
+     Details: If you intend to copy the local wpkg.xml file to a remote system
+     and execute WPKG queries based on this settings database (wpkg.xml) then
+     WPKG might print some packages as "required for installation" since the
+     package checks fail on the remote host as the package might not be
+     installed on the remote host. If remote mode is enabled, then WPKG assumes
+     that the packages are properly installed on the executing host without
+     actually verifying it.
+     Of course it might happen in this case that a package query on the remote
+     system says that a package does not need any change but on the real system
+     the user might have removed the software meanwhile which will trigger an
+     installation if WPKG is run on the client.
+
+     Also note that in remote query mode WPKG will read all host attributes
+     from the settings file (wpkg.xml) if these attributes are available. This
+     includes hostname, architecture, OS, IP addresses, domainname, groups,
+     LCID of the executing user and LCID of the operating system.
+     This is required in order to allow evaluation of all conditional
+     attributes in exactly the same way as it will evaluate on the client.
 
 
 Change notes

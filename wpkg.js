@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC29";
+var WPKG_VERSION = "1.2.1-RC30";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -138,6 +138,14 @@ var message = "" +
 "	You can use environment variables as well as the following expressions: \n" +
 "	 [HOSTNAME]  Replaced by the executing hostname. \n" +
 "	 [PROFILE]   Replaced by the concatenated list of profiles applied. \n" +
+"\n" +
+"/queryMode:<mode> \n" +
+"	Allows to switch to remote mode where package verification is skipped. \n" +
+"	 remote: Disable package checks and assume that packages in settings \n" +
+"	         database are still correctly installed. In remote mode also the \n" +
+"	         host information is read from the local settings database. \n" +
+"	 local:  Default setting. Query verifies package status using all checks. \n" +
+"	Note: Query mode can only be used with the query switch. \n" +
 "\n" +
 "/profile:<profile> \n" +
 "	Force the name of the profile to use. If not specified, the profile to use \n" +
@@ -462,6 +470,14 @@ var noDownload = false;
  */
 var settingsHostInfo = true;
 
+/**
+ * Query mode. In order to "simulate" the result of a query on a system on
+ * anohter (remote-) system you can set queryMode to "remote". This will
+ * disable package checks because they will not return the same results on a
+ * remote system.
+ */
+var queryMode = "local";
+
 /*******************************************************************************
  * 
  * Caching variables - used by internal functions.
@@ -502,6 +518,7 @@ var domainName = null;
 var ipAddresses = null;
 var hostGroups = null;
 var hostAttributes = null;
+var hostArchitecture = null;
 
 /** String representing path where the settings are stored */
 var settings_file = null;
@@ -660,7 +677,16 @@ function main() {
 		var logValue = getLogLevel();
 		// setLogLevel(0);
 
+		// Read query argument characters.
 		var queryRequest = argn.Item("query").split("");
+		
+		// Read query mode.
+		setQueryMode(argn.Item("queryMode"));
+
+		if (getQueryMode() == "remote") {
+			dinfo("Query mode: remote");
+			getSettingHostAttributes();
+		}
 		// Supported arguments:
 		// a Query all packages.
 		// x List packages which are not installed but in package database.
@@ -4007,13 +4033,19 @@ function getPackageInstallAction(packageNode) {
 				} else {
 					// In case no execution attribute is defined
 					// check real package state.
-					if (isInstalled(installedPackage)) {
+					if (getQueryMode() == "remote") {
+						// Assume package is properly installed.
 						action = actionNone;
 					} else {
-						// Package found in local database but checks failed.
-						// Maybe the user uninstalled the package manually.
-						dinfo(packageMessage + "Installed but checks failed. Re-Installing.");
-						action = actionInstall;
+						// Verify that package is still installed.
+						if (isInstalled(installedPackage)) {
+							action = actionNone;
+						} else {
+							// Package found in local database but checks failed.
+							// Maybe the user uninstalled the package manually.
+							dinfo(packageMessage + "Installed but checks failed. Re-Installing.");
+							action = actionInstall;
+						}
 					}
 				}
 			}
@@ -4539,6 +4571,14 @@ function getProfileVariables(array) {
 }
 
 /**
+ * Returns current state of query mode.
+ * @returns {String} Current query mode.
+ */
+function getQueryMode() {
+	return queryMode;
+}
+
+/**
  * Returns the corresponding package XML node from the settings database
  * (wpkg.xml). Returns null in case no such package is installed.
  * 
@@ -4550,6 +4590,66 @@ function getProfileVariables(array) {
 function getSettingNode(packageID) {
 	// get first node which matched the specified ID
 	return getSettings().selectSingleNode("package[@id='" + packageID +"']");
+}
+
+
+/**
+ * Tries to read host attributes from the settings database.
+ * All host attributes found in the settings database will be used to override
+ * attributes of the local host.
+ */
+function getSettingHostAttributes() {
+	// Fetch settings.
+	var settings = getSettings();
+	var attributes = settings.attributes;
+
+	// Check whether attributes are defined.
+	if (attributes.length > 0) {
+	
+		for (var iAttribute=0; iAttribute < attributes.length; iAttribute++) {
+			var node = attributes.item(iAttribute);
+			var attribute = node.nodeName;
+			var value = node.nodeValue;
+			switch (attribute) {
+			case "hostname":
+				setHostname(value);
+				break;
+
+			case "architecture":
+				setArchitecture(value);
+				break;
+
+			case "os":
+				setHostOS(value);
+				break;
+
+			case "ipaddresses":
+				var ipList = value.split(",");
+				setIPAddresses(ipList);
+				break;
+
+			case "domainname":
+				setDomainName(value);
+				break;
+
+			case "groups":
+				var hostGroupList = value.split(",");
+				setHostGroups(hostGroupList);
+				break;
+
+			case "lcid":
+				setLocale(value);
+				break;
+
+			case "lcidOS":
+				setLocaleOS(value);
+				break;
+
+			default:
+				break;
+			}
+		}
+	}
 }
 
 /**
@@ -5816,8 +5916,6 @@ function queryProfilePackages(listInstall, listUpgrade, listDowngrade, listRemov
 			}
 		}
 	}
-	dinfo("H: " + messageOnChangeOnly);
-	dinfo("H: " + messageOnChangeOnly);
 	if (systemModified) {
 		message += messageOnChangeOnly;
 	}
@@ -6331,6 +6429,16 @@ function setApplyMultiple(newState) {
 }
 
 /**
+ * Set new architecture for this host.
+ * @param newArchitecture Architecture to used for this host.
+ */
+function setArchitecture(newArchitecture) {
+	if (hostArchitecture != null) {
+		hostArchitecture = newArchitecture;
+	}
+}
+
+/**
  * Sets new status of the case-sensitive flag
  * 
  * @param newSensitivity
@@ -6610,6 +6718,17 @@ function setProfiles(newProfiles) {
 			var profileNode = profileNodes[i];
 			setProfileID(profileNode, getProfileID(profileNode).toLowerCase());
 		}
+	}
+}
+
+/**
+ * Sets query mode to new state. Allowed states are "remote" and "local".
+ * 
+ * @param newState query mode value to be set.
+ */
+function setQueryMode(newState) {
+	if (newState != null && (newState == "remote" || newState == "local")) {
+		queryMode = newState;
 	}
 }
 
@@ -8414,6 +8533,28 @@ function notifyUserStop() {
 }
 
 /**
+ * Set new locale LCID for user.
+ * 
+ * @param newLocale new locale to be used starting from now.
+ */
+function setLocale(newLocale) {
+	if (newLocale != null) {
+		LCID = newLocale;
+	}
+}
+
+/**
+ * Set new locale LCID for OS.
+ * 
+ * @param newLocale new locale to be used starting from now.
+ */
+function setLocaleOS(newLocale) {
+	if (newLocale != null) {
+		LCIDOS = newLocale;
+	}
+}
+
+/**
  * Sets new log append value.
  * 
  * @param append
@@ -8815,21 +8956,23 @@ function getArgv() {
  * @returns Processor architecture string.
  */
 function getArchitecture() {
-	var arch = "x86";
-	var wshObject = new ActiveXObject("WScript.Shell");
-	// check if PROCESSOR_ARCHITECTURE is AMD64
-	// NOTE: On 32-bit systems PROCESSOR_ARCHITECTURE is x86 even if the CPU is
-	// actually a 64-bit CPU
-	var architecture = wshObject.ExpandEnvironmentStrings("%PROCESSOR_ARCHITECTURE%");
-	switch (architecture) {
-		case "AMD64":
-			arch = "x64";
-			break;
-		case "IA64":
-			arch = "ia64";
-			break;
+	if (hostArchitecture == null) {
+		hostArchitecture = "x86";
+		var wshObject = new ActiveXObject("WScript.Shell");
+		// check if PROCESSOR_ARCHITECTURE is AMD64
+		// NOTE: On 32-bit systems PROCESSOR_ARCHITECTURE is x86 even if the CPU is
+		// actually a 64-bit CPU
+		var architecture = wshObject.ExpandEnvironmentStrings("%PROCESSOR_ARCHITECTURE%");
+		switch (architecture) {
+			case "AMD64":
+				hostArchitecture = "x64";
+				break;
+			case "IA64":
+				hostArchitecture = "ia64";
+				break;
+		}
 	}
-	return arch;
+	return hostArchitecture;
 }
 
 /**
