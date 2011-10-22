@@ -1,6 +1,13 @@
 ===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-10-22, v1.2.1-RC34 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: If executed in remote query mode WPKG failed if there was no profile
+     assigned to the host executing WPKG (the remote host).
+     Initialization of debug messages about assigned profiles has been delayed
+     and for queries this information is skipped.
+     Fixes issue reported by Stefan Pendl. Thank you!
+
 Changes 2011-10-22, v1.2.1-RC33 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: In remote query mode /query:l did show the contents of the remote host as
      read from settings (wpkg.xml).

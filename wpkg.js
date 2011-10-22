@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC33";
+var WPKG_VERSION = "1.2.1-RC34";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -517,8 +517,8 @@ var hostOs = null;
 var domainName = null;
 var ipAddresses = null;
 var hostGroups = null;
-var hostAttributes = null;
 var hostArchitecture = null;
+var hostAttributes = null;
 
 /** String representing path where the settings are stored */
 var settings_file = null;
@@ -533,8 +533,11 @@ var hosts = null;
 var settings = null;
 var config = null;
 
-/** profiles applying to the current host */
-var applyingProfiles = null;
+/** List of profiles assigned directly to current host */
+var applyingProfilesDirect = null;
+
+/** profiles applying to the current host (including dependencies) */
+var applyingProfilesAll = null;
 
 /** caches the host node entries applying to the current host */
 var applyingHostNodes = null;
@@ -571,7 +574,7 @@ var logInitializing = false;
 var quiet = null;
 
 /** holds name of profiles applying to current host */
-var profilesApplying = null;
+var profilesMatchng = null;
 
 /** current value of quiet operation flag */
 var quietMode = quietDefault;
@@ -673,13 +676,7 @@ function main() {
 		// Do not log to event log during query.
 		var eventLogStatus = isSkipEventLog();
 		setSkipEventLog(true);
-		// Do not log to log file during query.
-		var logValue = getLogLevel();
-		setLogLevel(0);
 
-		// Read query argument characters.
-		var queryRequest = argn.Item("query").split("");
-		
 		// Read query mode.
 		setQueryMode(argn.Item("queryMode"));
 
@@ -687,6 +684,21 @@ function main() {
 			dinfo("Query mode: remote");
 			getSettingHostAttributes();
 		}
+
+		// Now all parameters are set to build the final log file name
+		// even if [PROFILE] is used.
+		// WScript.Echo("Initializing Log");
+		// WScript.Echo("Buffer: " + logBuffer);
+		// Flag log file ready for initialization.
+		logInitReady = true;
+
+		// Do not log to log file during query.
+		var logValue = getLogLevel();
+		// setLogLevel(0);
+
+		// Read query argument characters.
+		var queryRequest = argn.Item("query").split("");
+		
 		// Supported arguments:
 		// a Query all packages.
 		// x List packages which are not installed but in package database.
@@ -765,34 +777,110 @@ function main() {
 
 		setSkipEventLog(eventLogStatus);
 		setLogLevel(logValue);
-	} else if (argn.Item("show") != null) {
-		var requestedPackageName = argn.Item("show");
-		// if case sensitive mode is disabled convert package name to lower case
-		if (!isCaseSensitive()) {
-			requestedPackageName = requestedPackageName.toLowerCase();
-		}
-		var message = queryPackage(getPackageNodeFromAnywhere(requestedPackageName), null);
-		info(message);
-	} else if (argn.Item("install") != null) {
-		var packageList = argn.Item("install").split(",");
-		for (var iPackage=0; iPackage < packageList.length; iPackage++) {
-			installPackageName(packageList[iPackage], true);
-		}
-	} else if (argn.Item("remove") != null) {
-		var packageList = argn.Item("remove").split(",");
-		for (var iPackage=0; iPackage < packageList.length; iPackage++) {
-			removePackageName(packageList[iPackage]);
-		}
-	} else if (argn.Item("upgrade") != null) {
-		var packageList = argn.Item("upgrade").split(",");
-		for (var iPackage=0; iPackage < packageList.length; iPackage++) {
-			installPackageName(packageList[iPackage], false);
-		}
-	} else if (isArgSet(argv, "/synchronize")) {
-		synchronizeProfile();
 	} else {
-		showUsage();
-		throw new Error("No action specified.");
+
+		// set profile-based log level (if available)
+		var profileLogLevel = getProfilesLogLevel();
+		if (profileLogLevel != null) {
+			setLogLevel(profileLogLevel);
+		}
+
+		// Now all parameters are set to build the final log file name
+		// even if [PROFILE] is used.
+		// WScript.Echo("Initializing Log");
+		// WScript.Echo("Buffer: " + logBuffer);
+		// Flag log file ready for initialization.
+		logInitReady = true;
+
+		var message;
+		if(isDebug()) {
+			var hst = getHostNodes();
+			message = "Hosts file contains " + hst.length + " hosts:";
+			for (var iHost = 0; iHost < hst.length; iHost++ ) {
+				message += "\n'" + getHostNodeDescription(hst[iHost]) + "'";
+			}
+			dinfo(message);
+
+			var settingsPkg = getSettingNodes();
+			message = "Settings file contains " + settingsPkg.length + " packages:";
+			for (var iSettings = 0; iSettings < settingsPkg.length; iSettings++) {
+				if (settingsPkg[iSettings] != null) {
+					 message += "\n'" + getPackageID(settingsPkg[iSettings]) + "'";
+				}
+			}
+			dinfo(message);
+
+			var packageNodes = getPackageNodes();
+			message = "Packages file contains " + packageNodes.length + " packages:";
+			for (var iPackage = 0; iPackage < packageNodes.length; iPackage++) {
+				if (packageNodes[iPackage] != null) {
+					 message += "\n'" + getPackageID(packageNodes[iPackage]) + "'";
+				}
+			}
+			dinfo(message);
+
+			var profileNodes = getProfileNodes();
+			message = "Profile file contains " + profileNodes.length + " profiles:";
+			for (var iProfile = 0; iProfile < profileNodes.length; iProfile++) {
+				if (profileNodes[iProfile] != null) {
+					 message += "\n'" + getProfileID(profileNodes[iProfile]) + "'";
+				}
+			}
+			dinfo(message);
+
+			// Get list of profiles directly assigned to host.
+			var profiles = getProfileList();
+			message = "Using profile(s): ";
+			for (var i=0; i < profiles.length; i++) {
+				message += "\n'" + profiles[i] + "'";
+			}
+			dinfo(message);
+		}
+
+		// Check if all referenced profiles are available.
+		var profileList = getProfileList();
+		var error = false;
+		message = "Could not locate referenced profile(s):\n";
+		for (var iProf = 0; iProf < profileList.length; iProf++) {
+			var currentProfile = getProfileNode(profileList[iProf]);
+			if (currentProfile == null) {
+				error = true;
+				message += profileList[iProf] + "\n";
+			}
+		}
+		if (error) {
+			throw new Error(message);
+		}
+		
+		if (argn.Item("show") != null) {
+			var requestedPackageName = argn.Item("show");
+			// if case sensitive mode is disabled convert package name to lower case
+			if (!isCaseSensitive()) {
+				requestedPackageName = requestedPackageName.toLowerCase();
+			}
+			var message = queryPackage(getPackageNodeFromAnywhere(requestedPackageName), null);
+			info(message);
+		} else if (argn.Item("install") != null) {
+			var packageList = argn.Item("install").split(",");
+			for (var iPackage=0; iPackage < packageList.length; iPackage++) {
+				installPackageName(packageList[iPackage], true);
+			}
+		} else if (argn.Item("remove") != null) {
+			var packageList = argn.Item("remove").split(",");
+			for (var iPackage=0; iPackage < packageList.length; iPackage++) {
+				removePackageName(packageList[iPackage]);
+			}
+		} else if (argn.Item("upgrade") != null) {
+			var packageList = argn.Item("upgrade").split(",");
+			for (var iPackage=0; iPackage < packageList.length; iPackage++) {
+				installPackageName(packageList[iPackage], false);
+			}
+		} else if (isArgSet(argv, "/synchronize")) {
+			synchronizeProfile();
+		} else {
+			showUsage();
+			throw new Error("No action specified.");
+		}
 	}
 	exit(0);
 }
@@ -2807,7 +2895,7 @@ function filterConditionalNodes(xmlNodes, getAllMatches) {
 function getHostsApplying() {
 	if (applyingHostNodes == null) {
 		// Create new array to store matching hosts.
-		applyingHostNodes = new Array();
+		hostNodesApplying = new Array();
 
 		// Get available host definitions.
 		var hostNodes = getHostNodes();
@@ -2823,7 +2911,7 @@ function getHostsApplying() {
 				// Try direct match first (non-regular-expression matching).
 				if (hostNameAttribute.toUpperCase() == getHostname().toUpperCase()) {
 					// Append host to applying hosts.
-					applyingHostNodes.push(hostNode);
+					hostNodesApplying.push(hostNode);
 
 				} else {
 					
@@ -2883,7 +2971,7 @@ function getHostsApplying() {
 									dinfo("Found host '" + hostNameAttribute +
 											"' matching IP '" + ipAddress + "'");
 									// Append host to applying hosts.
-									applyingHostNodes.push(hostNode);
+									hostNodesApplying.push(hostNode);
 									ipMatchSuccess = true;
 									break;
 								}
@@ -2899,7 +2987,7 @@ function getHostsApplying() {
 						var hostNameAttributeMatcher = new RegExp("^" + hostNameAttribute + "$", "i");
 
 						if (hostNameAttributeMatcher.test(getHostname()) == true) {
-							applyingHostNodes.push(hostNode);
+							hostNodesApplying.push(hostNode);
 						}
 					}
 				}
@@ -2908,22 +2996,28 @@ function getHostsApplying() {
 
 				// Host "name" attribute is missing or empty. Include host as potential match.
 				// This allows to filter this host later using extended host matching
-				applyingHostNodes.push(hostNode);
+				hostNodesApplying.push(hostNode);
 			}
 			
 		}
 		
 		// Filter host nodes by matching them to the local host.
-		applyingHostNodes = filterConditionalNodes(applyingHostNodes, isApplyMultiple());
+		hostNodesApplying = filterConditionalNodes(hostNodesApplying, isApplyMultiple());
 
 		// Matches might have returned multiple matching results. In case of
 		// single-matching mode (default) only the first result shall be
 		// returned
-		if (!isApplyMultiple && applyingHostNodes.length > 1) {
-			var applyingHostNode = applyingHostNodes[0];
-			applyingHostNodes = new Array();
-			applyingHostNodes.push(applyingHostNode);
+		if (!isApplyMultiple && hostNodesApplying.length > 1) {
+			var applyingHostNode = hostNodesApplying[0];
+			hostNodesApplying = new Array();
+			hostNodesApplying.push(applyingHostNode);
 		}
+
+		if (hostNodesApplying.length <= 0) {
+			hostNodesApplying = null;
+			throw new Error("Unable to find any matching host definition!");
+		}
+		applyingHostNodes = hostNodesApplying;
 	}
 
 	return applyingHostNodes;
@@ -4224,26 +4318,27 @@ function getProfileID(profileNode) {
  * @return array of strings representing the referenced profiles
  */
 function getProfileList() {
-	if (profilesApplying == null) {
+	if (applyingProfilesDirect == null) {
+		var profilesMatching = new Array();
+
 		// get arguments
 		var argn = getArgv().Named;
-		profilesApplying = new Array();
 
 		// Set the profile from either the command line or the hosts file.
 		if (argn("profile") != null) {
-			profilesApplying.push(argn("profile"));
+			profilesMatching.push(argn("profile"));
 		} else {
 			var hostNodes = getHostsApplying();
 			for (var ihostNode=0; ihostNode < hostNodes.length; ihostNode++) {
-				profilesApplying = profilesApplying.concat(getHostProfiles(hostNodes[ihostNode]));
+				profilesMatching.push(getHostProfiles(hostNodes[ihostNode]));
 			}
-
-			if (profilesApplying.length <= 0) {
+			if (profilesMatching.length <= 0) {
 				throw new Error("Could not find any profile for host " + getHostname() + ".");
 			}
 		}
+		applyingProfilesDirect = profilesMatching;
 	}
-	return profilesApplying;
+	return applyingProfilesDirect;
 }
 
 /**
@@ -4412,7 +4507,7 @@ function getProfilePackageInstallDate(packageNode) {
 function getProfilePackageNodes() {
 	if (profilePackageNodes == null) {
 		// Create a new empty package array.
-		profilePackageNodes = new Array();
+		packageNodes = new Array();
 
 		/*
 		 * get package IDs which apply to the profile (without dependencies, includes and chained packages) regardless
@@ -4428,13 +4523,14 @@ function getProfilePackageNodes() {
 
 			// add dependencies first
 			if (packageNode != null) {
-				getPackageReferences(packageNode, profilePackageNodes);
-				if (!searchArray(profilePackageNodes, packageNode)) {
+				getPackageReferences(packageNode, packageNodes);
+				if (!searchArray(packageNodes, packageNode)) {
 					// Add the new node to the array _after_ adding dependencies.
-					profilePackageNodes.push(packageNode);
+					packageNodes.push(packageNode);
 				}
 			}
 		}
+		profilePackageNodes = packageNodes;
 	}
 	return profilePackageNodes;
 }
@@ -4476,9 +4572,9 @@ function getProfiles() {
  */
 function getProfilesApplying() {
 	dinfo("Getting profiles which apply to this node.");
-	if (applyingProfiles == null) {
+	if (applyingProfilesAll == null) {
 		// create cache entry
-		applyingProfiles = new Array();
+		var profilesApplying = new Array();
 
 		// get list of applying profiles
 		var profileList = getProfileList();
@@ -4492,15 +4588,16 @@ function getProfilesApplying() {
 
 				// Add the current profile's node as the first element in the
 				// array.
-				applyingProfiles.push(profileNode);
+				profilesApplying.push(profileNode);
 
-				appendProfileDependencies(applyingProfiles, profileNode);
+				appendProfileDependencies(profilesApplying, profileNode);
 			} else {
 				error("Profile '" + profileList[i] + "' applies to this host but was not found!");
 			}
 		}
+		applyingProfilesAll = profilesApplying;
 	}
-	return applyingProfiles;
+	return applyingProfilesAll;
 }
 
 /**
@@ -4516,14 +4613,20 @@ function getProfilesLogLevel() {
 	var logLevel = 0x00;
 
 	// merge log levels
-	var profileList = getProfileList();
-	for (var i=0; i<profileList.length; i++) {
-		var profileId = profileList[i];
-		var profileNode = getProfileNode(profileId);
-		if (profileNode != null) {
-			// add bitmask
-			logLevel = logLevel | profileNode.getAttribute("logLevel");
+	try {
+		var profileList = getProfileList();
+		for (var i=0; i<profileList.length; i++) {
+			var profileId = profileList[i];
+			var profileNode = getProfileNode(profileId);
+			if (profileNode != null) {
+				// add bitmask
+				logLevel = logLevel | profileNode.getAttribute("logLevel");
+			}
 		}
+	} catch (e) {
+		// Unable to read profile-specific log leve.
+		// Maybe there is no profile found for this host.
+		dinfo("No profile-specific log level found.");
 	}
 	if (logLevel > 0x00) {
 		return logLevel;
@@ -4606,6 +4709,9 @@ function getSettingHostAttributes() {
 	// Check whether attributes are defined.
 	if (attributes.length > 0) {
 
+		// Reset cache for host information.
+		resetHostInformationCache();
+		
 		for (var iAttribute=0; iAttribute < attributes.length; iAttribute++) {
 			var node = attributes.item(iAttribute);
 			var attribute = node.nodeName;
@@ -4650,8 +4756,6 @@ function getSettingHostAttributes() {
 				break;
 			}
 		}
-		// Reset cache for host information.
-		hostAttributes = null;
 	}
 }
 
@@ -5662,15 +5766,8 @@ function isZombie(packageNode) {
  * executed).
  */
 function queryHostInformation() {
-	// Reset host information to enforce reading from localhost.
-	/** host properties used within script */
-	hostName = null;
-	hostOs = null;
-	domainName = null;
-	ipAddresses = null;
-	hostGroups = null;
-	hostAttributes = null;
-	hostArchitecture = null;
+	// Reset cache for host information.
+	resetHostInformationCache();
 
 	var hostInfoAttributes = getHostInformation();
 	var hostInfo = hostInfoAttributes.keys().toArray();
@@ -6436,6 +6533,23 @@ function removeSettingsNode(packageNode, saveImmediately) {
 	}
 	return success;
 }
+
+/**
+ * Erases host information cache to enforce re-reading of host information when
+ * getter methods like getHostInformation(), getHostOS(), getLocale() etc are
+ * executed. 
+ */
+function resetHostInformationCache() {
+	// Empty caches.
+	hostName = null;
+	hostOs = null;
+	domainName = null;
+	ipAddresses = null;
+	hostGroups = null;
+	hostArchitecture = null;
+	hostAttributes = null;
+}
+
 
 /**
  * Sets state of multiple profile assignment.
@@ -7504,19 +7618,6 @@ function initialize() {
 		// load packages
 		setPackages(loadXml(packages_file, null));
 	}
-	// set profile-based log level (if available)
-	var profileLogLevel = getProfilesLogLevel();
-	if (profileLogLevel != null) {
-		setLogLevel(profileLogLevel);
-	}
-
-	// Now all parameters are set to build the final log file name
-	// even if [PROFILE] is used.
-	// WScript.Echo("Initializing Log");
-	// WScript.Echo("Buffer: " + logBuffer);
-	// Flag log file ready for initialization.
-	logInitReady = true;
-
 	
 	// Load packages and profiles.
 	if (isForce() && isArgSet(argv, "/synchronize")) {
@@ -7537,66 +7638,6 @@ function initialize() {
 			// No need to save immediately because there is no change yet.
 			setSettings(createSettingsFromFile(getSettingsPath()), false);
 		}
-	}
-
-	var message;
-	if(isDebug()) {
-		var hst = getHostNodes();
-		message = "Hosts file contains " + hst.length + " hosts:";
-		for (var iHost = 0; iHost < hst.length; iHost++ ) {
-			message += "\n'" + getHostNodeDescription(hst[iHost]) + "'";
-		}
-		dinfo(message);
-
-		var settingsPkg = getSettingNodes();
-		message = "Settings file contains " + settingsPkg.length + " packages:";
-		for (var iSettings = 0; iSettings < settingsPkg.length; iSettings++) {
-			if (settingsPkg[iSettings] != null) {
-				 message += "\n'" + getPackageID(settingsPkg[iSettings]) + "'";
-			}
-		}
-		dinfo(message);
-
-		var packageNodes = getPackageNodes();
-		message = "Packages file contains " + packageNodes.length + " packages:";
-		for (var iPackage = 0; iPackage < packageNodes.length; iPackage++) {
-			if (packageNodes[iPackage] != null) {
-				 message += "\n'" + getPackageID(packageNodes[iPackage]) + "'";
-			}
-		}
-		dinfo(message);
-
-		var profileNodes = getProfileNodes();
-		message = "Profile file contains " + profileNodes.length + " profiles:";
-		for (var iProfile = 0; iProfile < profileNodes.length; iProfile++) {
-			if (profileNodes[iProfile] != null) {
-				 message += "\n'" + getProfileID(profileNodes[iProfile]) + "'";
-			}
-		}
-		dinfo(message);
-
-		// get profile list
-		var profiles = getProfileList();
-		message = "Using profile(s):";
-		for (var i=0; i<profiles.length; i++) {
-			message += "\n'" + profiles[i] + "'";
-		}
-		dinfo(message);
-	}
-
-	// check if all referenced profiles are available
-	var profileList = getProfileList();
-	var error = false;
-	message = "Could not locate referenced profile(s):\n";
-	for (var iProf = 0; iProf<profileList.length; iProf++) {
-		var currentProfile = getProfileNode(profileList[iProf]);
-		if (currentProfile == null) {
-			error = true;
-			message += profileList[iProf] + "\n";
-		}
-	}
-	if (error) {
-		throw new Error(message);
 	}
 }
 
