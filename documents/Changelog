@@ -1,6 +1,12 @@
 ===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-10-22, v1.2.1-RC35 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Conditional nodes which did not match were not excluding the enclosing
+     XML node. Therefore negative evaluation of conditions did not have
+     any effect.
+     Fixes bug 248. Thanks to Stefan Pendl for reporting.
+
 Changes 2011-10-22, v1.2.1-RC34 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: If executed in remote query mode WPKG failed if there was no profile
      assigned to the host executing WPKG (the remote host).

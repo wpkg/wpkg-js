@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC34";
+var WPKG_VERSION = "1.2.1-RC35";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -2859,6 +2859,7 @@ function filterConditionalNodes(xmlNodes, getAllMatches) {
 					if (conditionMatched) {
 						dinfo("Additional conditions matched successfully.");
 					} else {
+						conditionMatched = false;
 						dinfo("Additional conditions did not match.");
 						break;
 					}
