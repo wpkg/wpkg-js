@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC32";
+var WPKG_VERSION = "1.2.1-RC33";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -675,7 +675,7 @@ function main() {
 		setSkipEventLog(true);
 		// Do not log to log file during query.
 		var logValue = getLogLevel();
-		// setLogLevel(0);
+		setLogLevel(0);
 
 		// Read query argument characters.
 		var queryRequest = argn.Item("query").split("");
@@ -5662,6 +5662,16 @@ function isZombie(packageNode) {
  * executed).
  */
 function queryHostInformation() {
+	// Reset host information to enforce reading from localhost.
+	/** host properties used within script */
+	hostName = null;
+	hostOs = null;
+	domainName = null;
+	ipAddresses = null;
+	hostGroups = null;
+	hostAttributes = null;
+	hostArchitecture = null;
+
 	var hostInfoAttributes = getHostInformation();
 	var hostInfo = hostInfoAttributes.keys().toArray();
 	// Initialize output message.
@@ -5680,6 +5690,12 @@ function queryHostInformation() {
 	}
 	message += "\n\n";
 
+	// If remote query mode is active reset host information.
+	if (getQueryMode() == "remote") {
+		dinfo("Query mode: remote");
+		getSettingHostAttributes();
+	}
+	
 	// Print message.
 	alert(message);
 }
