@@ -4,7 +4,7 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC30
+WPKG Version: 1.2.1-RC31
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2011-10-22
 Status      : release pending
@@ -67,6 +67,7 @@ Changes/fixes visible to the user:
 - Fixed /query:m not to show execute="changed" packages if there is no change.
 - Fixed /help screen messages.
 - added /queryMode:remote switch to allow remote query of changes.
+- Re fixed handling of empty variables on Windows XP.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -827,6 +828,8 @@ NEW: Added /queryMode:<local|remote> command line switch and remoteMode
      LCID of the executing user and LCID of the operating system.
      This is required in order to allow evaluation of all conditional
      attributes in exactly the same way as it will evaluate on the client.
+FIX: Re-Fixed evaluation of empty variables.
+     Thanks to Stefan Pendl for reporting.
 
 
 Change notes

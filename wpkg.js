@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC30";
+var WPKG_VERSION = "1.2.1-RC31";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -9330,13 +9330,13 @@ function loadPackageEnv(packageNode) {
 	// Dictionary to store 
 	var variables =  new Array();
 
-	// ...and lastly host variables.
+	// Host variables first...
 	variables = getHostsVariables(variables);
 
 	// ...then profile variables...
 	variables = getProfileVariables(variables);
 
-	// Package variables first...
+	// ...and lastly package variables.
 	variables = getPackageVariables(packageNode, variables);
 
 	// Apply variables to environment.
@@ -9725,8 +9725,8 @@ function setEnv(key, value) {
 	var shell = new ActiveXObject("WScript.Shell");
 	// Somehow an empty string is not accepted as string in set instruction below.
 	// So make sure value is of type string.
-	var valueExpanded = shell.ExpandEnvironmentStrings(value + "");
-	
+	var valueExpanded = shell.ExpandEnvironmentStrings(value) + "";
+
 	// Fetch process environment.
 	var procEnv = new ActiveXObject("WScript.Shell").Environment("Process");
 

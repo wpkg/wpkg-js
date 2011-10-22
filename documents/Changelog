@@ -1,6 +1,10 @@
 ===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-10-22, v1.2.1-RC31 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Re-Fixed evaluation of empty variables.
+     Thanks to Stefan Pendl for reporting.
+
 Changes 2011-10-22, v1.2.1-RC30 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: Added /queryMode:<local|remote> command line switch and remoteMode
      configuration parameter. This switch is used to create reliable queries
