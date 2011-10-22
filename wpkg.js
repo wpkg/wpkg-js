@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC31";
+var WPKG_VERSION = "1.2.1-RC32";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -675,7 +675,7 @@ function main() {
 		setSkipEventLog(true);
 		// Do not log to log file during query.
 		var logValue = getLogLevel();
-		setLogLevel(0);
+		// setLogLevel(0);
 
 		// Read query argument characters.
 		var queryRequest = argn.Item("query").split("");
@@ -4605,10 +4605,11 @@ function getSettingHostAttributes() {
 
 	// Check whether attributes are defined.
 	if (attributes.length > 0) {
-	
+
 		for (var iAttribute=0; iAttribute < attributes.length; iAttribute++) {
 			var node = attributes.item(iAttribute);
 			var attribute = node.nodeName;
+			dinfo("A: " + attribute);
 			var value = node.nodeValue;
 			switch (attribute) {
 			case "hostname":
@@ -4649,6 +4650,8 @@ function getSettingHostAttributes() {
 				break;
 			}
 		}
+		// Reset cache for host information.
+		hostAttributes = null;
 	}
 }
 
@@ -6526,6 +6529,7 @@ function setHostname(newHostname) {
  *            host OS name
  */
 function setHostOS(newHostOS) {
+	dinfo("NEW OS: " + newHostOS);
 	hostOs = newHostOS;
 }
 

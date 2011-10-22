@@ -1,6 +1,11 @@
 ===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-10-22, v1.2.1-RC32 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed use of host attributes read from settings file in remote mode.
+     Caching did prevent the values read from settings to become effective.
+     Thanks to Stefan Pendl for reporting.
+
 Changes 2011-10-22, v1.2.1-RC31 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Re-Fixed evaluation of empty variables.
      Thanks to Stefan Pendl for reporting.
