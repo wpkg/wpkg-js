@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC36";
+var WPKG_VERSION = "1.2.1-RC37";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -1628,13 +1628,20 @@ function checkCondition(checkNode) {
 
 		switch (checkCond) {
 		case "not":
-			if (subcheckNodes.length == 1) {
-				returnValue = !checkCondition(subcheckNodes[0]);
-				dinfo("Result of logical 'NOT' check therefore " + returnValue);
-			} else {
-				throw new Error("Check condition 'not' requires one and only " +
-						 "one child check condition. Instead " + checkNodes.length + " childs have been found.");
+			var checkResult = false;
+			for (var iNotNodes=0; iNotNodes < subcheckNodes.length; iNotNodes++) {
+				// check if one of the subchecks return false
+				if (!checkCondition(subcheckNodes[iNotNodes])) {
+					checkResult = true;
+					break;
+				}
 			}
+			if (checkResult) {
+				dinfo("Result of logical 'NOT' check is true.");
+			} else {
+				dinfo("Result of logical 'NOT' check is false.");
+			}
+			returnValue = checkResult;
 			break;
 
 		case "and":

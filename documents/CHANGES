@@ -75,6 +75,7 @@ Changes/fixes visible to the user:
 - Added files for maven-based build.
 - Migrated directory structure for maven-based build.
 - Added xs3p to generate HTML-based documentation from XSD files.
+- Added support for multiple check nodes within a NOT logical check.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -856,6 +857,21 @@ FIX: Conditional nodes which did not match were not excluding the enclosing
 NEW: Added files for maven-based build.
 MOD: Moved file/directory structure for maven-based build.
 NEW: Added xs3p to generate HTML-based documentation from XSD files.
+NEW: Allowing multiple checks in logical "NOT" check. If multiple checks are
+     specified, then the checks are "And-linked" which means that in case any
+     of the sub-checks fails, then the result is "true". If all checks succeed,
+     then the result is "false".
+     Example:
+     <check type="logical" condition="not">
+       <check type="host" condition="hostname" value="HOSTNAME"/>
+       <check type="host" condition="os"       value="5\.0\.\d{4}"/>
+     </check>
+     The check will be false only if the host is named HOSTNAME and runs OS
+     version 5.0.x (Windows 2000).
+     If the OS version does not match or the hostname is different, then the
+     result is true, no matter which of the checks (or all) fail.
+     Thanks to Stefan Pendl for reporting the inconsistency between
+     implementation and XSD.
 
 
 Change notes
