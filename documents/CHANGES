@@ -4,7 +4,7 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC35
+WPKG Version: 1.2.1-RC36
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2011-10-22
 Status      : release pending
@@ -72,6 +72,9 @@ Changes/fixes visible to the user:
 - Fixed /query:l in remote query mode now showing local host information.
 - Fixed error executing on remote node which did not have a matching profile.
 - Fixed conditional nodes exclusion if condition does not match.
+- Added files for maven-based build.
+- Migrated directory structure for maven-based build.
+- Added xs3p to generate HTML-based documentation from XSD files.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -850,6 +853,9 @@ FIX: Conditional nodes which did not match were not excluding the enclosing
      XML node. Therefore negative evaluation of conditions did not have
      any effect.
      Fixes bug 248. Thanks to Stefan Pendl for reporting.
+NEW: Added files for maven-based build.
+MOD: Moved file/directory structure for maven-based build.
+NEW: Added xs3p to generate HTML-based documentation from XSD files.
 
 
 Change notes

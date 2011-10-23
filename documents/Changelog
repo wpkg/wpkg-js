@@ -1,6 +1,11 @@
 ===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-10-22, v1.2.1-RC36 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: Added files for maven-based build.
+MOD: Moved file/directory structure for maven-based build.
+NEW: Added xs3p to generate HTML-based documentation from XSD files.
+
 Changes 2011-10-22, v1.2.1-RC35 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Conditional nodes which did not match were not excluding the enclosing
      XML node. Therefore negative evaluation of conditions did not have
