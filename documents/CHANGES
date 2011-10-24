@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC36
+WPKG Version: 1.2.1-RC38
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-10-22
+Date        : 2011-10-24
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -872,6 +872,15 @@ NEW: Allowing multiple checks in logical "NOT" check. If multiple checks are
      result is true, no matter which of the checks (or all) fail.
      Thanks to Stefan Pendl for reporting the inconsistency between
      implementation and XSD.
+NEW: Additional files for Maven-based build.
+NEW: Automatic build of Maven site, including XSD documentation references.
+     Maven build creates site documentation including project information:
+     - Team information
+     - Mailing list references
+     - Issue tracker reference
+     - Project license
+     - Source repository references
+     - XSD documentation (hosts, profiles, packages)
 
 
 Change notes

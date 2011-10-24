@@ -1,6 +1,17 @@
 ===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-10-24, v1.2.1-RC38 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: Additional files for Maven-based build.
+NEW: Automatic build of Maven site, including XSD documentation references.
+     Maven build creates site documentation including project information:
+     - Team information
+     - Mailing list references
+     - Issue tracker reference
+     - Project license
+     - Source repository references
+     - XSD documentation (hosts, profiles, packages)
+
 Changes 2011-10-22, v1.2.1-RC37 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: Allowing multiple checks in logical "NOT" check. If multiple checks are
      specified, then the checks are "And-linked" which means that in case any
