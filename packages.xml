@@ -29,14 +29,16 @@
 		<http://wpkg.org/Category:Documentation>
 -->
 
-<packages xmlns="http://www.wpkg.org/packages" xmlns:wpkg="http://www.wpkg.org/wpkg" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+<packages:packages xmlns:packages="http://www.wpkg.org/packages"
+	xmlns:wpkg="http://www.wpkg.org/wpkg" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:schemaLocation="http://www.wpkg.org/packages xsd/packages.xsd">
 
 	<!--
 		Packages need to specify an "id" and a "name" at least.
 		The ID has to be unique and is used to refer to the package in profiles.
 	-->
-	<package id="wpkg1" name="Windows Packager sample 1" revision="1" reboot="false" priority="0">
+	<package id="wpkg1" name="Windows Packager sample 1" revision="1"
+		reboot="false" priority="0">
         
 		<!--
 			Checks are used by WPKG to verify whether a package is correctly
@@ -51,7 +53,8 @@
 			Also note that it is not required to specify many checks. Often
 			it is sufficient to check for an uninstall value.
 		-->
-		<check type="registry" condition="exists" path="HKLM\Software\wpkg\full\key\not\part\of\it" />
+		<check type="registry" condition="exists"
+			path="HKLM\Software\wpkg\full\key\not\part\of\it" />
 		<check type="file" condition="exists" path="C:\wpkg\wpkg.bat" />
 		<check type="uninstall" condition="exists" path="WPKG 0.6-test1" />
 
@@ -68,7 +71,7 @@
 				during next run WPKG will start over and execute the command
 				again (hopefully it does then not exit with code 3010 again).
 			-->
-			<command type="install" cmd='msiexec /i /qn "%SOFTWARE%\path\to\msi"'>
+			<command include="test" type="install" cmd='msiexec /i /qn "%SOFTWARE%\path\to\msi"'>
 				<exit code="0" />
 				<exit code="3010" reboot="true" />
 				<exit code='any' />
@@ -108,7 +111,8 @@
 	<!--
 		Just another package example with id 'wpkg2'
 	-->
-	<package id="wpkg2" name="Windows Packager sample 2" revision="1" reboot="false" priority="0">
+	<package id="wpkg2" name="Windows Packager sample 2" revision="1"
+		reboot="false" priority="0">
 
 		<!--
 			A package can depend on other package. WPKG will make sure the
@@ -142,7 +146,8 @@
 		Please note that it's recommended to specify dependencies rather than
 		priorities to assure package installation order.
 	-->
-	<package id="wpkg3" name="Windows Packager sample 3" revision="1" reboot="false" priority="1">
+	<package id="wpkg3" name="Windows Packager sample 3" revision="1"
+		reboot="false" priority="1">
 
         <!--
         	WPKG will check whether "Sample Package Software 1.6" exists in
@@ -167,8 +172,8 @@
 		execution. It also uses execute="always" attribute which instructs WPKG
 		to re-run the commands even if the package is already installed.
 	-->
-	<package id="time" name="Time Synchronization" revision="1" reboot="false" priority="100" notify="false"
-		execute="always">
+	<package id="time" name="Time Synchronization" revision="1"
+		reboot="false" priority="100" notify="false" execute="always">
 
 		<commands>
 			<!--
@@ -178,4 +183,4 @@
 		</commands>
 	</package>
 
-</packages>
+</packages:packages>

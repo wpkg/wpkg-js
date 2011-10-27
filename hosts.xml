@@ -19,8 +19,9 @@
 		<http://wpkg.org/Category:Documentation>
 -->
 
-<wpkg xmlns="http://www.wpkg.org/hosts" xmlns:wpkg="http://www.wpkg.org/wpkg" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-	xsi:schemaLocation="http://www.wpkg.org/hosts xsd/hosts.xsd">
+<hosts:wpkg xmlns:hosts="http://www.wpkg.org/hosts" xmlns:wpkg="http://www.wpkg.org/wpkg"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.wpkg.org/hosts xsd/hosts.xsd ">
 
 	<!--
 		Specifies a match for host name "hostname" and assigns profile "custom"
@@ -42,4 +43,4 @@
 		precise host specification applying before.
 	-->
 	<host name=".+" profile-id="other" />
-</wpkg>
+</hosts:wpkg>

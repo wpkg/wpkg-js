@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC39";
+var WPKG_VERSION = "1.2.1-RC40";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -2236,6 +2236,15 @@ function getCommandWorkdir(cmdNode) {
 function getConditions(xmlNode) {
 	// Read condition nodes (might be 0, 1 or any number)
 	var conditionNodes = xmlNode.selectNodes("condition");
+	dinfo("GOT CONDITIONS: " + conditionNodes.length);
+	/*
+	var conditionNodes = xmlNode.selectNodes("wpkg:condition");
+	if (conditionNodes.length <= 0) {
+		// Maybe namespace has not been specified correctly.
+		// Try reading from default namespace.
+		conditionNodes = xmlNode.selectNodes("condition");
+	}
+	*/
 
 	// Per specification only one single condition node shall be specified
 	/*
@@ -3382,7 +3391,16 @@ function getPackagePrecheckPolicyDowngrade(packageNode) {
  *         then checks which do not match the current host are not returned.
  */
 function getChecks(xmlNode) {
-	return filterConditionalNodes(xmlNode.selectNodes("check"));
+	var checkNodes = xmlNode.selectNodes("check");
+	/*
+	var checkNodes = xmlNode.selectNodes("wpkg:check");
+	if (checkNodes.length <= 0) {
+		// Maybe amespace was wrongly specified.
+		// Try default namespace.
+		checkNodes = xmlNode.selectNodes("check");
+	}
+	*/
+	return filterConditionalNodes(checkNodes);
 }
 
 /**
@@ -7402,6 +7420,7 @@ function loadXml(xmlPath, xmlDirectory) {
 			}
 		}
 	}
+	source.setProperty("SelectionNamespaces", "xmlns:wpkg='http://www.wpkg.org/wpkg'");
 	// dinfo("Collected XML data: " + xmlRoot.xml);
 	return source.documentElement;
 }
