@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC38";
+var WPKG_VERSION = "1.2.1-RC39";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -4338,7 +4338,7 @@ function getProfileList() {
 		} else {
 			var hostNodes = getHostsApplying();
 			for (var ihostNode=0; ihostNode < hostNodes.length; ihostNode++) {
-				profilesMatching.push(getHostProfiles(hostNodes[ihostNode]));
+				profilesMatching = profilesMatching.concat(getHostProfiles(hostNodes[ihostNode]));
 			}
 			if (profilesMatching.length <= 0) {
 				throw new Error("Could not find any profile for host " + getHostname() + ".");

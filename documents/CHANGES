@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC38
+WPKG Version: 1.2.1-RC39
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-10-24
+Date        : 2011-10-27
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -76,6 +76,11 @@ Changes/fixes visible to the user:
 - Migrated directory structure for maven-based build.
 - Added xs3p to generate HTML-based documentation from XSD files.
 - Added support for multiple check nodes within a NOT logical check.
+- Updated included sample files.
+- Added XSD for config.xml
+- Modified generated site content.
+- Added XML namespace and reference to XSD in documentation files.
+- Fixed WPKG error in case multiple profiles apply to a host.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -881,6 +886,16 @@ NEW: Automatic build of Maven site, including XSD documentation references.
      - Project license
      - Source repository references
      - XSD documentation (hosts, profiles, packages)
+MOD: Updated included config.xml, hosts.xml, profiles.xml and packages.xml.
+     - Added XML namespace and references to XSD.
+     - Updated in-line documentation.
+     - Upgraded to latest syntax.
+     - Reviewed comments and references.
+NEW: Added XSD for config.xml.
+NEW: Modified generated site content.
+NEW: Added XML namespace and reference to XSD in documentation files.
+FIX: Fixed WPKG error in case multiple profiles apply to a host.
+     Thanks to Jürgen Depicker for reporting.
 
 
 Change notes

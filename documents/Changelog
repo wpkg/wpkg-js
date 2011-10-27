@@ -1,6 +1,18 @@
 ===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-10-27, v1.2.1-RC39 by Rainer Meier <r.meier (at) wpkg.org>
+MOD: Updated included config.xml, hosts.xml, profiles.xml and packages.xml.
+     - Added XML namespace and references to XSD.
+     - Updated in-line documentation.
+     - Upgraded to latest syntax.
+     - Reviewed comments and references.
+NEW: Added XSD for config.xml.
+NEW: Modified generated site content.
+NEW: Added XML namespace and reference to XSD in documentation files.
+FIX: Fixed WPKG error in case multiple profiles apply to a host.
+     Thanks to Jürgen Depicker for reporting.
+
 Changes 2011-10-24, v1.2.1-RC38 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: Additional files for Maven-based build.
 NEW: Automatic build of Maven site, including XSD documentation references.

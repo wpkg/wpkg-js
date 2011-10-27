@@ -1,14 +1,6 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
-<!--
-	*******************************************************************************
-	* This is the WPKG configuration file.
-	* Place it within the same directory as you place wpkg.js.
-	* All parameters are optional. If not specified WPKG falls back to the default
-	* values. So it's recommended just to uncomment the values you like to change.
-	*******************************************************************************
--->
-
-<config>
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns="http://www.wpkg.org/config" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.wpkg.org/config xsd/config.xsd">
 	<!--
 		*******************************************************************************
 		*
