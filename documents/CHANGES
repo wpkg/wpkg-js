@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC39
+WPKG Version: 1.2.1-RC40
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-10-27
+Date        : 2011-10-28
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -81,6 +81,8 @@ Changes/fixes visible to the user:
 - Modified generated site content.
 - Added XML namespace and reference to XSD in documentation files.
 - Fixed WPKG error in case multiple profiles apply to a host.
+- Fixed conditional expressions and checks in default namespace.
+- Fixed include attribute allowing only pre-defined values.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -896,6 +898,16 @@ NEW: Modified generated site content.
 NEW: Added XML namespace and reference to XSD in documentation files.
 FIX: Fixed WPKG error in case multiple profiles apply to a host.
      Thanks to Jürgen Depicker for reporting.
+Changes 2011-10-28, v1.2.1-RC40 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Conditional expressions are defined in generic wpkg namespace at
+     http://www.wpkg.org/wpkg. Element form default has been set to unqualified
+     in order to hide (localize) namespaces. Thus eliminating the requirement
+     to specify condition and check nodes with namespace qualifier.
+     Fixes bug 249. Thanks to Stefan Pendl for reporting.
+FIX: Within the <command /> node the "include" attribute shall allow any string
+     to be used. Not just install/upgrade/downgrade/remove.
+     Fixed in XSD.
+     Fixes bug 249. Thanks to Stefan Pendl for reporting.
 
 
 Change notes
