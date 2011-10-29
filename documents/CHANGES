@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC40
+WPKG Version: 1.2.1-RC41
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-10-28
+Date        : 2011-10-29
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -83,6 +83,10 @@ Changes/fixes visible to the user:
 - Fixed WPKG error in case multiple profiles apply to a host.
 - Fixed conditional expressions and checks in default namespace.
 - Fixed include attribute allowing only pre-defined values.
+- Fixed included Firefox package "id" attribute.
+- Removed unused variable from the code.
+- Added XML schema for validation to included sample packages and templates.
+- Remote query did not take architecture into account.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -908,6 +912,25 @@ FIX: Within the <command /> node the "include" attribute shall allow any string
      to be used. Not just install/upgrade/downgrade/remove.
      Fixed in XSD.
      Fixes bug 249. Thanks to Stefan Pendl for reporting.
+FIX: Fixed id of default Firefox package included in packages/firefox.xml. The
+     Profile was referring to "firefox" while the package was called "Firefox".
+     As WPKG by default is case-sensitive it did not match. So the "id" has
+     been changed to "firefox" now.
+FIX: Removed unused variable from the code.
+     Fixes bug 253. Thanks to Stefan Pendl.
+MOD: Added XML schema for validation to included sample packages and templates.
+     Fixes bug 251. Thanks to Stefan Pendl.
+FIX: Remote query did not take architecture into account as saved within
+     the settings database (wpkg.xml).
+     Fixes bug 252. Thanks to Stefan Pendl.
+     
+     NOTE: Remote query will not take into account speial conditions based on
+     other checks like file, registry, execute or uninstall. The reason is
+     simply that these values are not available on a remote system.
+     So WPKG will have to use local values for such checks.
+     If you want to use remote query then you should not use such local-based
+     checks in conditions in order to avoid getting query results which differ
+     from the results on client side.
 
 
 Change notes

@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC40";
+var WPKG_VERSION = "1.2.1-RC41";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -478,6 +478,15 @@ var settingsHostInfo = true;
  */
 var queryMode = "local";
 
+/**
+ * XML namespaces.
+ */
+var namespaceSettings = "http://www.wpkg.org/settings";
+var namespaceHosts = "http://www.wpkg.org/hosts";
+var namespaceProfiles = "http://www.wpkg.org/profiles";
+var namespacePackages = "http://www.wpkg.org/packages";
+var namespaceConfig = "http://www.wpkg.org/config";
+
 /*******************************************************************************
  * 
  * Caching variables - used by internal functions.
@@ -551,7 +560,6 @@ var LCID = null;
 /** stores the locale ID (LCID) which applies for the local machine */
 var LCIDOS = null;
 
-
 /** caches the language node applying to the current system locale */
 var languageNode = null;
 
@@ -572,9 +580,6 @@ var logInitializing = false;
 
 /** declare quiet mode variable */
 var quiet = null;
-
-/** holds name of profiles applying to current host */
-var profilesMatchng = null;
 
 /** current value of quiet operation flag */
 var quietMode = quietDefault;
@@ -1951,7 +1956,7 @@ function checkHostAttribute(attributeName, expression) {
  * @return new hosts node
  */
 function createHosts() {
-	var newHosts = createXml("wpkg");
+	var newHosts = createXml("wpkg:wpkg", namespaceHosts);
 	return newHosts;
 }
 
@@ -1961,7 +1966,7 @@ function createHosts() {
  * @return new profiles node
  */
 function createPackages() {
-	var newPackages = createXml("packages");
+	var newPackages = createXml("packages:package", namespacePackages);
 	return newPackages;
 }
 
@@ -1971,7 +1976,7 @@ function createPackages() {
  * @return new profiles node
  */
 function createProfiles() {
-	var newProfiles = createXml("profiles");
+	var newProfiles = createXml("profiles:profiles", namespaceProfiles);
 	return newProfiles;
 }
 
@@ -2005,7 +2010,7 @@ function createSettings() {
  * @return settings root node as stored within the file
  */
 function createSettingsFromFile(fileName) {
-	var newSettings = loadXml(fileName, null);
+	var newSettings = loadXml(fileName, null, "settings");
 	return newSettings;
 }
 
@@ -2236,7 +2241,7 @@ function getCommandWorkdir(cmdNode) {
 function getConditions(xmlNode) {
 	// Read condition nodes (might be 0, 1 or any number)
 	var conditionNodes = xmlNode.selectNodes("condition");
-	dinfo("GOT CONDITIONS: " + conditionNodes.length);
+
 	/*
 	var conditionNodes = xmlNode.selectNodes("wpkg:condition");
 	if (conditionNodes.length <= 0) {
@@ -2299,7 +2304,7 @@ function getConfig() {
 		if (fso.FileExists(config_file)) {
 			try {
 				// Read in config.xml.
-				config = loadXml(config_file, null);
+				config = loadXml(config_file, null, "config");
 				if (config == null) {
 					throw new Error("Unable to parse config file!");
 				}
@@ -6592,9 +6597,7 @@ function setApplyMultiple(newState) {
  * @param newArchitecture Architecture to used for this host.
  */
 function setArchitecture(newArchitecture) {
-	if (hostArchitecture != null) {
-		hostArchitecture = newArchitecture;
-	}
+	hostArchitecture = newArchitecture;
 }
 
 /**
@@ -7279,11 +7282,33 @@ function saveXml(root, path) {
 
 /**
  * Creates a new root element of the specified name.
+ * 
+ * @param root
+ *           Root element name to be created. Might be prefixed by a namespace.
+ *           e.g. "packages" or "packages:packages"
+ * @param rootNS
+ *           Optionally specify a namespace.
+ *           e.g. "http://www.wpkg.org/packages"
  */
-function createXml(root) {
-	var xmlDoc = new ActiveXObject("Msxml2.DOMDocument.3.0");
+function createXml(root, rootNS) {
+	// Verify root node name.
+	if (root == null) {
+		return null;
+	}
+	// Evaluate namespace.
+	var nameSpace = rootNS;
+	if (nameSpace == null) {
+		nameSpace = "";
+	}
 
-	return xmlDoc.createNode(1, root, "");
+	// Create XML document.
+	var xmlDoc = new ActiveXObject("Msxml2.DOMDocument.3.0");
+	xmlDoc.async = false;
+
+	// Create root node.
+	var rootNode = xmlDoc.createNode(1, root, nameSpace);
+
+	return rootNode;
 }
 
 /**
@@ -7296,12 +7321,79 @@ function createXml(root) {
  * @param xmlDirectory
  *            optional path to directory where XML file(s) might can be found.
  *            Specify null if you do not want to read from a directory.
+ * @param type
+ *            optional, type of XML to be loaded. If type is specified some
+ *            validation on XML structure is done like the verification of root
+ *            and child node names. In addition correct namespace is inserted
+ *            into generated XML document.
+ *            Supported types:
+ *            - settings (local WPKG database XML)
+ *            - hosts (hosts database)
+ *            - profiles (profile database)
+ *            - packages (package database)
+ *            - config (configuration file)
  * @return XML root node containing all nodes from the specified files.
  */
-function loadXml(xmlPath, xmlDirectory) {
-	// create variable to return
+function loadXml(xmlPath, xmlDirectory, type) {
+	// Initialize return variable.
+	var xmlDocument = new ActiveXObject("Msxml2.DOMDocument.3.0");
+	
+	// Validation variables.
+	// Name of XML root node. If null it will not be verified.
 	var rootNodeName = null;
-	var source = new ActiveXObject("Msxml2.DOMDocument.3.0");
+
+	// Namespace of XML if it is to be created.
+	var xmlNamespace = null;
+
+	// Name of child elements to be read if multiple files are read from directory.
+	var childElementNodeName = null;
+	
+	// Evaluate type.
+	var xmlType = type;
+	if (xmlType != null) {
+		switch (xmlType) {
+		case "settings":
+			rootNodeName = "wpkg";
+			childElementNodeName = "package";
+			xmlNamespace = namespaceSettings;
+			break;
+
+		case "hosts":
+			rootNodeName = "wpkg";
+			childElementNodeName = "host";
+			xmlNamespace = namespaceHosts;
+			break;
+
+		case "profiles":
+			rootNodeName = "profiles";
+			childElementNodeName = "profile";
+			xmlNamespace = namespaceProfiles;
+			break;
+
+		case "packages":
+			rootNodeName = "packages";
+			childElementNodeName = "package";
+			xmlNamespace = namespacePackages;
+			break;
+
+		case "config":
+			rootNodeName = "config";
+			// Do not verify child nodes as there are multiple:
+			// - param
+			// - languages
+			childElementNodeName = null;
+			xmlNamespace = namespaceConfig;
+			break;
+
+		default:
+			break;
+		}
+	}
+	
+	// create variable to return
+	// var rootNodeName = "pkg:packages";
+	// var rootNodeName = "packages";
+	// source.setProperty("SelectionNamespaces", "xmlns:packages='http://www.wpkg.org/packages'");
 	var filePaths = new Array();
 	
 	// Read data from specified XML directory (load all XML from folder).
@@ -7343,86 +7435,93 @@ function loadXml(xmlPath, xmlDirectory) {
 	for( var i=0; i < filePaths.length; i++) {
 		var filePath = filePaths[i];
 		dinfo("Reading XML file: " + filePath);
-		// For the first file load the file directly.
-		// This will also make sure that in case only one file is read the root
-		// element is preserved (including all attributes).
-		// If a directory is read then the root element is taken from the first
-		// XML file read.
-		if (i==0) {
-			source.async = false;
-			source.validateOnParse = false;
-			source.load(filePath);
+		
+		var source = new ActiveXObject("Msxml2.DOMDocument.3.0");
+		source.async = false;
+		source.validateOnParse = false;
+		source.load(filePath);
 
-			// check if there was an error when loading XML
-			if (source.parseError.errorCode != 0) {
-				var loadError = source.parseError;
-				var errorMessage = "Error parsing xml '" + filePath + "': " + loadError.reason + "\n" +
-								"File      " + filePath + "\n" +
-								"Line      " + loadError.line + "\n" +
-								"Linepos   " + loadError.linepos + "\n" +
-								"Filepos   " + loadError.filepos + "\n" +
-								"srcText   " + loadError.srcText + "\n";
-				if (isQuitOnError()) {
-					throw new Error(errorMessage);
-				} else {
-					error(errorMessage);
-				}
+		// check if there was an error when loading XML
+		if (source.parseError.errorCode != 0) {
+			var loadError = source.parseError;
+			var errorMessage = "Error parsing xml '" + filePath + "': " + loadError.reason + "\n" +
+							"File      " + filePath + "\n" +
+							"Line      " + loadError.line + "\n" +
+							"Linepos   " + loadError.linepos + "\n" +
+							"Filepos   " + loadError.filepos + "\n" +
+							"srcText   " + loadError.srcText + "\n";
+			if (isQuitOnError()) {
+				throw new Error(errorMessage);
 			} else {
-				if(rootNodeName == null) {
-					rootNodeName = source.documentElement.tagName;
-					// dinfo("Name of root node: " + rootNodeName);
-				}
+				error(errorMessage);
 			}
 		} else {
-			var str = "<?xml version=\"1.0\"?>\r\n";
-			str += "<xsl:stylesheet xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\" version=\"1.0\">\r\n";
-			str += "    <xsl:output encoding=\"utf-8\" indent=\"yes\" method=\"xml\" version=\"1.0\"/>\r\n";
-			str += "    <xsl:template match=\"/\">\r\n";
-			str += "        <" + rootNodeName + ">\r\n";
-			str += "            <xsl:copy-of select=\""+ rootNodeName + "/child::*\"/>\r\n";
-			str += "            <xsl:copy-of select=\"document('" +
-									filePath +
-									"')/" + rootNodeName + "/child::*\"/>\r\n";
-			str += "        </" + rootNodeName + ">\r\n";
-			str += "    </xsl:template>\r\n";
-			str += "</xsl:stylesheet>\r\n";
-	
-			var xsl = new ActiveXObject( "Msxml2.DOMDocument.3.0" );
-			xsl.async = false;
-			xsl.loadXML(str);
-	
-			// Check if load was successful.
-			if (xsl.parseError.errorCode != 0) {
-				var loadError = xsl.parseError;
-				var errorMessage = "Error parsing xml '" + filePath + "': " + loadError.reason + "\n" +
-								"File      " + filePath.name + "\n" +
-								"Line      " + loadError.line + "\n" +
-								"Linepos   " + loadError.linepos + "\n" +
-								"Filepos   " + loadError.filepos + "\n" +
-								"srcText   " + loadError.srcText + "\n";
+			// Verify document structure.
+			if (source.documentElement == null) {
+				var message = "No root element found in '" + filePath + "'.";
 				if (isQuitOnError()) {
-					throw new Error(errorMessage);
+					throw new Error(message);
 				} else {
-					error(errorMessage);
+					error(message);
 				}
+				continue;
+			}
+			var xmlRootNodeName = source.documentElement.tagName;
+
+			// Check name spaces.
+			var rootComponents = xmlRootNodeName.split(":");
+			var rootElementName = xmlRootNodeName;
+			if (rootComponents.length > 1) {
+				// nameSpace = rootComponents[0];
+				rootElementName = rootComponents[1];
+			}
+			
+			// Verify if root element is correct.
+			if (rootNodeName != null && rootNodeName != rootElementName) {
+				// Element does not match expected root element name.
+				var message = "Invalid XML structure found. Root element '" +
+						rootElementName + "' does not match expexted element name of '" +
+						rootNodeName + "'.";
+				if (isQuitOnError()) {
+					throw new Error(message);
+				} else {
+					error(message);
+				}
+				continue;
+			}
+			
+			// If this is the only document to read, then just return it.
+			if (filePaths.length <= 1) {
+				xmlDocument = source;
+				break;
 			} else {
-				// try to add to root element
-				try {
-					source.loadXML(source.transformNode(xsl));
-				} catch (err) {
-					if (isQuitOnError()) {
-						throw new Error("Error reading file: " + filePath + "\n\n" +
-										 err.description);
-					} else {
-						error("Error reading file: " + filePath + "\n" + err.description);
+				// Merge document contents.
+				if (xmlDocument.documentElement == null) {
+					var rootName = rootElementName;
+					if (xmlNamespace != null) {
+						rootName = rootName + ":" + rootName;
 					}
+					var rootElement = createXml(rootName, xmlNamespace);
+					xmlDocument.appendChild(rootElement);
+				}
+				// Fetch all document nodes from loaded XML document.
+				var childPath;
+				if (childElementNodeName != null) {
+					childPath = childElementNodeName;
+				} else {
+					childPath = "*";
+				}
+				var documentNodes = source.documentElement.selectNodes(childPath);
+
+				// Add all nodes to XML document to be returned.
+				var xmlRoot = xmlDocument.documentElement;
+				for (var iDocumentNode=0; iDocumentNode < documentNodes.length; iDocumentNode++) {
+					xmlRoot.appendChild(documentNodes[iDocumentNode]);
 				}
 			}
 		}
 	}
-	source.setProperty("SelectionNamespaces", "xmlns:wpkg='http://www.wpkg.org/wpkg'");
-	// dinfo("Collected XML data: " + xmlRoot.xml);
-	return source.documentElement;
+	return xmlDocument.documentElement;
 }
 
 /**
@@ -7610,40 +7709,40 @@ function initialize() {
 		var profiles_folder = fso.BuildPath(base, "profiles");
 		hosts_file = fso.BuildPath(base, hosts_file_name);
 		var hosts_folder = fso.BuildPath(base, "hosts");
-		nodes = loadXml(profiles_file, profiles_folder);
+		nodes = loadXml(profiles_file, profiles_folder, "profiles");
 		if (nodes == null) {
 			// cannot continue without profiles (probably network error
 			// occurred)
 			throw new Error(10, "No profiles found. Aborting");
 		}
 		setProfiles(nodes);
-		nodes = loadXml(hosts_file, hosts_folder);
+		nodes = loadXml(hosts_file, hosts_folder, "hosts");
 		if (nodes == null) {
 			// cannot continue without hosts (probably network error occurred)
 			throw new Error(10, "No hosts found. Aborting");
 		}
 		setHosts(nodes);
 		// load packages
-		setPackages(loadXml(packages_file, packages_folder));
+		setPackages(loadXml(packages_file, packages_folder, "packages"));
 	} else {
 		packages_file = base + "/" + web_packages_file_name;
 		profiles_file = base + "/" + web_profiles_file_name;
 		hosts_file = base + "/" + web_hosts_file_name;
-		nodes = loadXml(profiles_file, null);
+		nodes = loadXml(profiles_file, null, "profiles");
 		if (nodes == null) {
 			// cannot continue without profiles (probably network error
 			// occurred)
 			throw new Error(10, "No profiles found. Aborting");
 		}
 		setProfiles(nodes);
-		nodes = loadXml(hosts_file, null);
+		nodes = loadXml(hosts_file, null, "hosts");
 		if (nodes == null) {
 			// cannot continue without hosts (probably network error occurred)
 			throw new Error(10, "No hosts found. Aborting");
 		}
 		setHosts(nodes);
 		// load packages
-		setPackages(loadXml(packages_file, null));
+		setPackages(loadXml(packages_file, null, "packages"));
 	}
 	
 	// Load packages and profiles.

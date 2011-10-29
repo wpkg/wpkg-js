@@ -39,7 +39,7 @@
 	-->
 	<package id="wpkg1" name="Windows Packager sample 1" revision="1"
 		reboot="false" priority="0">
-        
+
 		<!--
 			Checks are used by WPKG to verify whether a package is correctly
 			installed on the target system.
@@ -94,10 +94,10 @@
 
 			<!--
 				When a package revision attribute is decremented WPKG will
-				exectue the downgrade command(s) on hosts which already have a
+				execute the downgrade command(s) on hosts which already have a
 				newer revision installed.
 				In this case the downgrade is achieved by uninstalling the
-				software and re-instlaling it. In order not having to repeat
+				software and re-installing it. In order not having to repeat
 				the commands they are simply included. Of course it would also
 				be possible to specify both commands here directly.
 			-->
@@ -133,7 +133,7 @@
 				This package comes with an installation command only. During
 				upgrade or remove WPKG will not perform any action.
 			-->
-			<command type="instlal" cmd='\\server\path\script.bat' />
+			<command type="install" cmd='\\server\path\script.bat' />
 		</commands>
 	</package>
 
@@ -149,15 +149,15 @@
 	<package id="wpkg3" name="Windows Packager sample 3" revision="1"
 		reboot="false" priority="1">
 
-        <!--
-        	WPKG will check whether "Sample Package Software 1.6" exists in
-        	Control Panel -> Add/Remove software.
-        -->
+		<!--
+			WPKG will check whether "Sample Package Software 1.6" exists in
+			Control Panel -> Add/Remove software.
+		-->
 		<check type="uninstall" condition="exists" path="Sample Package Software 1.6" />
 
 		<commands>
 			<command type="install" cmd='%SOFTWARE%\package.exe /quiet /install'>
-				<exit code="0" />
+				<exit code="10" />
 			</command>
 			<command type="remove" cmd='%SOFTWARE%\package.exe /quiet /uninstall' />
 			<command type="upgrade" cmd='%SOFTWARE%\package.exe /quiet /upgrade' />

@@ -1,8 +1,8 @@
 ﻿<?xml version="1.0" encoding="UTF-8"?>
 
-<packages
-        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:noNamespaceSchemaLocation="../xsd/packages.xsd" >
+<packages:packages
+        xmlns:packages="http://www.wpkg.org/packages" xmlns:wpkg="http://www.wpkg.org/wpkg" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.wpkg.org/packages ../../xsd/packages.xsd" >
 
     <!-- documentation of the Inno Setup command line switches can be found at http://www.jrsoftware.org/ishelp/
         Installer ..... http://www.jrsoftware.org/ishelp/index.php?topic=setupcmdline
@@ -35,4 +35,4 @@
 
         <remove cmd='"%PKG_DESTINATION%\unins000.exe" %PKG_REMOVE_SWITCH% ' />
     </package>
-</packages>
+</packages:packages>
