@@ -1,6 +1,17 @@
 ===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-10-30, v1.2.1-RC42 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: Added storing results of executed checks in local settings database.
+     This allows to fetch the results from wpkg.xml in remote query mode.
+     As a result WPKG will be able to evaluate conditions in remote query mode
+     in the same way as the local node would. For example conditions in hosts
+     or profiles checking for file or registry keys will be evaluated the same
+     way as it evaluated on last run on the client.
+     Of course remote query cannot take changes on the client into account
+     which happened after last WPKG run.
+     Additional change related to bug 252.
+
 Changes 2011-10-29, v1.2.1-RC41 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed id of default Firefox package included in packages/firefox.xml. The
      Profile was referring to "firefox" while the package was called "Firefox".

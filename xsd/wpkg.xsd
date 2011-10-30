@@ -31,7 +31,7 @@ Valid types include:
 					</xsd:annotation></xsd:element>
 			</xsd:sequence>
 			<xsd:sequence maxOccurs="1" minOccurs="0">
-                <xsd:element name="condition" type="condition">
+				<xsd:element name="condition" type="condition">
 					<xsd:annotation>
 						<xsd:documentation>Specify a condition under which this check applies. If the condition does not 
 apply then the check is ignored (exactly as if it would not have been 
@@ -40,7 +40,7 @@ specifyed at all).
 For example you might add a condition to check for specific OS version. So the 
 check will only be applied if the OS version matches the condition.</xsd:documentation>
 					</xsd:annotation></xsd:element>
-            </xsd:sequence>
+			</xsd:sequence>
 		</xsd:sequence>
 		<xsd:attribute name="type" type="xsd:string" use="required">
 			<xsd:annotation>
@@ -121,8 +121,8 @@ value = '17 34 51 68' will match.
 </xsd:documentation>
 			</xsd:annotation>
 		</xsd:attribute>
-        <xsd:attributeGroup ref="HostMatch"></xsd:attributeGroup>
-    </xsd:complexType>
+		<xsd:attributeGroup ref="HostMatch"></xsd:attributeGroup>
+	</xsd:complexType>
 	<xsd:complexType name="checkFile">
 		<xsd:annotation>
 			<xsd:documentation>Check type for file specific tests.

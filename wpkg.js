@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC41";
+var WPKG_VERSION = "1.2.1-RC42";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -682,14 +682,10 @@ function main() {
 		var eventLogStatus = isSkipEventLog();
 		setSkipEventLog(true);
 
-		// Read query mode.
-		setQueryMode(argn.Item("queryMode"));
-
 		if (getQueryMode() == "remote") {
-			dinfo("Query mode: remote");
 			getSettingHostAttributes();
 		}
-
+		
 		// Now all parameters are set to build the final log file name
 		// even if [PROFILE] is used.
 		// WScript.Echo("Initializing Log");
@@ -1044,6 +1040,19 @@ function checkCondition(checkNode) {
 	var checkPath = checkNode.getAttribute("path");
 	var checkValue = checkNode.getAttribute("value");
 
+	// In remote mode try to verify the check using cached check results in
+	// settings database.
+	if (getQueryMode() == "remote") {
+		var result = getSettingsCheckResult(checkNode);
+		if (result == null) {
+			error("Result of check of type '" + checkType + "' with condition '" +
+					checkCond + "', path '" + checkPath + "' and value '" +
+					checkValue + "' is missing in settings database.");
+			return false;
+		}
+		return result;
+	}
+	
 	// Sanity check: must have Type set here.
 	if (checkType == null) {
 		throw new Error("Check Type is null - this is not permitted. Perhaps a typo? " +
@@ -1154,6 +1163,10 @@ function checkCondition(checkNode) {
 							"for type registry.");
 			break;
 		}
+		
+		// The result of Registry checks shall be stored in local settings node.
+		addSettingsCheckResult(checkNode, returnValue);
+		
 		break;
 
 	// check type: file
@@ -1436,6 +1449,10 @@ function checkCondition(checkNode) {
 			throw new Error("Check condition " + checkCond + " unknown for " +
 							"type file.");
 		}
+
+		// The result of Registry checks shall be stored in local settings node.
+		addSettingsCheckResult(checkNode, returnValue);
+		
 		break;
 
 	// check type: uninstall
@@ -1553,6 +1570,10 @@ function checkCondition(checkNode) {
 			throw new Error("Check condition " + checkCond + " unknown for " +
 							"type uninstall.");
 		}
+
+		// The result of Registry checks shall be stored in local settings node.
+		addSettingsCheckResult(checkNode, returnValue);
+		
 		break;
 
 	// check type: execution
@@ -1735,6 +1756,8 @@ function checkCondition(checkNode) {
 			"type logical.");
 			break;
 		}
+		
+		// Logical checks shall not be added to local settings node.
 		break;
 
 	// Check type: host
@@ -1749,6 +1772,10 @@ function checkCondition(checkNode) {
 
 		// Verify if the host check matches current host.
 		returnValue = checkHostAttribute(checkCond, checkValueExpanded);
+
+		// The result of Registry checks shall be stored in local settings node.
+		addSettingsCheckResult(checkNode, returnValue);
+
 		break;
 
 	// no such check type
@@ -4875,6 +4902,193 @@ function getSettings() {
 }
 
 /**
+ * Returns the checkResults node of the settings database.
+ * 
+ * @returns checkResults node of currently loaded settings database.
+ */
+function getSettingsCheckResults() {
+	var currentSettings = getSettings();
+	var checkResults = currentSettings.selectSingleNode("checkResults");
+	if (checkResults == null) {
+		var xmlDoc = new ActiveXObject("Msxml2.DOMDocument.3.0");
+		checkResults = xmlDoc.createElement("checkResults");
+		currentSettings.appendChild(checkResults);
+	}
+	return checkResults;
+}
+
+/**
+ * Adds the given check node to the checkResults list in the settings database.
+ * 
+ * @param checkNode Check XML node to be inserted.
+ * @param result Result of the check on current node.
+ */
+function addSettingsCheckResult(checkNode, result) {
+	try {
+		// Clone XML node to be added to settings.
+		var settingsCheckNode = checkNode.cloneNode(false);
+
+		// Check if there is already a check with the same attributes.
+		var previousChecks = getSettingsCheck(settingsCheckNode);
+	
+		// Fetching checkResults node from settings.
+		var checkResults = getSettingsCheckResults();
+	
+		// If a check was found then remove it from the results in order to avoid
+		// duplicate entries. Checks might also be executed multiple times (with
+		// potentially different results) and only the last result should be kept.
+		if (previousChecks != null) {
+			for (var i=0; i < previousChecks; i++) {
+				dinfo("Replacing check results of previoous evaluation");
+				var previousCheck = previousChecks[i];
+				checkResults.removeChild(previousCheck);
+			}
+		}
+	
+		// Add result attribute.
+		var resultValue = "false";
+		if(result != null && result == true) {
+			resultValue = "true";
+		}
+		settingsCheckNode.setAttribute("result", resultValue);
+		
+		// Add check results node.
+		checkResults.appendChild(settingsCheckNode);
+	
+		// Save modified settings.
+		saveSettings();
+	} catch (e) {
+		error("Unable to add result of check to settings: " + e.message);
+	}
+}
+
+/**
+ * Returns result of pre-evaluated check from settings node.
+ * 
+ * @param checkNode the check node for which to look in the settings
+ * "checkResults" nodes to verify if the check has been executed already.
+ * 
+ * @returns result of already evaluated check. Returns null if the check has
+ *          not been evaluated and saved to settings node before.
+ */
+function getSettingsCheckResult(checkNode) {
+	var result = null;
+	var previousChecks = getSettingsCheck(checkNode);
+	if (previousChecks != null) {
+		// Get latest check result.
+		var previousCheck = previousChecks[previousChecks.length-1];
+		var checkResult = previousCheck.getAttribute("result");
+		if (checkResult != null && checkResult == "true") {
+			result = true;
+		} else {
+			result = false;
+		}
+		dinfo("Found previously executed check with result '" + result + "'.");
+	}
+	return result;
+}
+
+/**
+ * Takes a check as a parameter and looks for the same check in the local
+ * settings database. If an identical check with results is found, then this
+ * check is returned in an array. Returns null if no identical check could be
+ * found in the local settings database.
+ * 
+ * @param checkNode check to seek for in local settings databse.
+ *  
+ * @returns Array of matching checks; returns null if no check match.
+ */
+function getSettingsCheck(checkNode) {
+	if (checkNode == null) {
+		return null;
+	}
+	var result = null;
+	var currentSettings = getSettings();
+
+	var checkResults = currentSettings.selectSingleNode("checkResults");
+
+	if (checkResults != null) {
+		var attributes = checkNode.attributes;
+
+		// Check whether attributes are defined.
+		if (attributes.length > 0) {
+			var attributesClause = "";
+			var checkMessage = "";
+			for (var iAttribute=0; iAttribute < attributes.length; iAttribute++) {
+				if (attributesClause != "") {
+					attributesClause += " and ";
+					checkMessage += ", ";
+				}
+				var node = attributes.item(iAttribute);
+				var attribute = node.nodeName;
+				var value = node.nodeValue.replace(new RegExp("\\\\", "g"), "\\\\");
+				attributesClause += "@" + attribute + "=\"" + value + "\"";
+				checkMessage += attribute + "='" + value +"'";
+			}
+			// Get all nodes which match the attributes.
+			dinfo("Searching for previously executed checks with attributes " + checkMessage);
+			var xPathQuery = "check[" + attributesClause + "]";
+			// dinfo("Query to find previously executed check: " + xPathQuery);
+			var checkNodes = checkResults.selectNodes(xPathQuery);
+
+			if (checkNodes != null) {
+				// Make sure the check nodes found do not contain any attributes
+				// not present in comparison node.
+				for (var iCheck=0; iCheck < checkNodes.length; iCheck++) {
+					var checkNode = checkNodes[iCheck];
+					// dinfo("Found previously executed check: " + checkNode.xml);
+					var checkAttributes = checkNode.attributes;
+					var allAttrFound = true;
+					
+					// Iterate over all attributes of the check node found and
+					// verify that the attribute is found in comparison node.
+					// (Except the result attribute)
+					for (var iAttr=0; iAttr < checkAttributes.length; iAttr++) {
+						var attrFound = false;
+						var checkAttrSettings = checkAttributes.item(iAttr).nodeName;
+
+						if (checkAttrSettings == "result") {
+							attrFound = true;
+						} else {
+							for (var iRefAttr=0; iRefAttr < attributes.length; iRefAttr++) {
+								var checkAttrRef = attributes.item(iRefAttr).nodeName;
+								if (checkAttrRef == checkAttrSettings) {
+									attrFound = true;
+									break;
+								}
+							}
+						}
+
+						// If attribute has not been found in comparison node
+						// Then the node contains different checks.
+						if (attrFound == false) {
+							allAttrFound = false;
+							break;
+						}
+					}
+					
+					// If all attributes were found in original query node then
+					// the check is identical to the one in the settings DB.
+					if (allAttrFound) {
+						if (result == null) {
+							result = new Array();
+						}
+						result.push(checkNode);
+					}
+				}
+			}
+			if (result != null) {
+				dinfo("Found " + result.length + " previously executed checks.");
+			} else {
+				dinfo("Unable to find any previously executed checks with these attributes.");
+			}
+		}
+	}
+	return result;
+}
+
+
+/**
  * Returns a list of package nodes (Array object) which have been scheduled for
  * removal but are not removed due to the /noremove flag.
  * 
@@ -7118,8 +7332,13 @@ function sortSettings() {
 	// sort current setting nodes
 	var sortedPackages = sortPackageNodes(getSettingNodes(), "NAME", 1);
 
+	// Get setting checks.
+	var settingsChecks = getSettingsCheckResults();
+	
 	// create new (empty) settings node
 	var sortedSettings = createSettings();
+	sortedSettings.appendChild(settingsChecks);
+	
 	// use this settings node
 	setSettings(sortedSettings, false);
 
@@ -7518,6 +7737,17 @@ function loadXml(xmlPath, xmlDirectory, type) {
 				for (var iDocumentNode=0; iDocumentNode < documentNodes.length; iDocumentNode++) {
 					xmlRoot.appendChild(documentNodes[iDocumentNode]);
 				}
+			}
+		}
+	}
+	// In local (non-remote) mode the settings database read shall be reset in
+	// order to assure to re-build the cached check-results.
+	if (xmlType != null && xmlType == "settings" && getQueryMode() != "remote" ) {
+		var documentElement = xmlDocument.documentElement;
+		if (documentElement != null) {
+			var checkResultsNode = documentElement.selectSingleNode("checkResults");
+			if (checkResultsNode != null) {
+				documentElement.removeChild(checkResultsNode);
 			}
 		}
 	}
@@ -8389,6 +8619,16 @@ function parseArguments(argv) {
 	// Parse path to settings file.
 	if (argn.Item("settings") != null) {
 		setSettingsPath(argn.Item("settings"));
+	}
+	
+	// Evaluate query mode.
+	if (argn.Item("query") != null) {
+		// Read query mode.
+		setQueryMode(argn.Item("queryMode"));
+
+		if (getQueryMode() == "remote") {
+			dinfo("Query mode: remote");
+		}
 	}
 }
 
