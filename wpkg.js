@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC43";
+var WPKG_VERSION = "1.2.1-RC44";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -1043,14 +1043,19 @@ function checkCondition(checkNode) {
 	// In remote mode try to verify the check using cached check results in
 	// settings database.
 	if (getQueryMode() == "remote") {
-		var result = getSettingsCheckResult(checkNode);
-		if (result == null) {
-			error("Result of check of type '" + checkType + "' with condition '" +
-					checkCond + "', path '" + checkPath + "' and value '" +
-					checkValue + "' is missing in settings database.");
-			return false;
+		// Logical checks shall be evaluated as usual.
+		// Only look for previous check results for other types of checks.
+		if (checkType != "logical") {
+			var result = getSettingsCheckResult(checkNode);
+			if (result == null) {
+				error("Result of check of type '" + checkType + "' with condition '" +
+						checkCond + "', path '" + checkPath + "' and value '" +
+						checkValue + "' is missing in settings database. " +
+						"Trying to evaluate locally. Results might be inaccurate");
+			} else {
+				return result;
+			}
 		}
-		return result;
 	}
 	
 	// Sanity check: must have Type set here.
@@ -4552,7 +4557,7 @@ function getProfilePackageInstallDate(packageNode) {
  * profile. This function returns full package nodes.
  *
  * NOTE: Since the profile
- * just contains the package IDs packages referenced within profiles.xml but not
+ * just contains the package IDs referenced within profiles.xml but not
  * existing within the packages database (packages.xml) will not be part of the
  * list.
  * 

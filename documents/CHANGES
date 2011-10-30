@@ -4,7 +4,7 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC43
+WPKG Version: 1.2.1-RC44
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2011-10-30
 Status      : release pending
@@ -90,6 +90,8 @@ Changes/fixes visible to the user:
 - Storing check evaluation results in local settings database for remote use.
 - Fixed replacing of check nodes during WPKG run in local settings file.
 - Improved efficiency when saving check nodes to settings file.
+- Fixed issue when working with wpkg.xml which does not contain check results.
+- Fixed lookup of logical checks in check results in wpkg.xml
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -948,6 +950,16 @@ FIX: Fixed issue when a check is executed twice during the same WPKG run when
      Fixes bug 252. Thanks to Stefan Pendl.
 MOD: Optimized writing of settings (wpkg.xml). Avoiding unneeded sorting if
      just check nodes are added.
+FIX: If previously executed check results cannot be found in wpkg.xml then
+     WPKG will still evaluate the check on local machine if in remote query
+     mode. This will work for "host" type checks but not for others like
+     registry, file, execute etc. The results in this case might be inaccurate
+     and not reflecting the real check evaluation on client side.
+     An error will be printed to the logs in this case.
+     Fixes bug 252. Thanks to Stefan Pendl.
+FIX: Do not try to look up logical checks in previously executed checks in
+     wpkg.xml.
+     Fixes bug 252.
 
 
 Change notes
