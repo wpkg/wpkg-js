@@ -34,7 +34,7 @@
 				installed on local node.
 			</xsd:documentation>
 		</xsd:annotation>
-		<xsd:sequence minOccurs="1" maxOccurs="1">
+		<xsd:choice minOccurs="1" maxOccurs="unbounded">
 			<xsd:sequence minOccurs="0" maxOccurs="1"><xsd:element name="checkResults" type="checkResults">
 	<xsd:annotation>
 		<xsd:documentation>List of executed checks and their results.</xsd:documentation>
@@ -51,7 +51,7 @@
 						<xsd:documentation>Package installed on node.</xsd:documentation>
 					</xsd:annotation></xsd:element>
 			</xsd:choice>
-		</xsd:sequence>
+		</xsd:choice>
 		<xsd:attribute name="hostname" type="xsd:string">
 			<xsd:annotation>
 				<xsd:documentation>

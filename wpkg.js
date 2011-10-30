@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC42";
+var WPKG_VERSION = "1.2.1-RC43";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -940,7 +940,7 @@ function addSettingsNode(packageNode, saveImmediately) {
 	var success = addNode(getSettings(), packageNode);
 	// save settings if remove was successful
 	if (success && saveImmediately) {
-		saveSettings();
+		saveSettings(true);
 	}
 	return success;
 }
@@ -2143,7 +2143,7 @@ function fillSettingsWithInstalled() {
 		}
 	}
 	if (foundPackage) {
-		saveSettings();
+		saveSettings(true);
 	}
 }
 
@@ -4938,8 +4938,8 @@ function addSettingsCheckResult(checkNode, result) {
 		// duplicate entries. Checks might also be executed multiple times (with
 		// potentially different results) and only the last result should be kept.
 		if (previousChecks != null) {
-			for (var i=0; i < previousChecks; i++) {
-				dinfo("Replacing check results of previoous evaluation");
+			for (var i=0; i < previousChecks.length; i++) {
+				dinfo("Replacing check results of previous evaluation");
 				var previousCheck = previousChecks[i];
 				checkResults.removeChild(previousCheck);
 			}
@@ -4956,7 +4956,7 @@ function addSettingsCheckResult(checkNode, result) {
 		checkResults.appendChild(settingsCheckNode);
 	
 		// Save modified settings.
-		saveSettings();
+		saveSettings(false);
 	} catch (e) {
 		error("Unable to add result of check to settings: " + e.message);
 	}
@@ -6774,7 +6774,7 @@ function removeSettingsNode(packageNode, saveImmediately) {
 	}
 	// save settings if remove was successful
 	if (success && saveImmediately) {
-		saveSettings();
+		saveSettings(true);
 	}
 	return success;
 }
@@ -7189,7 +7189,7 @@ function setSettings(newSettings, saveImmediately) {
 	}
 	// save new settings
 	if(saveImmediately) {
-		saveSettings();
+		saveSettings(true);
 	}
 }
 
@@ -8633,11 +8633,20 @@ function parseArguments(argv) {
 }
 
 /**
- * saves settings to file system
+ * Saves settings to file system. Optionally allows sorting of package nodes.
+ * 
+ * @param sort {Boolean} Set to true in order to sort package nodes.
  */
-function saveSettings() {
+function saveSettings(sort) {
+	var sortPackages = true;
+	if (sort != null && sort == false) {
+		sortPackages = false;
+	}
+	
 	dinfo("Saving sorted settings to '" + getSettingsPath() + "'.");
-	sortSettings();
+	if (sortPackages) {
+		sortSettings();
+	}
 	if (getSettingsPath() != null && settings != null) {
 		saveXml(settings, getSettingsPath());
 	} else {

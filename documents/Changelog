@@ -1,6 +1,13 @@
 ===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-10-30, v1.2.1-RC43 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed issue when a check is executed twice during the same WPKG run when
+     replacing check result in settings (wpkg.xml).
+     Fixes bug 252. Thanks to Stefan Pendl.
+MOD: Optimized writing of settings (wpkg.xml). Avoiding unneeded sorting if
+     just check nodes are added.
+
 Changes 2011-10-30, v1.2.1-RC42 by Rainer Meier <r.meier (at) wpkg.org>
 NEW: Added storing results of executed checks in local settings database.
      This allows to fetch the results from wpkg.xml in remote query mode.
