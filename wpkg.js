@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC44";
+var WPKG_VERSION = "1.2.1-RC45";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -8652,7 +8652,8 @@ function saveSettings(sort) {
 	if (sortPackages) {
 		sortSettings();
 	}
-	if (getSettingsPath() != null && settings != null) {
+	// Do not save settings if settings are empty or in remote query mode.
+	if (getSettingsPath() != null && settings != null && getQueryMode() != "remote") {
 		saveXml(settings, getSettingsPath());
 	} else {
 		dinfo("Settings not saved!");

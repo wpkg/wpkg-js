@@ -1,6 +1,13 @@
 ===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-10-31, v1.2.1-RC45 by Rainer Meier <r.meier (at) wpkg.org>
+MOD: Not saving changes to settings (wpkg.xml) in remote query mode. Changes to
+     the settings database might occur if checks are not stored within the
+     given settings database and therefore checks are executed locally on
+     remote node. WPKG will not store the results of such local evaluation in
+     the settings file now.
+
 Changes 2011-10-30, v1.2.1-RC44 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: If previously executed check results cannot be found in wpkg.xml then
      WPKG will still evaluate the check on local machine if in remote query

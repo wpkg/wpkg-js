@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC44
+WPKG Version: 1.2.1-RC45
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-10-30
+Date        : 2011-10-31
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -91,7 +91,8 @@ Changes/fixes visible to the user:
 - Fixed replacing of check nodes during WPKG run in local settings file.
 - Improved efficiency when saving check nodes to settings file.
 - Fixed issue when working with wpkg.xml which does not contain check results.
-- Fixed lookup of logical checks in check results in wpkg.xml
+- Fixed lookup of logical checks in check results in wpkg.xml.
+- Not saving wpkg.xml in remote query mode.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -960,6 +961,11 @@ FIX: If previously executed check results cannot be found in wpkg.xml then
 FIX: Do not try to look up logical checks in previously executed checks in
      wpkg.xml.
      Fixes bug 252.
+MOD: Not saving changes to settings (wpkg.xml) in remote query mode. Changes to
+     the settings database might occur if checks are not stored within the
+     given settings database and therefore checks are executed locally on
+     remote node. WPKG will not store the results of such local evaluation in
+     the settings file now.
 
 
 Change notes
