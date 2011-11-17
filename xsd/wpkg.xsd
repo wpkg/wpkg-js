@@ -668,4 +668,48 @@ http://www.microsoft.com/globaldev/reference/lcid-all.mspx
 			</xsd:annotation>
 		</xsd:attribute>
 	</xsd:attributeGroup>
+
+	<xsd:complexType name="checkHost">
+		<xsd:annotation>
+			<xsd:documentation>
+				Use this type to specify a check for host attributes.
+			</xsd:documentation>
+		</xsd:annotation>
+		<xsd:complexContent>
+            <xsd:restriction base="check">
+				<xsd:attribute name="type" type="xsd:string" fixed="host" use="required">
+					<xsd:annotation>
+						<xsd:documentation>
+							Type of check. Set this tho "host" for host
+							type checks.
+						</xsd:documentation>
+					</xsd:annotation>
+				</xsd:attribute>
+				<xsd:attribute name="condition" use="required">
+					<xsd:annotation>
+						<xsd:documentation>
+							Set condition for host check.
+						</xsd:documentation>
+					</xsd:annotation>
+					<xsd:simpleType>
+						<xsd:restriction base="xsd:string">
+							<xsd:enumeration value="hostname"></xsd:enumeration>
+							<xsd:enumeration value="architecture"></xsd:enumeration>
+							<xsd:enumeration value="os"></xsd:enumeration>
+							<xsd:enumeration value="ipaddresses"></xsd:enumeration>
+							<xsd:enumeration value="domainname"></xsd:enumeration>
+							<xsd:enumeration value="groups"></xsd:enumeration>
+							<xsd:enumeration value="lcid"></xsd:enumeration>
+							<xsd:enumeration value="lcidOS"></xsd:enumeration>
+							<xsd:enumeration value="environment"></xsd:enumeration>
+						</xsd:restriction>
+					</xsd:simpleType>
+				</xsd:attribute>
+				<xsd:attribute name="value" type="xsd:string" use="required">
+					<xsd:annotation>
+						<xsd:documentation>Regular expression to match the condition.</xsd:documentation>
+					</xsd:annotation></xsd:attribute>
+			</xsd:restriction>
+		</xsd:complexContent>
+	</xsd:complexType>
 </xsd:schema>

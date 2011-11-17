@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC45
+WPKG Version: 1.2.1-RC46
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-10-31
+Date        : 2011-11-18
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -93,6 +93,8 @@ Changes/fixes visible to the user:
 - Fixed issue when working with wpkg.xml which does not contain check results.
 - Fixed lookup of logical checks in check results in wpkg.xml.
 - Not saving wpkg.xml in remote query mode.
+- Added checkHost type to wpkg.xsd.
+- Enhanced variable expansion in advanced host check attributes.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -966,6 +968,14 @@ MOD: Not saving changes to settings (wpkg.xml) in remote query mode. Changes to
      given settings database and therefore checks are executed locally on
      remote node. WPKG will not store the results of such local evaluation in
      the settings file now.
+MOD: Added checkHost type to wpkg.xsd to allow strict verification of host type
+     checks.
+NEW: Added variable expansion to advanced host match attributes (variable
+     expansion already worked for "host" type checks).
+     Also WPKG now loads profile and host variables before advanced host
+     matching is applied. So host and profile variables can be used within
+     check expressions.
+     Fixes bug 255. Thanks to Ross Newton.
 
 
 Change notes

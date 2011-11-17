@@ -1,6 +1,16 @@
 ===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-11-18, v1.2.1-RC46 by Rainer Meier <r.meier (at) wpkg.org>
+MOD: Added checkHost type to wpkg.xsd to allow strict verification of host type
+     checks.
+NEW: Added variable expansion to advanced host match attributes (variable
+     expansion already worked for "host" type checks).
+     Also WPKG now loads profile and host variables before advanced host
+     matching is applied. So host and profile variables can be used within
+     check expressions.
+     Fixes bug 255. Thanks to Ross Newton.
+
 Changes 2011-10-31, v1.2.1-RC45 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Not saving changes to settings (wpkg.xml) in remote query mode. Changes to
      the settings database might occur if checks are not stored within the

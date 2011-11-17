@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC45";
+var WPKG_VERSION = "1.2.1-RC46";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -1817,7 +1817,8 @@ function checkHostAttribute(attributeName, expression) {
 		error("Host attribute matching for attribute '" + hostAttribute + "' failed. No expression specified.");
 		return false;
 	}
-	var checkExpression = expression;
+	// Expand environment variables in expressions.
+	var checkExpression = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(expression);
 
 	// Initialize return value.
 	var returnValue = false;
@@ -2696,7 +2697,6 @@ function getHostGroups() {
 	if (hostGroups == null) {
 		hostGroups = new Array();
 		try {
-			hostGroups = new Array();
 			var hostName = getHostname();
 			var domainName = getDomainName();
 			var obj = GetObject("WinNT://" + domainName + "/" + hostName + "$,user") ;
@@ -2955,8 +2955,35 @@ function getHostsApplying() {
 		var hostNodes = getHostNodes();
 
 		// Check each node independently.
-		for (var iHost=0; iHost < hostNodes.length; iHost++){
+		for (var iHost=0; iHost < hostNodes.length; iHost++) {
 			var hostNode = hostNodes[iHost];
+
+			// Check conditions to determine whether the host definition is
+			// applied.
+			var previousEnv = getEnv();
+			var variables = getVariables(hostNode, null);
+
+			// Apply variables to environment.
+			for (var iVariable=0; iVariable < variables.length; iVariable++) {
+				var varDefinition = variables[iVariable];
+				var variableKeys = varDefinition.keys().toArray();
+				for (var iVarKey = 0; iVarKey < variableKeys.length; iVarKey++) {
+					var key = variableKeys[iVarKey];
+					var value = varDefinition.Item(key);
+					setEnv(key, value);
+				}
+			}
+			
+			// Checkthis host node for special conditions.
+			var hostList = new Array();
+			hostList.push(hostNode);
+			hostList = filterConditionalNodes(hostList, true);
+			if (hostList.length < 1) {
+				// Restore environment.
+				loadEnv(previousEnv);
+				// Skipt to next host node.
+				continue;
+			}
 			
 			// Get host name attribute.
 			var hostNameAttribute = getHostNameAttribute(hostNode);
@@ -3053,15 +3080,17 @@ function getHostsApplying() {
 				hostNodesApplying.push(hostNode);
 			}
 			
+			// Restore environment.
+			loadEnv(previousEnv);
 		}
 		
 		// Filter host nodes by matching them to the local host.
-		hostNodesApplying = filterConditionalNodes(hostNodesApplying, isApplyMultiple());
+		// hostNodesApplying = filterConditionalNodes(hostNodesApplying, isApplyMultiple());
 
 		// Matches might have returned multiple matching results. In case of
 		// single-matching mode (default) only the first result shall be
 		// returned
-		if (!isApplyMultiple && hostNodesApplying.length > 1) {
+		if (!isApplyMultiple() && hostNodesApplying.length > 1) {
 			var applyingHostNode = hostNodesApplying[0];
 			hostNodesApplying = new Array();
 			hostNodesApplying.push(applyingHostNode);
@@ -3112,6 +3141,22 @@ function getHostProfiles(hostNode) {
 		}
 	}
 
+	// Load host definition environment (environment might be used in condition
+	// checks.
+	var previousEnv = getEnv();
+	var variables = getVariables(hostNode, null);
+
+	// Apply variables to environment.
+	for (var iVariable=0; iVariable < variables.length; iVariable++) {
+		var varDefinition = variables[iVariable];
+		var variableKeys = varDefinition.keys().toArray();
+		for (var iVarKey = 0; iVarKey < variableKeys.length; iVarKey++) {
+			var key = variableKeys[iVarKey];
+			var value = varDefinition.Item(key);
+			setEnv(key, value);
+		}
+	}
+	
 	var profileNodes = hostNode.selectNodes("profile");
 	if (profileNodes != null) {
 		// Get only dependencies which match the current host.
@@ -3130,6 +3175,9 @@ function getHostProfiles(hostNode) {
 		}
 	}
 
+	// Restore environment.
+	loadEnv(previousEnv);
+	
 	if (profileList.length > 0) {
 		var message = "Profiles applying to the current host:\n";
 		for (var iProfileIndex=0; iProfileIndex<profileList.length; iProfileIndex++) {
@@ -4470,6 +4518,29 @@ function getProfilePackageIDs() {
 	for (var i=0; i < profileArray.length; i++) {
 		profileNode = profileArray[i];
 
+		// Load profile environment.
+		var previousEnv = getEnv();
+
+		// Array to store all variables found.
+		var variables =  new Array();
+
+		// Host variables first...
+		variables = getHostsVariables(variables);
+
+		// Get variables of this profile.
+		variables = getVariables(profileNode, variables);
+
+		// Apply variables to environment.
+		for (var iVariable=0; iVariable < variables.length; iVariable++) {
+			var varDefinition = variables[iVariable];
+			var variableKeys = varDefinition.keys().toArray();
+			for (var iVarKey = 0; iVarKey < variableKeys.length; iVarKey++) {
+				var key = variableKeys[iVarKey];
+				var value = varDefinition.Item(key);
+				setEnv(key, value);
+			}
+		}
+
 		// Fetch packages from profile.
 		var profilePackageNodes = profileNode.selectNodes("package");
 		// Filter out packages which shall not apply to this host
@@ -4530,6 +4601,8 @@ function getProfilePackageIDs() {
 				}
 			}
 		}
+		// Restore environment.
+		loadEnv(previousEnv);
 	}
 
 	return packageIDs;
@@ -9758,17 +9831,17 @@ function isArgSet(argv, arg) {
  * 
  * <pre>
  * [...]
- * saveEnv();
+ * var previousEnv = getEnv();
  * loadPackageEnv(package);
  * // do some actions
- * loadEnv();
+ * loadEnv(previousEnv);
  * </pre>
  *
  * @param packageNode The package definition to load the environment from
  */
 function loadPackageEnv(packageNode) {
 
-	// Dictionary to store 
+	// Array to store all variables found.
 	var variables =  new Array();
 
 	// Host variables first...
