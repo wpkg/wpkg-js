@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC46";
+var WPKG_VERSION = "1.2.1-RC47";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -7732,12 +7732,42 @@ function loadXml(xmlPath, xmlDirectory, type) {
 	for( var i=0; i < filePaths.length; i++) {
 		var filePath = filePaths[i];
 		dinfo("Reading XML file: " + filePath);
-		
+
+		var str = "<?xml version=\"1.0\"?>\r\n";
+		str += "<xsl:stylesheet xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\" xmlns:wpkg=\"" + xmlNamespace + "\" version=\"1.0\">\r\n";
+		str += "    <xsl:output encoding=\"utf-8\" indent=\"yes\" method=\"xml\" version=\"1.0\"/>\r\n";
+		str += "    <xsl:template match=\"/\">\r\n";
+		str += "        <" + "wpkg:" + rootNodeName + ">\r\n";
+		str += "            <xsl:copy-of select=\"document('" +
+								filePath +
+								"')/wpkg:" + rootNodeName + "/child::*\"/>\r\n";
+		str += "            <xsl:copy-of select=\"document('" +
+								filePath +
+								"')/" + rootNodeName + "/child::*\"/>\r\n";
+		str += "        </" + "wpkg:" + rootNodeName + ">\r\n";
+		str += "    </xsl:template>\r\n";
+		str += "</xsl:stylesheet>\r\n";
+
+		var xsl = new ActiveXObject( "Msxml2.DOMDocument.3.0" );
+		xsl.async = false;
+		xsl.validateOnParse = false;
+		xsl.loadXML(str);
+		// dinfo("XML: " + xsl.xml);
+
 		var source = new ActiveXObject("Msxml2.DOMDocument.3.0");
 		source.async = false;
 		source.validateOnParse = false;
-		source.load(filePath);
-
+		try {
+			source.loadXML(source.transformNode(xsl));
+		} catch (e) {
+			var errorMessage = "Error parsing xml '" + filePath + "': " + e.description;
+			if (isQuitOnError()) {
+				throw new Error(errorMessage);
+			} else {
+				error(errorMessage);
+			}
+		}
+		
 		// check if there was an error when loading XML
 		if (source.parseError.errorCode != 0) {
 			var loadError = source.parseError;
@@ -7753,6 +7783,8 @@ function loadXml(xmlPath, xmlDirectory, type) {
 				error(errorMessage);
 			}
 		} else {
+			// dinfo("Loaded: " + source.xml);
+
 			// Verify document structure.
 			if (source.documentElement == null) {
 				var message = "No root element found in '" + filePath + "'.";

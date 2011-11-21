@@ -1,6 +1,15 @@
 ===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-11-21, v1.2.1-RC47 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Re-implemented XSL transforms when reading XML files. This allows some
+     more "special" XML definitions which include content from other files or
+     the use of XML "templating".
+     The implementation might require some more through testing to verify it
+     does not breask any existing package definitions. Especially when using
+     mixed package definition, some using namespaces and others who don't use.
+     Fixes bug 257. Thanks to Falko Trojahn.
+
 Changes 2011-11-18, v1.2.1-RC46 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Added checkHost type to wpkg.xsd to allow strict verification of host type
      checks.

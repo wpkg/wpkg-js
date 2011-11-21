@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC46
+WPKG Version: 1.2.1-RC47
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-11-18
+Date        : 2011-11-21
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -95,6 +95,7 @@ Changes/fixes visible to the user:
 - Not saving wpkg.xml in remote query mode.
 - Added checkHost type to wpkg.xsd.
 - Enhanced variable expansion in advanced host check attributes.
+- Re-introduced XSLT processing during XML read.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -976,6 +977,13 @@ NEW: Added variable expansion to advanced host match attributes (variable
      matching is applied. So host and profile variables can be used within
      check expressions.
      Fixes bug 255. Thanks to Ross Newton.
+FIX: Re-implemented XSL transforms when reading XML files. This allows some
+     more "special" XML definitions which include content from other files or
+     the use of XML "templating".
+     The implementation might require some more through testing to verify it
+     does not breask any existing package definitions. Especially when using
+     mixed package definition, some using namespaces and others who don't use.
+     Fixes bug 257. Thanks to Falko Trojahn.
 
 
 Change notes
