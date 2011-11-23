@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC47
+WPKG Version: 1.2.1-RC48
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2011-11-21
+Date        : 2011-11-23
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -96,6 +96,10 @@ Changes/fixes visible to the user:
 - Added checkHost type to wpkg.xsd.
 - Enhanced variable expansion in advanced host check attributes.
 - Re-introduced XSLT processing during XML read.
+- Fixed WPKG exit due to invalid regular expression in hosts definition.
+- Fixed losing of host information in settings.
+- Added XML name space to settings file.
+- Added XML processing information to settings file.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -984,6 +988,13 @@ FIX: Re-implemented XSL transforms when reading XML files. This allows some
      does not breask any existing package definitions. Especially when using
      mixed package definition, some using namespaces and others who don't use.
      Fixes bug 257. Thanks to Falko Trojahn.
+FIX: Fixed invalid regular expression in host matching (within hosts.xml) would
+     exit WPKG. Now a warning about invalid expression is printed.
+FIX: Fixed lost host information in settings (wpkg.xml) due to applied XML
+     transforms. Bug was introduced in transforms processing added due to
+     request in bug 257. Thanks to Stefan Pendl for reporting.
+NEW: Using correct name space in settings (wpkg.xml) written locally.
+NEW: Added proper processing information to settings (wpkg.xml).
 
 
 Change notes

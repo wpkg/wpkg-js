@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC47";
+var WPKG_VERSION = "1.2.1-RC48";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -2019,7 +2019,7 @@ function createProfiles() {
  * @return new settings node
  */
 function createSettings() {
-	var newSettings = createXml("wpkg");
+	var newSettings = createXml("wpkg:wpkg", namespaceSettings);
 	if (settingsHostInfo) {
 		// Add host attributes.
 		// NOTE: These attributes are currently not used by WPKG but might be
@@ -3065,10 +3065,15 @@ function getHostsApplying() {
 
 					// If we still got no match with, then try regular expression matching.
 					if (!ipMatchSuccess) {
-						var hostNameAttributeMatcher = new RegExp("^" + hostNameAttribute + "$", "i");
-
-						if (hostNameAttributeMatcher.test(getHostname()) == true) {
-							hostNodesApplying.push(hostNode);
+						try {
+							var hostNameAttributeMatcher = new RegExp("^" + hostNameAttribute + "$", "i");
+	
+							if (hostNameAttributeMatcher.test(getHostname()) == true) {
+								hostNodesApplying.push(hostNode);
+							}
+						} catch (e) {
+							warning("Invalid regular expression for host name matching: '" +
+									hostNameAttribute + "'.");
 						}
 					}
 				}
@@ -5008,7 +5013,7 @@ function addSettingsCheckResult(checkNode, result) {
 
 		// Check if there is already a check with the same attributes.
 		var previousChecks = getSettingsCheck(settingsCheckNode);
-	
+
 		// Fetching checkResults node from settings.
 		var checkResults = getSettingsCheckResults();
 	
@@ -7571,6 +7576,8 @@ function saveXml(root, path) {
 	}
 	dinfo("Saving XML : " + path);
 	var xmlDoc = new ActiveXObject("Msxml2.DOMDocument.3.0");
+	var processing = xmlDoc.createProcessingInstruction("xml", "version='1.0' encoding='UTF-8'");
+	xmlDoc.insertBefore(processing, xmlDoc.firstChild);
 	xmlDoc.appendChild(root);
 	if (xmlDoc.save(path)) {
 		throw new Error(0, "Could not save XML document to " + path);
@@ -7651,7 +7658,9 @@ function loadXml(xmlPath, xmlDirectory, type) {
 		switch (xmlType) {
 		case "settings":
 			rootNodeName = "wpkg";
-			childElementNodeName = "package";
+			// childElementNodeName = "package";
+			// Multiple child nodes (packages and check results).
+			childElementNodeName = null;
 			xmlNamespace = namespaceSettings;
 			break;
 
@@ -7733,6 +7742,11 @@ function loadXml(xmlPath, xmlDirectory, type) {
 		var filePath = filePaths[i];
 		dinfo("Reading XML file: " + filePath);
 
+		// Read XML file from file system.
+		var xsl = new ActiveXObject("Msxml2.DOMDocument.3.0");
+		xsl.async = false;
+		xsl.validateOnParse = false;
+		/*
 		var str = "<?xml version=\"1.0\"?>\r\n";
 		str += "<xsl:stylesheet xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\" xmlns:wpkg=\"" + xmlNamespace + "\" version=\"1.0\">\r\n";
 		str += "    <xsl:output encoding=\"utf-8\" indent=\"yes\" method=\"xml\" version=\"1.0\"/>\r\n";
@@ -7748,12 +7762,12 @@ function loadXml(xmlPath, xmlDirectory, type) {
 		str += "    </xsl:template>\r\n";
 		str += "</xsl:stylesheet>\r\n";
 
-		var xsl = new ActiveXObject( "Msxml2.DOMDocument.3.0" );
-		xsl.async = false;
-		xsl.validateOnParse = false;
 		xsl.loadXML(str);
-		// dinfo("XML: " + xsl.xml);
+		*/
+		xsl.load(filePath);
+		// dinfo("XSLT: " + xsl.xml);
 
+		// Apply transforms.
 		var source = new ActiveXObject("Msxml2.DOMDocument.3.0");
 		source.async = false;
 		source.validateOnParse = false;
@@ -8748,20 +8762,29 @@ function parseArguments(argv) {
  * @param sort {Boolean} Set to true in order to sort package nodes.
  */
 function saveSettings(sort) {
+	if (getQueryMode() == "remote") {
+		// Do not save settings in remote qurey mode.
+		dinfo("Skipping settings save: Remote query mode enabled.");
+		return;
+	}
+
 	var sortPackages = true;
 	if (sort != null && sort == false) {
 		sortPackages = false;
 	}
 	
-	dinfo("Saving sorted settings to '" + getSettingsPath() + "'.");
 	if (sortPackages) {
+		dinfo("Saving sorted settings to '" + getSettingsPath() + "'." + sort);
 		sortSettings();
+	} else {
+		dinfo("Saving unsorted settings to '" + getSettingsPath() + "'." + sort);
 	}
+
 	// Do not save settings if settings are empty or in remote query mode.
-	if (getSettingsPath() != null && settings != null && getQueryMode() != "remote") {
+	if (getSettingsPath() != null && settings != null) {
 		saveXml(settings, getSettingsPath());
 	} else {
-		dinfo("Settings not saved!");
+		dinfo("Settings not saved! Either settings are empty or path is not set.");
 	}
 }
 
@@ -9922,6 +9945,7 @@ function loadEnv(environment) {
 		var key = splitEnv[0];
 		if (key != null && key != "") {
 			if (environment.Exists(key)) {
+				// dinfo("Setting environment variable '" + key + "' to value '" + environment(key) + "'.");
 				procEnv(key) = environment(key);
 				// yields warning in my IDE:
 				// procEnv.Remove(key);

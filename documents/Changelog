@@ -1,6 +1,15 @@
 ===============================================================================
 = CHANGES FOR 1.2 release
 ===============================================================================
+Changes 2011-11-23, v1.2.1-RC48 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed invalid regular expression in host matching (within hosts.xml) would
+     exit WPKG. Now a warning about invalid expression is printed.
+FIX: Fixed lost host information in settings (wpkg.xml) due to applied XML
+     transforms. Bug was introduced in transforms processing added due to
+     request in bug 257. Thanks to Stefan Pendl for reporting.
+NEW: Using correct name space in settings (wpkg.xml) written locally.
+NEW: Added proper processing information to settings (wpkg.xml).
+
 Changes 2011-11-21, v1.2.1-RC47 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Re-implemented XSL transforms when reading XML files. This allows some
      more "special" XML definitions which include content from other files or
