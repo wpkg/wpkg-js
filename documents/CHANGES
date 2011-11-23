@@ -4,7 +4,7 @@
 
 Change notes
 ============
-WPKG Version: 1.2.1-RC48
+WPKG Version: 1.2.1-RC49
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2011-11-23
 Status      : release pending
@@ -100,6 +100,7 @@ Changes/fixes visible to the user:
 - Fixed losing of host information in settings.
 - Added XML name space to settings file.
 - Added XML processing information to settings file.
+- Fixed minor typo in error message about invalid XML structure loaded.
 
 FIX: Fixed another issue that specifying a command which could not be executed
      (for example if the specified target did not exist) caused WPKG to report
@@ -995,6 +996,7 @@ FIX: Fixed lost host information in settings (wpkg.xml) due to applied XML
      request in bug 257. Thanks to Stefan Pendl for reporting.
 NEW: Using correct name space in settings (wpkg.xml) written locally.
 NEW: Added proper processing information to settings (wpkg.xml).
+FIX: Fixed minor typo in error message about invalid XML structure loaded.
 
 
 Change notes

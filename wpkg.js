@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.2.1-RC48";
+var WPKG_VERSION = "1.2.1-RC49";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -7823,7 +7823,7 @@ function loadXml(xmlPath, xmlDirectory, type) {
 			if (rootNodeName != null && rootNodeName != rootElementName) {
 				// Element does not match expected root element name.
 				var message = "Invalid XML structure found. Root element '" +
-						rootElementName + "' does not match expexted element name of '" +
+						rootElementName + "' does not match expected element name of '" +
 						rootNodeName + "'.";
 				if (isQuitOnError()) {
 					throw new Error(message);
