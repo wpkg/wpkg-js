@@ -4,6 +4,24 @@
 
 Change notes
 ============
+WPKG Version: 1.3.1-RC1
+Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
+Date        : 2011-12-09
+Status      : release pending
+
+Changes/fixes visible to the user:
+- Disable generating "Legend" in XSD documentation.
+- Fixed environment variable expansion in settings_file_path.
+
+MOD: Disable "Legend" in XSD documentation as it's not meaningful to WPKG.
+FIX: Fixed environment variable expansion in settings_file_path parameter
+     within config.xml. Functionality has been lost when introducing [HOSTNAME]
+     and [PROFILE] expansion in settings file name.
+     Thanks to Daniel Rickenbacher for reporting.
+
+
+Change notes
+============
 WPKG Version: 1.3.0
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2011-12-08

@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.3.0";
+var WPKG_VERSION = "1.3.1-RC1";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -4935,7 +4935,8 @@ function getSettingsPath() {
 			var SystemFolder = 1;
 			settings_file_path = fso.GetSpecialFolder(SystemFolder);
 		}
-		settings_file = settings_file_path + "\\" + settings_file_name;
+		var settingsFullPath = settings_file_path + "\\" + settings_file_name;
+		setSettingsPath(settingsFullPath);
 		settings_file_processed = false;
 	}
 
@@ -4968,6 +4969,7 @@ function getSettingsPath() {
 		if (hostnameExp.test(settings_file) == true) {
 			settings_file = settings_file.replace(hostnameExp, getHostname());
 		}
+		settings_file_processed  = true;
 	}
 
 	return settings_file;
@@ -8774,10 +8776,10 @@ function saveSettings(sort) {
 	}
 	
 	if (sortPackages) {
-		dinfo("Saving sorted settings to '" + getSettingsPath() + "'." + sort);
+		dinfo("Saving sorted settings to '" + getSettingsPath() + ".");
 		sortSettings();
 	} else {
-		dinfo("Saving unsorted settings to '" + getSettingsPath() + "'." + sort);
+		dinfo("Saving unsorted settings to '" + getSettingsPath() + "'.");
 	}
 
 	// Do not save settings if settings are empty or in remote query mode.
