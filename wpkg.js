@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.3.1-RC1";
+var WPKG_VERSION = "1.3.1-RC2";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -1888,10 +1888,9 @@ function checkHostAttribute(attributeName, expression) {
 						var envValueRead = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(expandString);
 						
 						if (envValueRead == expandString) {
-							// Environment variable is not defined, match failed.
-							dinfo("Required environment not matched. Environment variable '" + envKey + "' not defined.");
-							returnValue = false;
-							break;
+							// Environment variable is not defined.
+							dinfo("Environment variable " + envKey + " is not defined, comparing to empty string.");
+							envValueRead = "";
 						}
 
 						// All following values are belonging to the value.
@@ -2964,15 +2963,7 @@ function getHostsApplying() {
 			var variables = getVariables(hostNode, null);
 
 			// Apply variables to environment.
-			for (var iVariable=0; iVariable < variables.length; iVariable++) {
-				var varDefinition = variables[iVariable];
-				var variableKeys = varDefinition.keys().toArray();
-				for (var iVarKey = 0; iVarKey < variableKeys.length; iVarKey++) {
-					var key = variableKeys[iVarKey];
-					var value = varDefinition.Item(key);
-					setEnv(key, value);
-				}
-			}
+			setEnvironmentList(variables);
 			
 			// Checkthis host node for special conditions.
 			var hostList = new Array();
@@ -3152,15 +3143,7 @@ function getHostProfiles(hostNode) {
 	var variables = getVariables(hostNode, null);
 
 	// Apply variables to environment.
-	for (var iVariable=0; iVariable < variables.length; iVariable++) {
-		var varDefinition = variables[iVariable];
-		var variableKeys = varDefinition.keys().toArray();
-		for (var iVarKey = 0; iVarKey < variableKeys.length; iVarKey++) {
-			var key = variableKeys[iVarKey];
-			var value = varDefinition.Item(key);
-			setEnv(key, value);
-		}
-	}
+	setEnvironmentList(variables);
 	
 	var profileNodes = hostNode.selectNodes("profile");
 	if (profileNodes != null) {
@@ -4526,25 +4509,13 @@ function getProfilePackageIDs() {
 		// Load profile environment.
 		var previousEnv = getEnv();
 
-		// Array to store all variables found.
-		var variables =  new Array();
+		// Get profile variables and set environment.
+		var profileVariables = getVariables(profileNode, null);
+		setEnvironmentList(profileVariables);
 
-		// Host variables first...
-		variables = getHostsVariables(variables);
-
-		// Get variables of this profile.
-		variables = getVariables(profileNode, variables);
-
-		// Apply variables to environment.
-		for (var iVariable=0; iVariable < variables.length; iVariable++) {
-			var varDefinition = variables[iVariable];
-			var variableKeys = varDefinition.keys().toArray();
-			for (var iVarKey = 0; iVarKey < variableKeys.length; iVarKey++) {
-				var key = variableKeys[iVarKey];
-				var value = varDefinition.Item(key);
-				setEnv(key, value);
-			}
-		}
+		// Get host variables (can make use of profile variables)
+		var hostsVariables = getHostsVariables(null);
+		setEnvironmentList(hostsVariables);
 
 		// Fetch packages from profile.
 		var profilePackageNodes = profileNode.selectNodes("package");
@@ -9898,29 +9869,20 @@ function isArgSet(argv, arg) {
  */
 function loadPackageEnv(packageNode) {
 
-	// Array to store all variables found.
-	var variables =  new Array();
+	// Load package variables and define them in the environemnt.
+	// This allows them to be used within profile and host definition.
+	var packageVariables = getPackageVariables(packageNode, null);
+	setEnvironmentList(packageVariables);
 
-	// Host variables first...
-	variables = getHostsVariables(variables);
+	// Now load the profile environment which can use package variables and is
+	// allowed to override package variables.
+	var profileVariables = getProfileVariables(null);
+	setEnvironmentList(profileVariables);
 
-	// ...then profile variables...
-	variables = getProfileVariables(variables);
-
-	// ...and lastly package variables.
-	variables = getPackageVariables(packageNode, variables);
-
-	// Apply variables to environment.
-	for (var iVariable=0; iVariable < variables.length; iVariable++) {
-		var varDefinition = variables[iVariable];
-		var variableKeys = varDefinition.keys().toArray();
-		for (var iVarKey = 0; iVarKey < variableKeys.length; iVarKey++) {
-			var key = variableKeys[iVarKey];
-			var value = varDefinition.Item(key);
-			dinfo("Setting variable: '" + key + "=" + value + "'.");
-			setEnv(key, value);
-		}
-	}
+	// Now load the host environment wchih can use package and profile
+	// variables and is allowed to override those.
+	var hostsVariables = getHostsVariables(null);
+	setEnvironmentList(hostsVariables);
 }
 
 /**
@@ -10277,6 +10239,23 @@ function getEnv() {
 	return currentEnvironment;
 }
 
+/**
+ * Set environment variables from an array of dictionary objects.
+ * @param array Array of dictionary objects.
+ *           Each of them defining a variable (name => value).
+ */
+function setEnvironmentList(environmentList) {
+	// Apply variables to environment.
+	for (var iVariable=0; iVariable < environmentList.length; iVariable++) {
+		var varDefinition = environmentList[iVariable];
+		var variableKeys = varDefinition.keys().toArray();
+		for (var iVarKey = 0; iVarKey < variableKeys.length; iVarKey++) {
+			var key = variableKeys[iVarKey];
+			var value = varDefinition.Item(key);
+			setEnv(key, value);
+		}
+	}
+}
 
 /**
  * Set an environment variable in the current script environment.
