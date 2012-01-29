@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.3.1-RC2
+WPKG Version: 1.3.1-RC3
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2012-01-26
+Date        : 2012-01-29
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -15,6 +15,9 @@ Changes/fixes visible to the user:
 - Reverted variable evaluation to pre WPKG-1.3 order.
 - Allow using of lower level variables in higher priority levels.
 - Allow check for empty/undefined variables.
+- Extra spaces in hosts.xml removed.
+- Extra spaces in profiles.mxl removed.
+- Grammar, spelling and whitespace in wpkg.js fixed (non-functional).
 
 MOD: Disable "Legend" in XSD documentation as it's not meaningful to WPKG.
 FIX: Fixed environment variable expansion in settings_file_path parameter
@@ -44,7 +47,7 @@ NEW: WPKG does not immediately abort conditional comparison if environment host
 
      <variable name="MY_VAR" value="true">
        <condition>
-         <check type="host" condition="environment" value="MY_VAR=^$"
+         <check type="host" condition="environment" value="MY_VAR=^$" />
        </condition>
      </variable>
      
@@ -52,7 +55,13 @@ NEW: WPKG does not immediately abort conditional comparison if environment host
      such a declaration is used in hosts or profile definition it allows to
      define a variable only if it's not defined on package level already.
      Fixes bug 262. Thanks to Kalyniak Oleksandr for report and discussion.
-
+FIX: Fixed extraneous trailing space in hosts.xml.
+     Fixes Bug 263. Thanks to Urs Rau.
+FIX: Fixed extraneous trailing space in profiles.xml.
+     Fixes Bug 263. Thanks to Urs Rau.
+FIX: Fixed spelling and whitespace issues (cosmetic fixes, no functional
+     impact) in wpkg.js.
+     Fixes Bug 264. Thanks to Urs Rau.
 
 Change notes
 ============

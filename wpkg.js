@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.3.1-RC2";
+var WPKG_VERSION = "1.3.1-RC3";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -22,7 +22,7 @@ var message = "" +
 "Command Line Switches \n" +
 "===================== \n" +
 "Note: These command line switches overwrite parameters within config.xml. For \n" +
-"example the /quiet flag overwrites an eventually present quiet parameter within \n" +
+"example the /quiet flag overrides a possibly present quiet parameter within \n" +
 "config.xml. \n" +
 "Usually you should specify as few parameters as possible since changing \n" +
 "config.xml on the server might be much easier than changing all client-side \n" +
@@ -41,7 +41,7 @@ var message = "" +
 "	options are: \n" +
 "\n" +
 "	a - Query all packages (includes installed packages and package database). \n" +
-"	x - List packages which are not installed but in package database. \n" +
+"	x - List packages which are not installed but are in package database. \n" +
 "	i - List all packages which are currently installed. \n" +
 "	I - List packages which are about to be installed during synchronization. \n" +
 "	u - List packages which are about to be upgraded during synchronization. \n" +
@@ -359,7 +359,7 @@ var hosts_file_name = "hosts.xml";
 /**
  * specify if manually installed packages should be kept during synchronization
  * true: keep manually installed packages false: remove any manually installed
- * package which does not belong to the profile
+ * packages which do not belong to the profile
  */
 var keepManual = true;
 
@@ -390,9 +390,9 @@ var sendStatus = false;
 var noUpgradeBeforeRemove = false;
 
 /**
- * use the following values: Log level is defined as a bitmask. Just add sum up
- * the values of each log severity you would like to include within the log file
- * and add this value to your config.xml or specify it at /logLevel:<num>.
+ * use the following values: Log level is defined as a bitmask. Just add up the 
+ * values of each log severity you would like to include within the log file and
+ * add this value to your config.xml or specify it as /logLevel:<num>.
  *
  * Specify 0 to disable logging.
  * 
@@ -462,17 +462,17 @@ var applyMultiple = false;
 var noDownload = false;
 
 /**
- * Allows to disable insert of host attributes to local settings DB. This is
- * handy for testing as the current test-suite compares the local wpkg.xml
+ * Allows to disable inserting of host attributes to local settings DB. This 
+ * is handy for testing as the current test-suite compares the local wpkg.xml
  * database and the file will look different on all test machines if these
- * attribute are present. This setting might be removed if all test-cases
+ * attributes are present. This setting might be removed if all test-cases
  * are adapted.
  */
 var settingsHostInfo = true;
 
 /**
  * Query mode. In order to "simulate" the result of a query on a system on
- * anohter (remote-) system you can set queryMode to "remote". This will
+ * another (remote-) system you can set queryMode to "remote". This will
  * disable package checks because they will not return the same results on a
  * remote system.
  */
@@ -507,7 +507,7 @@ var was_notified = false;
 
 /**
  * holds a list of packages which have been installed during this execution this
- * is used to prevent dependency packages without checks and always execution to
+ * is used to prevent package dependencies without checks and "always execute" to
  * be executed several times as well as preventing infinite- loops on recursive
  * package installation.
  */
@@ -557,7 +557,7 @@ var profilePackageNodes = null;
 /** stores the locale ID (LCID) which applies for the local executing user */
 var LCID = null;
 
-/** stores the locale ID (LCID) which applies for the local machine */
+/** stores the host locale ID of the OS (LCID) which applies for the local machine */
 var LCIDOS = null;
 
 /** caches the language node applying to the current system locale */
@@ -631,7 +631,7 @@ var x64 = null;
 /** Stores variables assigned to host definitions applying to current host */
 var hostsVariables = null;
 
-/** Stores variables from profiles assigned to current hsot */
+/** Stores variables from profiles assigned to current host */
 var profilesVariables = null;
 
 /***********************************************************************************************************************
@@ -1114,7 +1114,7 @@ function checkCondition(checkNode) {
 			// string within the 'value' attribute
 			var readValue = getRegistryValue(checkPath);
 
-			// check if value is eventually null (non-existing)
+			// check if value is possibly null (non-existing)
 			if (readValue == null) {
 				// the path might have to be expanded
 				readValue = getRegistryValue(checkPathExpanded);
@@ -1125,7 +1125,7 @@ function checkCondition(checkNode) {
 				}
 				dinfo("The expanded registry path '" + checkPathExpanded + "' could be read.");
 			} else {
-				dinfo("The registry path '" + checkPath+ "' could be read.");
+				dinfo("The registry path '" + checkPath + "' could be read.");
 			}
 
 			// try treating the value as array
@@ -1915,7 +1915,7 @@ function checkHostAttribute(attributeName, expression) {
 							// Check next value. All of them need to be true.
 							continue;
 						} else {
-							dinfo("Required environment dit not match. Environment variable '" + envKey +
+							dinfo("Required environment did not match. Environment variable '" + envKey +
 									"' with value '" + envValueRead + "' does not match '" + envValue + "'.");
 							returnValue = false;
 							break;
@@ -2086,7 +2086,7 @@ function downloadAll(downloadNodes) {
 }
 
 /**
- * Removes eventually existing temporary downloads of the specified XML node
+ * Removes possibly existing temporary downloads of the specified XML node
  * 
  * @param downloadNode
  *            XML node which contains the download definition to clean
@@ -3273,7 +3273,7 @@ function getLocalizedString(stringID) {
 		languageNode = createXml("language");
 	}
 
-	// try to find node matching the requested sting id
+	// try to find node matching the requested string id
 	var stringNode = languageNode.selectSingleNode("string[@id='" + stringID + "']");
 	if (stringNode != null) {
 		return stringNode.text;
@@ -3468,7 +3468,7 @@ function getChecks(xmlNode) {
 	/*
 	var checkNodes = xmlNode.selectNodes("wpkg:check");
 	if (checkNodes.length <= 0) {
-		// Maybe amespace was wrongly specified.
+		// Maybe namespace was wrongly specified.
 		// Try default namespace.
 		checkNodes = xmlNode.selectNodes("check");
 	}
@@ -3877,7 +3877,7 @@ function getPackageNodeFromAnywhere(packageID) {
 		// try to get package node from local settings
 		var packageSettingsNode = getSettingNode(packageID);
 
-		// if no package definition has been found jet the package is not
+		// if no package definition has been found yet the package is not
 		// installed
 		if(packageSettingsNode != null) {
 			// Check if the package has been manually installed.
@@ -4912,7 +4912,7 @@ function getSettingsPath() {
 	}
 
 	if (!settings_file_processed) {
-		// Check whether [PROFILE] epxression was used and repace it.
+		// Check whether [PROFILE] epxression was used and replace it.
 		var profileExp = new RegExp("\\[PROFILE\\]", "g");
 		if (profileExp.test(settings_file) == true) {
 			// This will throw an error if profile is not available yet.
@@ -5363,7 +5363,7 @@ function installPackage(packageNode) {
 					installType = typeInstall;
 
 					// Still set success to true since the package seems to be
-					// installed properly (check succeed).
+					// installed properly (check succeeded).
 					success = true;
 
 				} else {
@@ -6100,7 +6100,7 @@ function queryHostInformation() {
 
 
 /**
- * Query and print host information fread from settings file. This requires
+ * Query and print host information read from settings file. This requires
  * that host information is available in settings file. You must have
  * settingsHostInfo enabled in your configuration.
  */
@@ -6978,7 +6978,7 @@ function setHostProfile(hostNode, profileID) {
  * Set a new hosts node
  * 
  * @param newHosts
- *            the new hosts XML node to be used fro now on
+ *            the new hosts XML node to be used from now on
  */
 function setHosts(newHosts) {
 	hosts = newHosts;
@@ -7250,7 +7250,7 @@ function setSettings(newSettings, saveImmediately) {
 }
 
 /**
- * Set path to local settings file (locak package database).
+ * Set path to local settings file (local package database).
  * The path might contain environment variables as well as the following
  * expressions:
  *	 [HOSTNAME]  Replaced by the executing hostname.
@@ -7276,7 +7276,7 @@ function setSettingsPath(path) {
  * aware that a system change has been done.
  * 
  * @return returns current system change status (always true after this method
- *         has been called
+ *         has been called)
  */
 function setSystemChanged() {
 	systemChanged = true;
@@ -7596,7 +7596,7 @@ function createXml(root, rootNS) {
  *            optional path to XML file to be loaded, specify null if you do not
  *            want to load from XML file
  * @param xmlDirectory
- *            optional path to directory where XML file(s) might can be found.
+ *            optional path to directory where XML file(s) might be found.
  *            Specify null if you do not want to read from a directory.
  * @param type
  *            optional, type of XML to be loaded. If type is specified some
@@ -9201,7 +9201,7 @@ function concatenateDictionary(dictionary1, dictionary2) {
 			var key = dictKeys[iDictKey];
 			var value = dictionary.Item(key);
 	
-			// remove eventually existing variable
+			// remove possibly existing variable
 			// I don't like to use
 			// variables.Item(variableName)=variableValue;
 			// because my IDE/parser treats it as an error:
@@ -9879,7 +9879,7 @@ function loadPackageEnv(packageNode) {
 	var profileVariables = getProfileVariables(null);
 	setEnvironmentList(profileVariables);
 
-	// Now load the host environment wchih can use package and profile
+	// Now load the host environment which can use package and profile
 	// variables and is allowed to override those.
 	var hostsVariables = getHostsVariables(null);
 	setEnvironmentList(hostsVariables);
@@ -10615,7 +10615,7 @@ function versionCompare(a, b) {
 					result = BNEWER;
 					break;
 				} else if (numCharSplitA.length > numCharSplitB.length) {
-					// version a seems to be higher
+					// version A seems to be higher
 					result = ANEWER;
 					break;
 				}

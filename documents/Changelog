@@ -1,6 +1,15 @@
 ===============================================================================
 = CHANGES FOR 1.3.1 release
 ===============================================================================
+Changes 2012-01-29, v1.3.1-RC3 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed extraneous trailing space in hosts.xml.
+     Fixes Bug 263. Thanks to Urs Rau.
+FIX: Fixed extraneous trailing space in profiles.xml.
+     Fixes Bug 263. Thanks to Urs Rau.
+FIX: Fixed spelling and whitespace issues (cosmetic fixes, no functional
+     impact) in wpkg.js.
+     Fixes Bug 264. Thanks to Urs Rau.
+
 Changes 2012-01-26, v1.3.1-RC2 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Reverted variable evaluation order to pre WPKG-1.3 behavior. Now profile
      variables are allowed to override package variables and host variables
@@ -25,7 +34,7 @@ NEW: WPKG does not immediately abort conditional comparison if environment host
 
      <variable name="MY_VAR" value="true">
        <condition>
-         <check type="host" condition="environment" value="MY_VAR=^$"
+         <check type="host" condition="environment" value="MY_VAR=^$" />
        </condition>
      </variable>
      
