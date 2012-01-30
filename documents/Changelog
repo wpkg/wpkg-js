@@ -1,6 +1,10 @@
 ===============================================================================
 = CHANGES FOR 1.3.1 release
 ===============================================================================
+Changes 2012-01-30, v1.3.1-RC4 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed bug in config.xsd. Unable to validate config.xml using config.xsd.
+     Thanks to Urs Rau.
+
 Changes 2012-01-29, v1.3.1-RC3 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed extraneous trailing space in hosts.xml.
      Fixes Bug 263. Thanks to Urs Rau.
