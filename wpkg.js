@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.3.1-RC4";
+var WPKG_VERSION = "1.3.1-RC5";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -5476,7 +5476,7 @@ function installPackage(packageNode) {
 			var downloadNodes = getDownloads(packageNode, null);
 			// Append downloads from command node.
 			for (var iCommands = 0; iCommands < cmds.length; iCommands++) {
-				var commandNode = cmds[iCommands ];
+				var commandNode = cmds[iCommands];
 				getDownloads(commandNode, downloadNodes);
 			}
 
@@ -6487,17 +6487,17 @@ function removePackage(packageNode) {
 				try {
 					info("Removing " + packageName + " (" + packageID + ")...");
 
-					// select command lines to remove
-					var cmds = getPackageCmdRemove(packageNode, null);
-
 					// set package specific environment
 					loadPackageEnv(packageNode);
+
+					// select command lines to remove
+					var cmds = getPackageCmdRemove(packageNode, null);
 
 					// Get downloads from package node (if any).
 					var downloadNodes = getDownloads(packageNode, null);
 					// Append downloads from command node.
 					for (var iCommand = 0; iCommand < cmds.length; iCommand++) {
-						var commandNode = cmds[iCommand ];
+						var commandNode = cmds[iCommand];
 						getDownloads(commandNode, downloadNodes);
 					}
 
