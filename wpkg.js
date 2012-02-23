@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.3.1-RC5";
+var WPKG_VERSION = "1.3.1-RC6";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -8031,11 +8031,26 @@ function initialize() {
 	if (!isWeb) {
 		// Append the settings file names to the end of the base path.
 		packages_file = fso.BuildPath(base, packages_file_name);
+		if (!fso.FileExists(packages_file)) {
+			dinfo("Combined package database does not exist, skipping '" + packages_file + "'.");
+			packages_file = null;
+		}
 		var packages_folder = fso.BuildPath(base, "packages");
+
 		profiles_file = fso.BuildPath(base, profiles_file_name);
+		if (!fso.FileExists(profiles_file)) {
+			dinfo("Combined profiles database does not exist, skipping '" + packages_file + "'.");
+			profiles_file = null;
+		}
 		var profiles_folder = fso.BuildPath(base, "profiles");
+
 		hosts_file = fso.BuildPath(base, hosts_file_name);
+		if (!fso.FileExists(hosts_file)) {
+			dinfo("Combined hosts database does not exist, skipping '" + hosts_file + "'.");
+			profiles_file = null;
+		}
 		var hosts_folder = fso.BuildPath(base, "hosts");
+
 		nodes = loadXml(profiles_file, profiles_folder, "profiles");
 		if (nodes == null) {
 			// cannot continue without profiles (probably network error

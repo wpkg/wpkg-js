@@ -1,6 +1,12 @@
 ===============================================================================
 = CHANGES FOR 1.3.1 release
 ===============================================================================
+Changes 2012-02-23, v1.3.1-RC6 by Rainer Meier <r.meier (at) wpkg.org>
+MOD: Omit error message printed if any of the combined database files do not
+     exist (packages.xml, hosts.xml, profiles.xml). As these files are
+     completely optional WPKG shall not print error if they do not exist.
+     Thanks to "Mi" for reporting.
+
 Changes 2012-02-16, v1.3.1-RC5 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed issue that remove command conditions did not correctly expand
      package variables.
