@@ -1,6 +1,13 @@
 ===============================================================================
 = CHANGES FOR 1.3.1 release
 ===============================================================================
+Changes 2012-04-06, v1.3.1-RC7 by Rainer Meier <r.meier (at) wpkg.org>
+MOD: Updated package templates.
+     Thanks to Stefan Pendl for updating!
+     Fixes bug 236.
+NEW: Added Spanish translation of notification texts in config.xml.
+     Thanks to Carlos R. Pasqualini for sending the complete translation!
+
 Changes 2012-02-23, v1.3.1-RC6 by Rainer Meier <r.meier (at) wpkg.org>
 MOD: Omit error message printed if any of the combined database files do not
      exist (packages.xml, hosts.xml, profiles.xml). As these files are
