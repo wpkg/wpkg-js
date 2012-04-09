@@ -23,6 +23,7 @@ Changes/fixes visible to the user:
 - Omit printing of error if optional database file does not exist.
 - Updated package templates.
 - Added Spanish translation of WPKG messages.
+- UTF-8 BOM encoding fixed for config.xml.
 
 MOD: Disable "Legend" in XSD documentation as it's not meaningful to WPKG.
 FIX: Fixed environment variable expansion in settings_file_path parameter
@@ -81,6 +82,8 @@ MOD: Updated package templates.
      Fixes bug 236.
 NEW: Added Spanish translation of notification texts in config.xml.
      Thanks to Carlos R. Pasqualini for sending the complete translation!
+FIX: Fixed UTF-8 with BOM encoding for config.xml.
+     Fixes Bug 269. Thanks to Stefan Pendl.
 
 Change notes
 ============
