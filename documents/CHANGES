@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.3.1-RC8
+WPKG Version: 1.3.1-RC9
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2012-04-09
+Date        : 2012-04-17
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -24,6 +24,7 @@ Changes/fixes visible to the user:
 - Updated package templates.
 - Added Spanish translation of WPKG messages.
 - UTF-8 BOM encoding fixed for config.xml.
+- Fixed use of robocopy.exe on share by downloader.cmd.
 
 MOD: Disable "Legend" in XSD documentation as it's not meaningful to WPKG.
 FIX: Fixed environment variable expansion in settings_file_path parameter
@@ -84,6 +85,9 @@ NEW: Added Spanish translation of notification texts in config.xml.
      Thanks to Carlos R. Pasqualini for sending the complete translation!
 FIX: Fixed UTF-8 with BOM encoding for config.xml.
      Fixes Bug 269. Thanks to Stefan Pendl.
+FIX: Fixed downloader.cmd bug to read robocopy.exe from same folder where
+     downloader.cmd is stored (if present).
+     Thanks to Neil for reporting.
 
 Change notes
 ============

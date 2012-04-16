@@ -42,7 +42,7 @@ set DOWNLOADER_TOOL_WEB=%TOOLS_PATH%wget.exe
 :: Path to UNC/file copy tool (robocopy).
 :: Default (Client with Robocopy already installed):
 set DOWNLOADER_TOOL_UNC=robocopy.exe
-if exist "%TOOLS_PATH%0robocopy.exe" "%TOOLS_PATH%0robocopy.exe"
+if exist "%TOOLS_PATH%robocopy.exe" "%TOOLS_PATH%robocopy.exe"
 
 :: How many download attempts before giving up?
 set DOWNLOAD_RETRY=3
