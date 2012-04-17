@@ -25,6 +25,8 @@ Changes/fixes visible to the user:
 - Added Spanish translation of WPKG messages.
 - UTF-8 BOM encoding fixed for config.xml.
 - Fixed use of robocopy.exe on share by downloader.cmd.
+- Fixed another issue finding robocopy.exe on share by downloader.cmd.
+- Relaxed MD5/SHA1 checksum validation parsing.
 
 MOD: Disable "Legend" in XSD documentation as it's not meaningful to WPKG.
 FIX: Fixed environment variable expansion in settings_file_path parameter
@@ -88,6 +90,17 @@ FIX: Fixed UTF-8 with BOM encoding for config.xml.
 FIX: Fixed downloader.cmd bug to read robocopy.exe from same folder where
      downloader.cmd is stored (if present).
      Thanks to Neil for reporting.
+FIX: Fixed another issue searching for robocopy.exe in current folder when
+     executing downloader.cmd.
+     Thanks to Neil for reporting.
+MOD: Relaxed MD5/SHA1 checks to allow checksums appearing anywhere in the
+     output of the MD5/SH1 checksum tool. This might be required for some tools
+     printing checksums at the end of the line instead of standard unix-like
+     output with the checksum at the beginning of the line.
+     This change introduces a small risk of overmatching if the checksum string
+     appears somewhere else on the output as downloader.cmd will just check
+     that the required checksum appears anywhere in the checksum tool output.
+     Fixes Bug 271. Thanks to Neil for reporting. 
 
 Change notes
 ============

@@ -1,6 +1,19 @@
 ===============================================================================
 = CHANGES FOR 1.3.1 release
 ===============================================================================
+Changes 2012-04-17, v1.3.1-RC10 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed another issue searching for robocopy.exe in current folder when
+     executing downloader.cmd.
+     Thanks to Neil for reporting.
+MOD: Relaxed MD5/SHA1 checks to allow checksums appearing anywhere in the
+     output of the MD5/SH1 checksum tool. This might be required for some tools
+     printing checksums at the end of the line instead of standard unix-like
+     output with the checksum at the beginning of the line.
+     This change introduces a small risk of overmatching if the checksum string
+     appears somewhere else on the output as downloader.cmd will just check
+     that the required checksum appears anywhere in the checksum tool output.
+     Fixes Bug 271. Thanks to Neil for reporting. 
+
 Changes 2012-04-17, v1.3.1-RC9 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed downloader.cmd bug to read robocopy.exe from same folder where
      downloader.cmd is stored (if present).
