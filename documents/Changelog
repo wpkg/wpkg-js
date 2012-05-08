@@ -1,6 +1,47 @@
 ===============================================================================
 = CHANGES FOR 1.3.1 release
 ===============================================================================
+Changes 2012-05-08, v1.3.1-RC11 by Rainer Meier <r.meier (at) wpkg.org>
+NEW: Added possibility to specify variables in config.xml. All variables
+     defined in config.xml are WPKG-wide and globally defined during WPKG
+     execution. However these variables might be overwritten by host-,
+     profile- or package variables.
+     Configuration variables are an alternative way to specify global
+     environment variables in central location when not using a WPKG wrapper
+     script or WPKG-client or any other WPKG launcher with capabilities to
+     define global environment variables before wpkg.js is launched.
+
+     Variables are also allowed to use conditional expressions and therefore
+     allow variable evaluation based on system parameters like architecture,
+     file existence etc.
+     Example:
+     <config>
+      <variables>
+       <variable name="PROG_FILES32" value="%ProgramFiles%"
+                 architecture="x86" />
+       <variable name="PROG_FILES32" value="%ProgramFiles(x86)%"
+                 architecture="x64" />
+      </variables>
+     </config>
+     The example above defines the PROG_FILES32 environment variable to point
+     to the 32-bit program installation folder on 64-bit and 32-bit Windows.
+
+     Example:
+     <config>
+      <variables>
+       <variable name="DESKTOP" value="%ALLUSERSPROFILE%\Desktop"
+                 os="windows xp" />
+       <variable name="DESKTOP" value="%PUBLIC%\Desktop"
+                 os="Windows 7" />
+      </variables>
+     </config>
+     The example above defines a variable named DESKTOP which points to the
+     location of the public desktop. Therefore accessing %DESKTOP% in packages
+     will point to the right location on either Windows XP or 7. 
+
+     This is supposed to support an enhancement request reported in Bug 260.
+     Thanks to Peter Hoeg for reporting.
+
 Changes 2012-04-17, v1.3.1-RC10 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Fixed another issue searching for robocopy.exe in current folder when
      executing downloader.cmd.

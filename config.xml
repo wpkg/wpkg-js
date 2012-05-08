@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <config xmlns="http://www.wpkg.org/config" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:schemaLocation="http://www.wpkg.org/config xsd/config.xsd">
 	<!--
@@ -610,6 +610,32 @@
 		<param name='sRegWPKG_Running' value='HKLM\\Software\\WPKG\\running' />
 	-->
 
+	<!--
+		****************************************************************************
+		****************************************************************************
+		* Variable definitions
+		*
+		* Use this section to define global variables which can be used during WPKG
+		* runtime. Variables defined here are defined before WPKG execution starts.
+		* Hots, Porfiles and Packages might overwrite these variables but the
+		* initial value will be set as defined here.		
+		* 
+		* You can use WPKG conditional logic in order to define specific values for
+		* individual system environemnts like architecture or operating system.
+		* 
+		* Some examples are provided below.
+		*
+		****************************************************************************
+		****************************************************************************
+	-->
+	<!--
+		<variables>
+			<variable name="PROG_FILES32" value="%PROGRAMFILES%\SomeSoftware" architecture="x86" />
+			<variable name="PROG_FILES32" value="%PROGRAMFILES(x86)%\SomeSoftware" architecture="x64" />
+			<variable name="DESKTOP" value="%ALLUSERSPROFILE%\Desktop" os="windows xp" />
+			<variable name="DESKTOP" value="%PUBLIC%\Desktop" os="windows 7" />
+		</variables>
+	-->
 
 	<!--
 		****************************************************************************

@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.3.1-RC9
+WPKG Version: 1.3.1-RC11
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2012-04-17
+Date        : 2012-05-08
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -27,6 +27,7 @@ Changes/fixes visible to the user:
 - Fixed use of robocopy.exe on share by downloader.cmd.
 - Fixed another issue finding robocopy.exe on share by downloader.cmd.
 - Relaxed MD5/SHA1 checksum validation parsing.
+- Added ability to define global variables in config.xml.
 
 MOD: Disable "Legend" in XSD documentation as it's not meaningful to WPKG.
 FIX: Fixed environment variable expansion in settings_file_path parameter
@@ -101,6 +102,46 @@ MOD: Relaxed MD5/SHA1 checks to allow checksums appearing anywhere in the
      appears somewhere else on the output as downloader.cmd will just check
      that the required checksum appears anywhere in the checksum tool output.
      Fixes Bug 271. Thanks to Neil for reporting. 
+NEW: Added possibility to specify variables in config.xml. All variables
+     defined in config.xml are WPKG-wide and globally defined during WPKG
+     execution. However these variables might be overwritten by host-,
+     profile- or package variables.
+     Configuration variables are an alternative way to specify global
+     environment variables in central location when not using a WPKG wrapper
+     script or WPKG-client or any other WPKG launcher with capabilities to
+     define global environment variables before wpkg.js is launched.
+
+     Variables are also allowed to use conditional expressions and therefore
+     allow variable evaluation based on system parameters like architecture,
+     file existence etc.
+     Example:
+     <config>
+      <variables>
+       <variable name="PROG_FILES32" value="%ProgramFiles%"
+                 architecture="x86" />
+       <variable name="PROG_FILES32" value="%ProgramFiles(x86)%"
+                 architecture="x64" />
+      </variables>
+     </config>
+     The example above defines the PROG_FILES32 environment variable to point
+     to the 32-bit program installation folder on 64-bit and 32-bit Windows.
+
+     Example:
+     <config>
+      <variables>
+       <variable name="DESKTOP" value="%ALLUSERSPROFILE%\Desktop"
+                 os="windows xp" />
+       <variable name="DESKTOP" value="%PUBLIC%\Desktop"
+                 os="Windows 7" />
+      </variables>
+     </config>
+     The example above defines a variable named DESKTOP which points to the
+     location of the public desktop. Therefore accessing %DESKTOP% in packages
+     will point to the right location on either Windows XP or 7. 
+
+     This is supposed to support an enhancement request reported in Bug 260.
+     Thanks to Peter Hoeg for reporting.
+
 
 Change notes
 ============

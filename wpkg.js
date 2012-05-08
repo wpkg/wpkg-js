@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.3.1-RC10";
+var WPKG_VERSION = "1.3.1-RC11";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -2373,6 +2373,25 @@ function getConfigParamArray() {
 	return getConfig().selectNodes("param");
 }
 
+
+/**
+ * Returns array of <variable> nodes from the configuration. Pre-filtered for
+ * variables which apply to the current host (conditional variables).
+ * 
+ * Retunrs array of length 0 if no matching variable is found.
+ * 
+ * @return <variable> nodes
+ */
+function getConfigVariables() {
+	dinfo("Reading variables from configuration.");
+	var variableArray = new Array();
+	var variables = getConfig().selectSingleNode("variables");
+	if (variables != null) {
+		variableArray = getVariables(variables, null);
+	}
+	return variableArray;
+}
+
 /**
  * Returns download XML node array on a given XML node
  * 
@@ -2810,15 +2829,19 @@ function getHostInformation() {
  * <package package-id="value" />
  * </pre>
  * 
- * The last example matches since there is no limitation to host attributes in the definition.
+ * The last example matches since there is no limitation to host attributes in
+ * the definition.
  * 
  * The return value will be an Array object listing only the XML nodes which
  * match.
  * 
  * @param xmlNodes
- *            Array of XML nodes which shall be verified for current host match.
+ *            Array of XML nodes which shall be verified for current host
+ *            match.
  * @param getAllMatches
- *            If set to true returns all matches. If set to false just returns the first matching node from xmlNodes. In this case the return array will contain only one element (or 0 if no match was found).
+ *            If set to true returns all matches. If set to false just returns
+ *            the first matching node from xmlNodes. In this case the return
+ *            array will contain only one element (or 0 if no match was found).
  * @returns Array of XML nodes which match the current host.
  */
 function filterConditionalNodes(xmlNodes, getAllMatches) {
@@ -5170,7 +5193,7 @@ function getSkippedRemoveNodes() {
  *            Each array element is a dictionary object containing a key and
  *            a value. The key is the variable name and the value is the
  *            variable value to be assigned.
- * @return Object of type Scripting.Dictionary which contains all key/value
+ * @return Array of Scripting.Dictionary objects which contains all key/value
  *         pairs from the given XML node.
  */
 function getVariables(XMLNode, array) {
@@ -8113,7 +8136,11 @@ function initialize() {
  * Initializes configuration file
  */
 function initializeConfig() {
-	// get list of parameters (<param... /> nodes)
+	// Read variables which should be defined globally.
+	var systemVariables = getConfigVariables();
+	setEnvironmentList(systemVariables);
+	
+	// Get list of parameters (<param... /> nodes).
 	var param = getConfigParamArray();
 
 	// loop through all parameters
