@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.3.1-RC11";
+var WPKG_VERSION = "1.3.1-RC12";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -1129,36 +1129,54 @@ function checkCondition(checkNode) {
 			}
 
 			// try treating the value as array
-			var registyValue = "";
+			var registryValue = "";
 			try {
 				var readArray = readValue.toArray();
 				dinfo("The registry value received is an array, concatenating values for comparison.");
 				for (var iRegKey=0; iRegKey<readArray.length; iRegKey++) {
-					registyValue = registyValue + readArray[iRegKey] + "";
+					registryValue = registryValue + readArray[iRegKey] + "";
 					if ( (iRegKey+1) < readArray.length) {
-						registyValue += "\n";
+						registryValue += "\n";
 					}
 				}
 			} catch(notAnArray) {
 				dinfo("The registry value received is a scalar value.");
-				registyValue = readValue + "";
+				registryValue = readValue + "";
 			}
 
-			if (registyValue == checkValue) {
+			if (registryValue == checkValue) {
 				// Some debugging information.
 				dinfo("The registry path '" + checkPath + "' contained the correct value: '" +
 						checkValue + "'. The check was successful.");
 				returnValue = true;
 			} else {
 				// Try if expanded value matches (case-insensitive).
-				if (registyValue.toLowerCase() == checkValueExpanded.toLowerCase()) {
+				if (registryValue.toLowerCase() == checkValueExpanded.toLowerCase()) {
 					dinfo("The registry path '" + checkPath + "' contained the expanded value: '" +
 							checkValueExpanded + "'. The check was successful.");
 					returnValue = true;
 				} else {
-					dinfo("The registry path '" + checkPath + "' did not contain the value: '" +
-							 checkValue + "'. Instead it contained '" + registyValue + "'. the check failed.");
-					returnValue = false;
+
+					// Try if expanded value used as regular expresion matches.
+					try {
+						var registryValueMatcher = new RegExp(checkValueExpanded, "i");
+
+						if (registryValueMatcher.test(registryValue) == true) {
+							dinfo("The registry path '" + checkPath + "' value matched the regular expression: '" +
+									checkValueExpanded + "'. The check was successful.");
+							returnValue = true;
+						} else {
+							returnValue = false;
+						}
+					} catch (e) {
+						dinfo("Registry check value '" + checkValueExpanded + "' cannot be used as " +
+								"regular expression.");
+					}
+
+					if (returnValue != true) {
+						dinfo("The registry path '" + checkPath + "' did not contain the value: '" +
+								 checkValue + "'. Instead it contained '" + registryValue + "'. the check failed.");
+					}
 				}
 			}
 			break;

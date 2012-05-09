@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.3.1-RC11
+WPKG Version: 1.3.1-RC12
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2012-05-08
+Date        : 2012-05-10
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -28,6 +28,7 @@ Changes/fixes visible to the user:
 - Fixed another issue finding robocopy.exe on share by downloader.cmd.
 - Relaxed MD5/SHA1 checksum validation parsing.
 - Added ability to define global variables in config.xml.
+- Added ability to use regular expressions in registry equal checks.
 
 MOD: Disable "Legend" in XSD documentation as it's not meaningful to WPKG.
 FIX: Fixed environment variable expansion in settings_file_path parameter
@@ -141,6 +142,11 @@ NEW: Added possibility to specify variables in config.xml. All variables
 
      This is supposed to support an enhancement request reported in Bug 260.
      Thanks to Peter Hoeg for reporting.
+NEW: Added support of regular expressions in registry equal checks. Now WPKG
+     first tries to match the values literally, then it tries to match the
+     expanded (expanded environment variables) value in case-insensitive mode
+     and if there is still no match found the check condition is used as a
+     regular expression. 
 
 
 Change notes
