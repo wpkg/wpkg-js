@@ -4,7 +4,7 @@
 
 Change notes
 ============
-WPKG Version: 1.3.1-RC12
+WPKG Version: 1.3.1-RC13
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2012-05-10
 Status      : release pending
@@ -29,6 +29,7 @@ Changes/fixes visible to the user:
 - Relaxed MD5/SHA1 checksum validation parsing.
 - Added ability to define global variables in config.xml.
 - Added ability to use regular expressions in registry equal checks.
+- Added ability to set default command execution timeout in conifg.xml.
 
 MOD: Disable "Legend" in XSD documentation as it's not meaningful to WPKG.
 FIX: Fixed environment variable expansion in settings_file_path parameter
@@ -147,6 +148,14 @@ NEW: Added support of regular expressions in registry equal checks. Now WPKG
      expanded (expanded environment variables) value in case-insensitive mode
      and if there is still no match found the check condition is used as a
      regular expression. 
+NEW: Allow to define execTimeout in config.xml. This allows to specify longer
+     or shorter timeout values for command executions. Plese note that shorter
+     values will not necessarily warranty shorter WPKG execution times since
+     execution time depends mainly on number of commands run in total.
+     Moreover if commands run into timeout while executing normally WPKG will
+     skip to the next command and mark package installation as failed due to
+     incomplete command.
+     Change requested by Marco Gaiarin.
 
 
 Change notes

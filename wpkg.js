@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.3.1-RC12";
+var WPKG_VERSION = "1.3.1-RC13";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -477,6 +477,19 @@ var settingsHostInfo = true;
  * remote system.
  */
 var queryMode = "local";
+
+/**
+ * Default command execution timeout. This is the default timeout used when
+ * executing external commands. Each command which runs for longer than the
+ * defined amount of seconds will be be regarded as failed and WPKG will
+ * continue execution.
+ * NOTE: You can override the default timeout using the timeout=xxx attribute
+ * on command definition. It is strongly recommended to keep the default as-is
+ * and just define custom timeouts on commands which are known to finish within
+ * a shorter timeframe or of course if commands are known to run longer than
+ * the default timeout.
+ */
+var execTimeout = 3600;
 
 /**
  * XML namespaces.
@@ -9450,7 +9463,7 @@ function exec(cmd, timeout, workdir) {
 
 		// Timeout after an hour by default.
 		if (timeout <= 0) {
-			timeout = 3600;
+			timeout = execTimeout;
 		}
 
 		// set working directory (if supplied)

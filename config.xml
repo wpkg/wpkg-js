@@ -161,6 +161,27 @@
 
 	<!--
 		****************************************************************************
+		*  Default command execution timeout. This is the default timeout used when
+        * executing external commands. Each command which runs for longer than the
+        * defined amount of seconds will be be regarded as failed and WPKG will
+        * continue execution.
+        * NOTE: You can override the default timeout using the timeout=xxx attribute
+        * on command definition. It is strongly recommended to keep the default as-is
+        * and just define custom timeouts on commands which are known to finish within
+        * a shorter timeframe or of course if commands are known to run longer than
+        * the default timeout.
+		*
+		* Default value      : 3600
+		* Command-line switch: -
+		****************************************************************************
+	-->
+	<!--
+		<param name='execTimeout' value='3600' />
+	-->
+
+
+	<!--
+		****************************************************************************
 		* True : System does not reboot regardless of need.
 		* False: Reboot the system as specified by packages.
 		*
