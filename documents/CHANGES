@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.3.1-RC13
+WPKG Version: 1.3.1-RC15
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2012-05-10
+Date        : 2013-11-17
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -30,6 +30,10 @@ Changes/fixes visible to the user:
 - Added ability to define global variables in config.xml.
 - Added ability to use regular expressions in registry equal checks.
 - Added ability to set default command execution timeout in conifg.xml.
+- Allow execTimeout to be specified in config.xml.
+- Expanding environment variables in settings file path.
+- Fixed removing manually installed package dependencies during sync.
+
 
 MOD: Disable "Legend" in XSD documentation as it's not meaningful to WPKG.
 FIX: Fixed environment variable expansion in settings_file_path parameter
@@ -156,6 +160,19 @@ NEW: Allow to define execTimeout in config.xml. This allows to specify longer
      skip to the next command and mark package installation as failed due to
      incomplete command.
      Change requested by Marco Gaiarin.
+NEW: Allow to define execTimeout in config.xml. This allows to specify longer
+     or shorter timeout values for command executions. Plese note that shorter
+     values will not necessarily warranty shorter WPKG execution times since
+     execution time depends mainly on number of commands run in total.
+     Moreover if commands run into timeout while executing normally WPKG will
+     skip to the next command and mark package installation as failed due to
+     incomplete command.
+     Change requested by Marco Gaiarin.
+NEW: Expanding environment variables in settings file path.
+     Fixes bug 282. Thanks to droussel.
+FIX: Prevent to remove dependencies of manually installed packages during
+     regular package synchronization.
+     Thanks to Dafydd Jones.
 
 
 Change notes

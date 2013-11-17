@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.3.1-RC13";
+var WPKG_VERSION = "1.3.1-RC15";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -1010,7 +1010,7 @@ function checkAll(checkNodes) {
 
 	// Save environment.
 	var previousEnv = getEnv();
-	
+
 	// Loop over every condition check.
 	// If all are successful, we consider package as installed.
 	for (var i = 0; i < checkNodes.length; i++) {
@@ -1070,7 +1070,7 @@ function checkCondition(checkNode) {
 			}
 		}
 	}
-	
+
 	// Sanity check: must have Type set here.
 	if (checkType == null) {
 		throw new Error("Check Type is null - this is not permitted. Perhaps a typo? " +
@@ -1081,7 +1081,7 @@ function checkCondition(checkNode) {
 
 	// Initialize return value;
 	var returnValue = false;
-	
+
 	// get expanded values for path and value used by some checks
 	var checkPathExpanded = null;
 	if (checkPath != null) {
@@ -2521,7 +2521,7 @@ function getDownloadUrl(downloadNode) {
  * @return size of the file (in Bytes), returns -1 if file size could not be
  *         determined
  */
-function getFileSize (file) {
+function getFileSize(file) {
 	var size = -1;
 	try {
 		dinfo ("Finding size of '" + file + "'\n");
@@ -2534,7 +2534,7 @@ function getFileSize (file) {
 		dinfo("Unable to get file size for '" + file + "': " +
 				 e.description);
 	}
-	dinfo ("Leaving getFileSize with size " + size);
+	dinfo("Leaving getFileSize with size " + size);
 	return size;
 }
 
@@ -2549,7 +2549,7 @@ function getFileSize (file) {
 function getFileDateCreation(file) {
 	var fileDate = null; // new Date();
 	try {
-		dinfo ("Reading creation date of '" + file + "'.");
+		dinfo("Reading creation date of '" + file + "'.");
 		var expandedPath = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(file);
 		var FSO = new ActiveXObject("Scripting.FileSystemObject");
 		var fsof = FSO.GetFile(expandedPath);
@@ -2616,13 +2616,13 @@ function getFileDateLastAccess(file) {
  * @return string representation of version, null in case no version could be
  *         read.
  */
-function getFileVersion (file) {
+function getFileVersion(file) {
 	var version = null;
 	try {
-		dinfo ("Trying to find version of " + file);
+		dinfo("Trying to find version of " + file);
 		var FSO = new ActiveXObject("Scripting.FileSystemObject");
 		version = FSO.GetFileVersion(file);
-		dinfo ("Obtained version '" + version + "'.");
+		dinfo("Obtained version '" + version + "'.");
 	} catch (e) {
 		version = null;
 		dinfo("Unable to find file version for " + file + " : " +
@@ -2779,7 +2779,7 @@ function getHostAttributes(hostNode) {
 			}
 		}
 	}
-	return  hostAttributes;
+	return hostAttributes;
 }
 
 /**
@@ -2882,7 +2882,7 @@ function filterConditionalNodes(xmlNodes, getAllMatches) {
 	if(getAllMatches == null) {
 		getAllMatches = true;
 	}
-	
+
 	// Check if xmlNode array passed as argument is valid
 	if (xmlNodes == null || xmlNodes.length <= 0) {
 		return applyingNodes;
@@ -2917,7 +2917,7 @@ function filterConditionalNodes(xmlNodes, getAllMatches) {
 				xmlNodeAttrs.Add(xmlNode.attributes[iAttribute].name, xmlNode.attributes[iAttribute].value);
 			}
 		}
-		
+
 		// Check whether all of the attributes match the current host.
 		var attrsKeys = xmlNodeAttrs.keys().toArray();
 		for (var iAttr=0; iAttr<attrsKeys.length; iAttr++) {
@@ -2926,7 +2926,7 @@ function filterConditionalNodes(xmlNodes, getAllMatches) {
 
 			// Check whether the attribute matches the current host.
 			var attributeMatchFound = checkHostAttribute(xmlNodeAttrName, xmlNodeAttrValue);
-			
+
 			// Verify if the attribute does match to current host.
 			if (attributeMatchFound != true) {
 				// No match found. Advance to next host.
@@ -3018,7 +3018,7 @@ function getHostsApplying() {
 
 			// Apply variables to environment.
 			setEnvironmentList(variables);
-			
+
 			// Checkthis host node for special conditions.
 			var hostList = new Array();
 			hostList.push(hostNode);
@@ -3029,7 +3029,7 @@ function getHostsApplying() {
 				// Skipt to next host node.
 				continue;
 			}
-			
+		
 			// Get host name attribute.
 			var hostNameAttribute = getHostNameAttribute(hostNode);
 
@@ -3040,19 +3040,19 @@ function getHostsApplying() {
 					hostNodesApplying.push(hostNode);
 
 				} else {
-					
+
 					// Flag to check if IP-address match succeeded.
 					var ipMatchSuccess = false;
 					try {
 						// Try IPv4-address matching.
 						// Get IPv4 addresses (might be multiple).
 						var ipAddresses = getIPAddresses();
-	
+
 						// check for each address if a host node matches
 						// try non-regular-expression matching
 						for (var iIPAdresses=0; iIPAdresses < ipAddresses.length; iIPAdresses++) {
 							var ipAddress = ipAddresses[iIPAdresses];
-	
+
 							// splitvalues
 							// dinfo("Trying to match IP '" + ipAddress + "' to " +
 							// "'" + matchPattern + "'");
@@ -3129,11 +3129,11 @@ function getHostsApplying() {
 				// This allows to filter this host later using extended host matching
 				hostNodesApplying.push(hostNode);
 			}
-			
+
 			// Restore environment.
 			loadEnv(previousEnv);
 		}
-		
+
 		// Filter host nodes by matching them to the local host.
 		// hostNodesApplying = filterConditionalNodes(hostNodesApplying, isApplyMultiple());
 
@@ -3198,7 +3198,7 @@ function getHostProfiles(hostNode) {
 
 	// Apply variables to environment.
 	setEnvironmentList(variables);
-	
+
 	var profileNodes = hostNode.selectNodes("profile");
 	if (profileNodes != null) {
 		// Get only dependencies which match the current host.
@@ -3219,7 +3219,7 @@ function getHostProfiles(hostNode) {
 
 	// Restore environment.
 	loadEnv(previousEnv);
-	
+
 	if (profileList.length > 0) {
 		var message = "Profiles applying to the current host:\n";
 		for (var iProfileIndex=0; iProfileIndex<profileList.length; iProfileIndex++) {
@@ -3632,10 +3632,10 @@ function getPackageCmd(packageNode, type, includeChain) {
 		alreadyIncluded = includeChain;
 	}
 	alreadyIncluded.push(type);
-	
+
 	// This variable holds the result set returned.
 	var commandNodeList = new Array();
-	
+
 	// Fetch commands directly attached to package node
 	var directCommandNodes = null;
 	switch (type) {
@@ -3671,7 +3671,7 @@ function getPackageCmd(packageNode, type, includeChain) {
 			commandNodeList.push(commandNodes[iCmd]);
 		}
 	}
-	
+
 	// Filter out all packages which do not apply to current host.
 	commandNodeList = filterConditionalNodes(commandNodeList, true);
 
@@ -3683,11 +3683,11 @@ function getPackageCmd(packageNode, type, includeChain) {
 	for (var iTypeCommands=0; iTypeCommands<commandNodeList.length; iTypeCommands++) {
 		var command = commandNodeList[iTypeCommands];
 		var include = getCommandInclude(command);
-		
+
 		// Inclusion found.
 		if (include != null) {
 			dinfo("Found inclusion for command type " + include + ".");
-			
+
 			// Clone array of already included command types which helps to
 			// detect duplicated includes.
 			// The same loop will check whether the type to be included has
@@ -4141,6 +4141,8 @@ function getPackageReferences(packageNode, packageArray) {
 			}
 		}
 	}
+	// Return the complete package array.
+	return packageArray;
 }
 
 /**
@@ -4216,7 +4218,7 @@ function getPackageInstallAction(packageNode) {
 	var executeAttr = getPackageExecute(packageNode);
 	// var notifyAttr  = getPackageNotify(packageNode);
 
-	 // Search for the package in the local settings.
+	// Search for the package in the local settings.
 	var installedPackage = getSettingNode(packageID);
 
 	// String to print in events which identifies the package.
@@ -4311,9 +4313,8 @@ function getPackagesManuallyInstalled() {
 	if (manuallyInstalled == null) {
 		// Get list of currently installed packages.
 		var settings = getSettings();
-		
+
 		// Filter manually installed packages.
-		// Fetch command-nodes from <commands><command type="type" /></commands> structure.
 		manuallyInstalled = settings.selectNodes("package[@manualInstall=\"true\"]");
 
 		// Return empty array if no package is found.
@@ -4337,7 +4338,7 @@ function getPackagesManuallyInstalled() {
  */
 function getPackagesRemoved() {
 	dinfo("Evaluating packages to be removed.");
-	/**
+	/*
 	 * Get package nodes referenced within the profile (and profile
 	 * dependencies). This includes package dependencies as well.
 	 */
@@ -4345,6 +4346,19 @@ function getPackagesRemoved() {
 
 	// Get list of currently installed packages.
 	var installedPackages = getSettingNodes();
+
+	// Get list of manually installed packages (without dependencies).
+	var localPackages = getPackagesManuallyInstalled();
+	// Create a new empty package array.
+	localPackagesAndDependencies = new Array();
+
+	// Fill array of locally installed packages with dependencies. 
+	for ( var iLocalPackages=0; iLocalPackages < localPackages.length; iLocalPackages++) {
+		var localPackage = localPackages[iLocalPackages];
+		getPackageReferences(localPackage, localPackagesAndDependencies);
+		// Add local package.
+		localPackagesAndDependencies.push(localPackage);
+	}
 
 	// Array to store packages to be removed.
 	var removablesArray = new Array();
@@ -4372,20 +4386,30 @@ function getPackagesRemoved() {
 		if (!found) {
 			// Check if package was installed manually.
 			// Manually installed packages remain on the system.
-			var packageMessage = "Package '" + getPackageName(installedPackageNode) + "' (" +
-			getPackageID(installedPackageNode) + "): ";
-			var isManuallyInstalled = getPackageManualInstallation(installedPackageNode);
-			if (isManuallyInstalled == true) {
-				if (isZombie(installedPackageNode)) {
-					// Package is not in server package database any more.
-					dinfo("Package was manually installed but is " +
-							"not in package database any more.  Marking package for removal.");
-					removablesArray.push(installedPackageNode);
-				} else {
-					dinfo("Package was manually installed and is " +
-							"still available in package database. Keeping package.");
+			var packageMessage = "Package '" + getPackageName(installedPackageNode) + "' ("
+					+ getPackageID(installedPackageNode) + "): ";
+
+			var localPackageFound = false;
+			for ( var iLocalPackage=0; iLocalPackage < localPackagesAndDependencies.length; iLocalPackage++) {
+				var localPackage = localPackagesAndDependencies[iLocalPackage];
+
+				if (getPackageID(installedPackageNode) == getPackageID(localPackage)) {
+					// Package is either locally installed or within the dependency tree of
+					// a locally installed package.
+					if (isZombie(installedPackageNode)) {
+						// Package is not in server package database any more.
+						dinfo("Package is in manually installed dependency tree but is "
+								+ "not in package database any more.  Marking package for removal.");
+						removablesArray.push(installedPackageNode);
+					} else {
+						dinfo("Package is in manually dependency tree installed and is "
+								+ "still available in package database. Keeping package.");
+					}
+					localPackageFound = true;
+					break;
 				}
-			} else {
+			}
+			if (!localPackageFound) {
 				dinfo(packageMessage + "Marked for removal.");
 				removablesArray.push(installedPackageNode);
 			}
@@ -4503,7 +4527,7 @@ function getProfileList() {
  */
 function getProfileNode(profileID) {
 	// get first node which matched the specified ID
-	return getProfiles().selectSingleNode("profile[@id='" + profileID +"']");
+	return getProfiles().selectSingleNode("profile[@id='" + profileID + "']");
 }
 
 /**
@@ -4585,7 +4609,7 @@ function getProfilePackageIDs() {
 			if (packageId == null || packageId == "") {
 				continue;
 			}
-			
+
 			// Use package methods for profile package node because the
 			// attribute is the same.
 			var installDate = getProfilePackageInstallDate(packageNode);
@@ -4593,7 +4617,7 @@ function getProfilePackageIDs() {
 			var includePackage = true;
 
 			// Check if package
-			
+
 			// Check if the package should be included regarding installation
 			// period.
 			if (installDate != null || uninstallDate != null) {
@@ -4676,18 +4700,18 @@ function getProfilePackageNodes() {
 		packageNodes = new Array();
 
 		/*
-		 * get package IDs which apply to the profile (without dependencies, includes and chained packages) regardless
+		 * Get package IDs which apply to the profile (without dependencies, includes and chained packages) regardless
 		 * if the package definition is available or not.
 		 */
 		var packageIDs = getProfilePackageIDs();
 
-		// get package definitions and all dependencies
+		// Get package definitions and all dependencies.
 		for ( var i = 0; i < packageIDs.length; i++) {
 			var packageID = packageIDs[i];
 			dinfo("Adding package with ID '" + packageID + "' to profile packages.");
 			var packageNode = getPackageNodeFromAnywhere(packageID);
 
-			// add dependencies first
+			// Add dependencies first.
 			if (packageNode != null) {
 				getPackageReferences(packageNode, packageNodes);
 				if (!searchArray(packageNodes, packageNode)) {
@@ -4858,7 +4882,7 @@ function getQueryMode() {
  */
 function getSettingNode(packageID) {
 	// get first node which matched the specified ID
-	return getSettings().selectSingleNode("package[@id='" + packageID +"']");
+	return getSettings().selectSingleNode("package[@id='" + packageID + "']");
 }
 
 
@@ -4877,7 +4901,7 @@ function getSettingHostAttributes() {
 
 		// Reset cache for host information.
 		resetHostInformationCache();
-		
+
 		for (var iAttribute=0; iAttribute < attributes.length; iAttribute++) {
 			var node = attributes.item(iAttribute);
 			var attribute = node.nodeName;
@@ -4971,7 +4995,7 @@ function getSettingsPath() {
 		if (profileExp.test(settings_file) == true) {
 			// This will throw an error if profile is not available yet.
 			var profileList = getProfileList();
-	
+
 			// concatenate profile names or throw error if no names
 			// available
 			if (profileList.length > 0) {
@@ -4988,13 +5012,13 @@ function getSettingsPath() {
 				throw new Error("Profile information not available.");
 			}
 		}
-	
+
 		// Check whether [HOSTNAME] expression was used and replace it.
 		var hostnameExp = new RegExp("\\[HOSTNAME\\]", "g");
 		if (hostnameExp.test(settings_file) == true) {
 			settings_file = settings_file.replace(hostnameExp, getHostname());
 		}
-		settings_file_processed  = true;
+		settings_file_processed = true;
 	}
 
 	return settings_file;
@@ -5043,7 +5067,7 @@ function addSettingsCheckResult(checkNode, result) {
 
 		// Fetching checkResults node from settings.
 		var checkResults = getSettingsCheckResults();
-	
+
 		// If a check was found then remove it from the results in order to avoid
 		// duplicate entries. Checks might also be executed multiple times (with
 		// potentially different results) and only the last result should be kept.
@@ -5054,17 +5078,17 @@ function addSettingsCheckResult(checkNode, result) {
 				checkResults.removeChild(previousCheck);
 			}
 		}
-	
+
 		// Add result attribute.
 		var resultValue = "false";
 		if(result != null && result == true) {
 			resultValue = "true";
 		}
 		settingsCheckNode.setAttribute("result", resultValue);
-		
+
 		// Add check results node.
 		checkResults.appendChild(settingsCheckNode);
-	
+
 		// Save modified settings.
 		saveSettings(false);
 	} catch (e) {
@@ -5133,7 +5157,7 @@ function getSettingsCheck(checkNode) {
 				var attribute = node.nodeName;
 				var value = node.nodeValue.replace(new RegExp("\\\\", "g"), "\\\\");
 				attributesClause += "@" + attribute + "=\"" + value + "\"";
-				checkMessage += attribute + "='" + value +"'";
+				checkMessage += attribute + "='" + value + "'";
 			}
 			// Get all nodes which match the attributes.
 			dinfo("Searching for previously executed checks with attributes " + checkMessage);
@@ -5149,7 +5173,7 @@ function getSettingsCheck(checkNode) {
 					// dinfo("Found previously executed check: " + checkNode.xml);
 					var checkAttributes = checkNode.attributes;
 					var allAttrFound = true;
-					
+
 					// Iterate over all attributes of the check node found and
 					// verify that the attribute is found in comparison node.
 					// (Except the result attribute)
@@ -5176,7 +5200,7 @@ function getSettingsCheck(checkNode) {
 							break;
 						}
 					}
-					
+
 					// If all attributes were found in original query node then
 					// the check is identical to the one in the settings DB.
 					if (allAttrFound) {
@@ -5254,14 +5278,14 @@ function getVariables(XMLNode, array) {
 					variableValue + "'. Ignoring variable.");
 			continue;
 		}
-		
+
 		// Expand environment variables in value.
 		// variableValue = shell.ExpandEnvironmentStrings(variableValue);
 		dinfo("Got variable '" + variableName + "' of value '" + variableValue + "'");
 
 		var variable = new ActiveXObject("Scripting.Dictionary");
 		variable.Add(variableName, variableValue);
-		
+
 		// Add to variables list.
 		variables.push(variable);
 	}
@@ -5278,7 +5302,7 @@ function getVariables(XMLNode, array) {
 function installPackage(packageNode) {
 	// Initialize return value.
 	var success = false;
-	
+
 	var packageName = getPackageName(packageNode);
 	var packageID   = getPackageID(packageNode);
 	var packageRev  = getPackageRevision(packageNode);
@@ -5306,8 +5330,7 @@ function installPackage(packageNode) {
 			setPackageManualInstallation(packageNode, true);
 		}
 	}
-	
-	
+
 	// if set then the package installation will be bypassed
 	var bypass = false;
 	// type of installation "install" or "upgrade"
@@ -5317,8 +5340,7 @@ function installPackage(packageNode) {
 	var installType = typeInstall;
 
 	// string to print in events which identifies the package
-	var packageMessage = "Package '" + packageName + "' (" + packageID + ")" +
-						": ";
+	var packageMessage = "Package '" + packageName + "' (" + packageID + ")" + ": ";
 
 	// check if the package has been executed already
 	if(searchArray(packagesInstalled, packageNode)) {
@@ -5355,7 +5377,7 @@ function installPackage(packageNode) {
 
 		// Get action of package to be installed.
 		var packageAction = getPackageInstallAction(packageNode);
-		
+
 		// Evaluate installation actions.
 		switch (packageAction) {
 		case "none":
@@ -5520,7 +5542,7 @@ function installPackage(packageNode) {
 				// prepare downgrade
 				cmds = getPackageCmdDowngrade(packageNode, null);
 				dinfo("Fetched " + cmds.length + " downgrade command(s).");
-			}else {
+			} else {
 				// installation is default
 				cmds = getPackageCmdInstall(packageNode, null);
 				dinfo("Fetched " + cmds.length + " install command(s).");
@@ -5694,31 +5716,32 @@ function installPackage(packageNode) {
 	return success;
 }
 
- /**
-	 * Installs all packages references of the selected type. Returns true in
-	 * case all references could be installed. Returns false if at least one
-	 * reference failed.
-	 * 
-	 * @param packageNode
-	 *            package to install the references of (XML node) NOTE: The
-	 *            package itself is not installed.
-	 * @param referenceType
-	 *            select "dependencies" or "chained". Defaults to
-	 *            "dependencies".
-	 * @return true=all dependencies installed successful; false=at least one
-	 *         dependency failed
-	 */
- function installPackageReferences(packageNode, referenceType) {
- 	var problemDesc = "";
- 	var refSuccess = true;
 
- 	// get references
- 	var type;
- 	var references = new Array();
- 	switch (referenceType) {
+/**
+ * Installs all packages references of the selected type. Returns true in
+ * case all references could be installed. Returns false if at least one
+ * reference failed.
+ * 
+ * @param packageNode
+ *            package to install the references of (XML node) NOTE: The
+ *            package itself is not installed.
+ * @param referenceType
+ *            select "dependencies" or "chained". Defaults to
+ *            "dependencies".
+ * @return true=all dependencies installed successful; false=at least one
+ *         dependency failed
+ */
+function installPackageReferences(packageNode, referenceType) {
+	var problemDesc = "";
+	var refSuccess = true;
+
+	// get references
+	var type;
+	var references = new Array();
+	switch (referenceType) {
 	case "chained":
 		type = "chained";
-	 	references = getPackageChained(packageNode, null);
+		references = getPackageChained(packageNode, null);
 		break;
 
 	default:
@@ -5726,49 +5749,49 @@ function installPackage(packageNode) {
 		references = getPackageDependencies(packageNode, null);
 		break;
 	}
- 	if (references.length > 0) {
- 		info("Installing references (" + type + ") of '" +
- 				getPackageName(packageNode) +
- 				"' (" + getPackageID(packageNode) + ").");
- 	}
- 	for (var i=0; i < references.length; i++) {
- 		var refPackage = getPackageNodeFromAnywhere(references[i]);
- 		if (refPackage == null) {
- 			problemDesc += "Package references '" + references[i] +
- 						"' but no such package exists";
- 			refSuccess = false;
- 			break;
- 		} else {
- 			// install this package
- 			var success = installPackage(refPackage);
- 			if (!success) {
- 				problemDesc += "Installation of reference (" + type + ") package '"
- 					+ getPackageName(refPackage) + "' ("
- 					+ getPackageID(refPackage) + ") failed";
- 				refSuccess = false;
- 				// skip remaining references
- 				break;
- 			}
- 		}
- 	}
- 	if (refSuccess) {
- 		var successMessage = "Installation of references (" + type + ") for '" +
- 						 getPackageName(packageNode) + "' (" +
- 						 getPackageID(packageNode) + ") successfully finished.";
- 		dinfo(successMessage);
- 	} else {
- 		var failMessage = "Installation of references (" + type + ") for '" +
- 						 getPackageName(packageNode) + "' (" +
- 						 getPackageID(packageNode) + ") failed. " + problemDesc;
- 		if (isQuitOnError()) {
- 			throw new Error(failMessage);
- 		} else {
- 			error(failMessage);
- 		}
- 	}
+	if (references.length > 0) {
+		info("Installing references (" + type + ") of '" +
+				getPackageName(packageNode) +
+				"' (" + getPackageID(packageNode) + ").");
+	}
+	for (var i=0; i < references.length; i++) {
+		var refPackage = getPackageNodeFromAnywhere(references[i]);
+		if (refPackage == null) {
+			problemDesc += "Package references '" + references[i] +
+						"' but no such package exists";
+			refSuccess = false;
+			break;
+		} else {
+			// install this package
+			var success = installPackage(refPackage);
+			if (!success) {
+				problemDesc += "Installation of reference (" + type + ") package '"
+					+ getPackageName(refPackage) + "' ("
+					+ getPackageID(refPackage) + ") failed";
+				refSuccess = false;
+				// skip remaining references
+				break;
+			}
+		}
+	}
+	if (refSuccess) {
+		var successMessage = "Installation of references (" + type + ") for '" +
+						 getPackageName(packageNode) + "' (" +
+						 getPackageID(packageNode) + ") successfully finished.";
+		dinfo(successMessage);
+	} else {
+		var failMessage = "Installation of references (" + type + ") for '" +
+						 getPackageName(packageNode) + "' (" +
+						 getPackageID(packageNode) + ") failed. " + problemDesc;
+		if (isQuitOnError()) {
+			throw new Error(failMessage);
+		} else {
+			error(failMessage);
+		}
+	}
 
- 	return refSuccess;
- }
+	return refSuccess;
+}
 
 
 /**
@@ -5799,13 +5822,13 @@ function installPackageName(name, manualInstall) {
 		info("Package " + name + " not found!");
 		return;
 	}
-	
+
 	// Set manual installation flag.
 	if (isManual) {
 		setPackageManualInstallation(node, true);
 	}
 
-	 installPackage(node);
+	installPackage(node);
 }
 
 /**
@@ -5922,7 +5945,7 @@ function isInstalled(packageNode) {
 	var packageName = getPackageName(packageNode);
 	var result = true;
 
-	dinfo ("Checking existence of package: " + packageName);
+	dinfo("Checking existence of package: " + packageName);
 
 	// Get a list of checks to perform before installation.
 	var checkNodes = getChecks(packageNode);
@@ -6147,7 +6170,7 @@ function queryHostInformation() {
 		dinfo("Query mode: remote");
 		getSettingHostAttributes();
 	}
-	
+
 	// Print message.
 	alert(message);
 }
@@ -6175,7 +6198,7 @@ function queryHostInformationFromSettings() {
 			var value = node.nodeValue;
 
 			message += "    " + attribute + ":";
-	
+
 			// Pad label to 20 characters (minus one for the colon ":").
 			var padding = 19 - attribute.length;
 			for (var iPadding=0; iPadding < padding; iPadding++) {
@@ -6256,7 +6279,7 @@ function queryPackage(packageNode, packageAction) {
 
 		message = getPackageName(packageNode) + "\n";
 		message += "    ID:                " + getPackageID(packageNode) + "\n";
-		
+
 		if (settingNode != null && packageAction != null) {
 			var newPackageRevision = getPackageRevision(packageNode);
 			var oldPackageRevision = getPackageRevision(settingNode);
@@ -6269,7 +6292,7 @@ function queryPackage(packageNode, packageAction) {
 		} else {
 			message += "    Revision:          " + getPackageRevision(packageNode) + "\n";
 		}
-		
+
 		if (packageAction != null) {
 			message += "    Action:            " + packageAction + "\n";
 		}
@@ -6282,7 +6305,7 @@ function queryPackage(packageNode, packageAction) {
 		} else {
 			message += "    Status:            Not Installed\n";
 		}
-		
+
 	} else {
 		message += "No such package\n";
 	}
@@ -6390,7 +6413,7 @@ function queryProfilePackages(listInstall, listUpgrade, listDowngrade, listRemov
 	if (systemModified) {
 		message += messageOnChangeOnly;
 	}
-	
+
 	// Print packages which are pending for removal.
 	if (listRemove) {
 		var removeList = getPackagesRemoved();
@@ -6537,7 +6560,7 @@ function removePackage(packageNode) {
 			} else {
 				// Save environment.
 				var previousEnv = getEnv();
-				
+
 				try {
 					info("Removing " + packageName + " (" + packageID + ")...");
 
@@ -6565,11 +6588,11 @@ function removePackage(packageNode) {
 							error(failureMessage);
 						}
 					}
-					
+
 					// execute all remove commands
 					for (var iCommand = 0; iCommand  < cmds.length; iCommand++) {
 						// execute commands
-						var cmdNode = cmds[iCommand ];
+						var cmdNode = cmds[iCommand];
 						var cmd = getCommandCmd(cmdNode);
 						if(cmd == null) {
 							error("Error: Command missing. Please fix the package. Ignoring command.");
@@ -7444,11 +7467,11 @@ function sortSettings() {
 
 	// Get setting checks.
 	var settingsChecks = getSettingsCheckResults();
-	
+
 	// create new (empty) settings node
 	var sortedSettings = createSettings();
 	sortedSettings.appendChild(settingsChecks);
-	
+
 	// use this settings node
 	setSettings(sortedSettings, false);
 
@@ -7478,6 +7501,8 @@ function synchronizeProfile() {
 		dinfo("Synchronizing. Locally installed packages: " + localPackages.length + ".");
 		for(var i=0; i<localPackages.length; i++) {
 			// Fetch latest package node to schedule installation/upgrade.
+			// Packages are only fetched from server-side package database.
+			// This also assures packages removed from server are uninstalled.
 			var localPackage = localPackages[i];
 			var latestVersion = getPackageNode(getPackageID(localPackage));
 			if (latestVersion != null) {
@@ -7668,7 +7693,7 @@ function createXml(root, rootNS) {
 function loadXml(xmlPath, xmlDirectory, type) {
 	// Initialize return variable.
 	var xmlDocument = new ActiveXObject("Msxml2.DOMDocument.3.0");
-	
+
 	// Validation variables.
 	// Name of XML root node. If null it will not be verified.
 	var rootNodeName = null;
@@ -7678,7 +7703,7 @@ function loadXml(xmlPath, xmlDirectory, type) {
 
 	// Name of child elements to be read if multiple files are read from directory.
 	var childElementNodeName = null;
-	
+
 	// Evaluate type.
 	var xmlType = type;
 	if (xmlType != null) {
@@ -7722,13 +7747,13 @@ function loadXml(xmlPath, xmlDirectory, type) {
 			break;
 		}
 	}
-	
+
 	// create variable to return
 	// var rootNodeName = "pkg:packages";
 	// var rootNodeName = "packages";
 	// source.setProperty("SelectionNamespaces", "xmlns:packages='http://www.wpkg.org/packages'");
 	var filePaths = new Array();
-	
+
 	// Read data from specified XML directory (load all XML from folder).
 	if (xmlDirectory != null) {
 		dinfo("Trying to read XML files from directory: " + xmlDirectory);
@@ -7808,7 +7833,7 @@ function loadXml(xmlPath, xmlDirectory, type) {
 				error(errorMessage);
 			}
 		}
-		
+
 		// check if there was an error when loading XML
 		if (source.parseError.errorCode != 0) {
 			var loadError = source.parseError;
@@ -7845,7 +7870,7 @@ function loadXml(xmlPath, xmlDirectory, type) {
 				// nameSpace = rootComponents[0];
 				rootElementName = rootComponents[1];
 			}
-			
+
 			// Verify if root element is correct.
 			if (rootNodeName != null && rootNodeName != rootElementName) {
 				// Element does not match expected root element name.
@@ -7859,7 +7884,7 @@ function loadXml(xmlPath, xmlDirectory, type) {
 				}
 				continue;
 			}
-			
+
 			// If this is the only document to read, then just return it.
 			if (filePaths.length <= 1) {
 				xmlDocument = source;
@@ -8048,7 +8073,7 @@ function initialize() {
 	} else {
 		setQuiet(quietDefault);
 	}
-	
+
 	// get argument list
 	var argv = getArgv();
 
@@ -8140,7 +8165,7 @@ function initialize() {
 		// load packages
 		setPackages(loadXml(packages_file, null, "packages"));
 	}
-	
+
 	// Load packages and profiles.
 	if (isForce() && isArgSet(argv, "/synchronize")) {
 		dinfo("Skipping current settings. Checking for actually installed packages.");
@@ -8170,7 +8195,7 @@ function initializeConfig() {
 	// Read variables which should be defined globally.
 	var systemVariables = getConfigVariables();
 	setEnvironmentList(systemVariables);
-	
+
 	// Get list of parameters (<param... /> nodes).
 	var param = getConfigParamArray();
 
@@ -8387,7 +8412,6 @@ function initializeLog() {
 		dinfo("Initialized temporary local log file: " + logfilePath);
 	}
 
-
 	// In case a new log file handler was created switch handlers and move data
 	// from old log file to new log file.
 	if (newLogfileHandler != null) {
@@ -8536,7 +8560,7 @@ function parseArguments(argv) {
 		case "/synchronize":
 			// Do not do anything. The /synchronize parameter is handled by main() function.
 			break;
-			
+
 		default:
 			// Check if the argument is a named argument.
 			var argument = argv.Item(i);
@@ -8591,7 +8615,7 @@ function parseArguments(argv) {
 			setDebug(false);
 		}
 	}
-	
+
 	// Process debug mode flag.
 	var debugFlagValue = argn.Item("debug");
 	if (debugFlagValue != null) {
@@ -8731,19 +8755,19 @@ function parseArguments(argv) {
 			setNoDownload(false);
 		}
 	}
-	
+
 	// Parse parameters with string values.
 
 	// Fetch base folder where to read XML files from.
 	if (argn("base") != null) {
 		wpkg_base = argn("base");
 	}
-	
+
 	// Process log level.
 	if (argn.Item("logLevel") != null) {
 		setLogLevel(parseInt(argn.Item("logLevel")));
 	}
-	
+
 	// Set the profile from either the command line or the hosts file.
 	if (argn.Item("host") != null) {
 		setHostname(argn("host"));
@@ -8790,7 +8814,7 @@ function parseArguments(argv) {
 	if (argn.Item("settings") != null) {
 		setSettingsPath(argn.Item("settings"));
 	}
-	
+
 	// Evaluate query mode.
 	if (argn.Item("query") != null) {
 		// Read query mode.
@@ -8818,7 +8842,7 @@ function saveSettings(sort) {
 	if (sort != null && sort == false) {
 		sortPackages = false;
 	}
-	
+
 	if (sortPackages) {
 		dinfo("Saving sorted settings to '" + getSettingsPath() + ".");
 		sortSettings();
@@ -9264,7 +9288,7 @@ function concatenateDictionary(dictionary1, dictionary2) {
 	var dictionaries = new Array();
 	dictionaries.push(dictionary1);
 	dictionaries.push(dictionary2);
-	
+
 	// Concatenate
 	for (var iDictionary=0; iDictionary<dictionaries.length; iDictionary++) {
 		var dictionary = dictionaries[iDictionary];
@@ -9273,7 +9297,7 @@ function concatenateDictionary(dictionary1, dictionary2) {
 		for (var iDictKey=0; iDictKey<dictKeys.length; iDictKey++) {
 			var key = dictKeys[iDictKey];
 			var value = dictionary.Item(key);
-	
+
 			// remove possibly existing variable
 			// I don't like to use
 			// variables.Item(variableName)=variableValue;
@@ -9429,7 +9453,6 @@ function createXmlHttp() {
 	}
 	return xmlHttp;
 }
-
 
 
 /**
@@ -9610,7 +9633,7 @@ function getIPAddresses() {
 				 if (service != null && service != "") {
 					dinfo("Found network service: " + service);
 
-					var regBase = "HKLM\\" + netInterfaces +  service + "\\";
+					var regBase = "HKLM\\" + netInterfaces + service + "\\";
 					var isInterface = getRegistryValue(regBase);
 					if (isInterface == null) {
 						dinfo("No TCP/IP Parameters for network service " + service);
