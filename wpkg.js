@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.3.1-RC15";
+var WPKG_VERSION = "1.3.1-RC16";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -355,6 +355,13 @@ var packages_file_name = "packages.xml";
 var profiles_file_name = "profiles.xml";
 /** name of hosts definition database file */
 var hosts_file_name = "hosts.xml";
+
+/** path from where to read package files */
+var packages_path = "";
+/** path from where to read profile files */
+var profiles_path = "";
+/** path from where to read host files */
+var hosts_path = "";
 
 /**
  * specify if manually installed packages should be kept during synchronization
@@ -2073,7 +2080,7 @@ function createSettings() {
  * @return settings root node as stored within the file
  */
 function createSettingsFromFile(fileName) {
-	var newSettings = loadXml(fileName, null, "settings");
+	var newSettings = loadXml(new Array(fileName), "settings");
 	return newSettings;
 }
 
@@ -2367,7 +2374,7 @@ function getConfig() {
 		if (fso.FileExists(config_file)) {
 			try {
 				// Read in config.xml.
-				config = loadXml(config_file, null, "config");
+				config = loadXml(new Array(config_file), "config");
 				if (config == null) {
 					throw new Error("Unable to parse config file!");
 				}
@@ -2469,7 +2476,7 @@ function getDownloadTarget(downloadNode){
  * 
  * @param downloadNode
  *            download XML node
- * @return {Number} Value of 'timeout' attribute, returns value of downloadTimeout if no
+ * @returns {Number} Value of 'timeout' attribute, returns value of downloadTimeout if no
  *         timeout value exists or it cannot be parsed. Returns integer.
  */
 function getDownloadTimeout(downloadNode) {
@@ -7671,12 +7678,9 @@ function createXml(root, rootNS) {
  * Loads XML from the given path and/or directory. Returns null in case XML
  * could not be loaded.
  * 
- * @param xmlPath
- *            optional path to XML file to be loaded, specify null if you do not
- *            want to load from XML file
- * @param xmlDirectory
- *            optional path to directory where XML file(s) might be found.
- *            Specify null if you do not want to read from a directory.
+ * @param xmlPaths
+ *            Optional array of paths to directories or XML files. The function
+ *            will read all XML files from paths specified in the array.
  * @param type
  *            optional, type of XML to be loaded. If type is specified some
  *            validation on XML structure is done like the verification of root
@@ -7690,7 +7694,7 @@ function createXml(root, rootNS) {
  *            - config (configuration file)
  * @return XML root node containing all nodes from the specified files.
  */
-function loadXml(xmlPath, xmlDirectory, type) {
+function loadXml(xmlPaths, type) {
 	// Initialize return variable.
 	var xmlDocument = new ActiveXObject("Msxml2.DOMDocument.3.0");
 
@@ -7754,44 +7758,121 @@ function loadXml(xmlPath, xmlDirectory, type) {
 	// source.setProperty("SelectionNamespaces", "xmlns:packages='http://www.wpkg.org/packages'");
 	var filePaths = new Array();
 
-	// Read data from specified XML directory (load all XML from folder).
-	if (xmlDirectory != null) {
-		dinfo("Trying to read XML files from directory: " + xmlDirectory);
-		// check if directory exists
-		var fso = new ActiveXObject("Scripting.FileSystemObject");
-		if( fso.FolderExists( xmlDirectory ) ) {
-			var folder = fso.GetFolder(xmlDirectory);
+	// Iterate over complete list and add valid files to file list as well as
+	// fetching a list of files from directories.
+
+	// Need a file system object to test for file/directory existence.
+	var fso = new ActiveXObject("Scripting.FileSystemObject");
+
+	// Regular expression to check whether URL points to HTTP resource.
+	// var httpregex = new RegExp("^http[s]{0,1}://");
+	var httpregex = new RegExp("^http");
+
+	// Base directory used for relative paths.
+	var base = "";
+
+	// Use the executing location of the script as the default base path.
+	if (wpkg_base == "") {
+		var path = WScript.ScriptFullName;
+		base = fso.GetParentFolderName(path);
+		dinfo("WPKG base path: " + base);
+	} else {
+		// Check if base is HTTP URL.
+		if(httpregex.test(wpkg_base) == true) {
+			base = fso.GetParentFolderName(WScript.ScriptFullName);
+		} else{
+			// Check if relative path is valid.
+			var scriptPath = fso.GetParentFolderName(WScript.ScriptFullName);
+			var scriptPathRelative = fso.BuildPath(scriptPath, wpkg_base);
+			if (fso.FolderExists(scriptPathRelative)) {
+				base = scriptPathRelative;
+				dinfo("Evaluated WPKG base path from relative path: " + base);
+			} else {
+				var scriptPathAbsolute = fso.GetAbsolutePathName(wpkg_base);
+			    if (fso.FolderExists(scriptPathAbsolute)) {
+					base = scriptPathAbsolute;
+					dinfo("Evaluated WPKG base path from absolute path: " + base);
+			    } else {
+			    	error("WPKG base path not found: " + wpkg_base);
+			    }
+			}
+		}
+	}
+
+	// Verify all paths and build full absolute paths.
+	for (var iPath=0; iPath < xmlPaths.length; iPath++) {
+		var xmlPath = xmlPaths[iPath];
+		var emptyRegex = new RegExp("^[ \t]*$");
+		if (xmlPath == null || emptyRegex.test(xmlPath)) {
+			// Skip null-values.
+			continue;
+		}
+
+		// Check if path points to HTTP resource.
+		// No further verification used on HTTP resources.
+		if(httpregex.test(xmlPath) == true) {
+			// Add HTTP URL to list of files to be read.
+			filePaths.push(xmlPath);
+			continue;
+		}
+
+		// Build absolute paths.
+		var absolutePath = xmlPath;
+		var relativePath = fso.BuildPath(base, xmlPath);
+
+		// Check if path points to a valid file (returns false on directories).
+		if (fso.FileExists(relativePath)) {
+			filePaths.push(relativePath);
+			continue;
+		} else if (fso.FileExists(absolutePath)) {
+			filePaths.push(absolutePath);
+			continue;
+		}
+
+		// Check if path points to a valid directory.
+		var folderLocation = null;
+		if (fso.FolderExists(relativePath)) {
+			folderLocation = relativePath;
+		} else if (fso.FolderExists(absolutePath)) {
+			folderLocation = absolutePath;
+		}
+
+		if (folderLocation != null) {
+			// Read data from specified XML directory (load all XML from folder).
+			dinfo("Trying to read XML files from directory: " + folderLocation);
+			// check if directory exists
+			var folder = fso.GetFolder(folderLocation);
 			var e = new Enumerator(folder.files);
 
 			// read all files
+			var directoryFiles = new Array();
 			for( e.moveFirst(); ! e.atEnd(); e.moveNext() ) {
 				var file = e.item();
-				var filePath = xmlDirectory.replace( /\\/g, "/" ) + "/" + file.name;
+				var filePath = fso.BuildPath(folderLocation, file.name);
 
 				// search for last "."
 				var dotLocation = file.name.toString().lastIndexOf('.');
 				var extension = file.name.toString().substr(dotLocation + 1, file.name.toString().length);
 
 				// make sure to read only .xml files
-				if(extension == "xml") {
+				if(extension.toLowerCase() == "xml") {
 					// Add file to list of files to be read.
-					filePaths.push(filePath);
+					directoryFiles.push(filePath);
 				}
 			}
 			// Sort files by name (ASCII order).
-			filePaths.sort(null);
-		} else {
-			dinfo("Specified XML directory does not exist: " + xmlDirectory);
+			directoryFiles.sort(null);
+			// Append sorted file list to complete list of paths.
+			filePaths = filePaths.concat(directoryFiles);
+			continue;
 		}
-	}
-
-	// Add XML single-file path to the list of files to be read.
-	if (xmlPath != null) {
-		filePaths.push(xmlPath.replace( /\\/g, "/" ));
+		warning("Invalid XML path specified: " + xmlPath + " (not found).");
 	}
 
 	for( var i=0; i < filePaths.length; i++) {
-		var filePath = filePaths[i];
+		// Need to replace "\" by "/"
+		// var filePath = filePaths[i];
+		var filePath = filePaths[i].replace( /\\/g, "/" );
 		dinfo("Reading XML file: " + filePath);
 
 		// Read XML file from file system.
@@ -8080,92 +8161,105 @@ function initialize() {
 	// Will be used for file operations.
 	var fso = new ActiveXObject("Scripting.FileSystemObject");
 
-	var httpregex = new RegExp("^http");
-
-	var isWeb = false;
-	var base = "";
-
-	if(httpregex.test(wpkg_base) == true) {
-		isWeb = true;
-		base = wpkg_base;
-	} else {
-		// Use the executing location of the script as the default base
-		// path.
-		isWeb = false;
-		if (wpkg_base == "") {
-			var path = WScript.ScriptFullName;
-			base = fso.GetParentFolderName(path);
-		} else {
-			base = fso.GetAbsolutePathName(wpkg_base);
-		}
+	if (wpkg_base != "") {
+		dinfo("Base directory is '" + wpkg_base + "'.");
 	}
-
-	dinfo("Base directory is '" + base + "'.");
 	dinfo("Log level is " + getLogLevel());
 
-	var packages_file;
-	var profiles_file;
-	var hosts_file;
-	var nodes;
-	if (!isWeb) {
-		// Append the settings file names to the end of the base path.
-		packages_file = fso.BuildPath(base, packages_file_name);
-		if (!fso.FileExists(packages_file)) {
-			dinfo("Combined package database does not exist, skipping '" + packages_file + "'.");
-			packages_file = null;
-		}
-		var packages_folder = fso.BuildPath(base, "packages");
-
-		profiles_file = fso.BuildPath(base, profiles_file_name);
-		if (!fso.FileExists(profiles_file)) {
-			dinfo("Combined profiles database does not exist, skipping '" + packages_file + "'.");
-			profiles_file = null;
-		}
-		var profiles_folder = fso.BuildPath(base, "profiles");
-
-		hosts_file = fso.BuildPath(base, hosts_file_name);
-		if (!fso.FileExists(hosts_file)) {
-			dinfo("Combined hosts database does not exist, skipping '" + hosts_file + "'.");
-			profiles_file = null;
-		}
-		var hosts_folder = fso.BuildPath(base, "hosts");
-
-		nodes = loadXml(profiles_file, profiles_folder, "profiles");
-		if (nodes == null) {
-			// cannot continue without profiles (probably network error
-			// occurred)
-			throw new Error(10, "No profiles found. Aborting");
-		}
-		setProfiles(nodes);
-		nodes = loadXml(hosts_file, hosts_folder, "hosts");
-		if (nodes == null) {
-			// cannot continue without hosts (probably network error occurred)
-			throw new Error(10, "No hosts found. Aborting");
-		}
-		setHosts(nodes);
-		// load packages
-		setPackages(loadXml(packages_file, packages_folder, "packages"));
-	} else {
-		packages_file = base + "/" + web_packages_file_name;
-		profiles_file = base + "/" + web_profiles_file_name;
-		hosts_file = base + "/" + web_hosts_file_name;
-		nodes = loadXml(profiles_file, null, "profiles");
-		if (nodes == null) {
-			// cannot continue without profiles (probably network error
-			// occurred)
-			throw new Error(10, "No profiles found. Aborting");
-		}
-		setProfiles(nodes);
-		nodes = loadXml(hosts_file, null, "hosts");
-		if (nodes == null) {
-			// cannot continue without hosts (probably network error occurred)
-			throw new Error(10, "No hosts found. Aborting");
-		}
-		setHosts(nodes);
-		// load packages
-		setPackages(loadXml(packages_file, null, "packages"));
+	// Evaluate whether base path is on HTTP
+	// Regular expression to check whether URL points to HTTP resource.
+	var isWeb = false;
+	var httpregex = new RegExp("^http");
+	if(httpregex.test(wpkg_base) == true) {
+		// Base URL points to HTTP.
+		isWeb = true;
 	}
 
+	// Regular expression to split multiple paths.
+	// var pathSplitter = new RegExp("[;:]");
+	// var pathSplitter = new RegExp("[|]");
+
+	// Get paths to host database files.
+	var hostsList = new Array();
+	if (hosts_path != "") {
+		// Split path and read files from specified locations.
+		hostsList = hosts_path.split("|");
+	} else {
+		if (isWeb) {
+			// Add web database.
+			hostsList.push(wpkg_base + "/" + web_hosts_file_name);
+		} else {
+			// Add hosts/ folder.
+			hostsList.push("hosts");
+	
+			// Add hosts.xml combined package database.
+			hostsList.push(hosts_file_name);
+		}
+	}
+	// Load XML structure.
+	dinfo("Reading host XML files.");
+	var hostNodes = loadXml(hostsList, "hosts");
+	if (hostNodes == null) {
+		// Cannot continue without hosts (probably network error occurred).
+		throw new Error(10, "No hosts found. Aborting");
+	}
+	setHosts(hostNodes);
+	dinfo("Found " + getHostNodes().length + " host entries.");
+
+	
+	// Get paths to profile database files.
+	var profilesList = new Array();
+	if (profiles_path != "") {
+		// Split path and read files from specified locations.
+		profilesList = profiles_path.split("|");
+	} else {
+		if (isWeb) {
+			// Add web database.
+			profilesList.push(wpkg_base + "/" + web_profiles_file_name);
+		} else {
+			// Add profiles/ folder.
+			profilesList.push("profiles");
+	
+			// Add profiles.xml combined package database.
+			profilesList.push(profiles_file_name);
+		}
+	}
+	// Load XML structure.
+	dinfo("Reading profile XML files.");
+	var profileNodes = loadXml(profilesList, "profiles");
+	if (profileNodes == null) {
+		// Cannot continue without profiles (probably network error occurred).
+		throw new Error(10, "No profiles found. Aborting");
+	}
+	setProfiles(profileNodes);
+	dinfo("Found " + getProfileNodes().length + " profile entries.");
+
+
+	// Get paths to package database files.
+	var packagesList = new Array();
+	if (packages_path != "") {
+		// Split path and read files from specified locations.
+		packagesList = packages_path.split("|");
+	} else {
+		if (isWeb) {
+			// Add web database.
+			packagesList.push(wpkg_base + "/" + web_packages_file_name);
+		} else {
+			// Add packages/ folder.
+			packagesList.push("packages");
+	
+			// Add packages.xml combined package database.
+			packagesList.push(packages_file_name);
+		}
+	}
+	// Load XML structure.
+	dinfo("Reading package XML files.");
+	var packageNodes = loadXml(packagesList, "packages");
+	setPackages(packageNodes);
+	dinfo("Found " + getPackageNodes().length + " package entries.");
+
+	
+	
 	// Load packages and profiles.
 	if (isForce() && isArgSet(argv, "/synchronize")) {
 		dinfo("Skipping current settings. Checking for actually installed packages.");
