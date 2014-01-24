@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.3.1-RC16";
+var WPKG_VERSION = "1.3.1-RC17";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -3003,8 +3003,8 @@ function filterConditionalNodes(xmlNodes, getAllMatches) {
  * used all matching host nodes are returned.
  * 
  * @return returns the first matching host XML node or the list of all matching
- *         host XML nodes if applymultiple is true. Returns null if no host node
- *         matches.
+ *         host XML nodes if applymultiple is true. Returns array with zero elements
+ *         if no host node matches.
  */
 function getHostsApplying() {
 	if (applyingHostNodes == null) {
@@ -3153,10 +3153,11 @@ function getHostsApplying() {
 			hostNodesApplying.push(applyingHostNode);
 		}
 
-		if (hostNodesApplying.length <= 0) {
-			hostNodesApplying = null;
-			throw new Error("Unable to find any matching host definition!");
-		}
+		// It's not an error if no host nodes have been found. Empty array is allowed as well.
+		// if (hostNodesApplying.length <= 0) {
+			// hostNodesApplying = null;
+			// throw new Error("Unable to find any matching host definition!");
+		// }
 		applyingHostNodes = hostNodesApplying;
 	}
 
