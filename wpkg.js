@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.3.1-RC17";
+var WPKG_VERSION = "1.3.1-RC18";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -10010,6 +10010,10 @@ function getRegistryValue(registryPath) {
 		}
 	}
 
+	// If value is numeric then return unsigned number.
+	if (typeof(value) == "number") {
+		val = val >>>0;
+	}
 	return val;
 }
 

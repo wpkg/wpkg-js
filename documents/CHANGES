@@ -4,9 +4,9 @@
 
 Change notes
 ============
-WPKG Version: 1.3.1-RC17
+WPKG Version: 1.3.1-RC18
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
-Date        : 2013-12-22
+Date        : 2014-04-04
 Status      : release pending
 
 Changes/fixes visible to the user:
@@ -35,6 +35,7 @@ Changes/fixes visible to the user:
 - Fixed removing manually installed package dependencies during sync.
 - Added *_path parameters in config.xml to specify multiple databases.
 - Do not exit if no matching host definition is found.
+- Read numeric values as unsigned integer from registry DWORD values.
 
 
 MOD: Disable "Legend" in XSD documentation as it's not meaningful to WPKG.
@@ -215,6 +216,14 @@ MOD: Do not stop processing if no matching host definition is found. It is only
      an error if no profiles are found. However it's possible to have no
      matching host definition but using the /profile: arguemnt to assign a
      profile.
+MOD: DWORD values read from registry should be interpreted ad unsigned integers
+     as registry does also store unsigned integers only.
+     WPKG will now convert numeric values from registry into unsigned integer.
+     This allows to compare 0xffffffff to 4294967295 decimal value rather than
+     "-1" which (signed integer representation of 0xffffffff).
+     Note: WPKG can not read 64-bit DWORT values properly as since the WSH
+     regRead method is unable to read 64-bit values.
+     Thanks to Joe for reporting on the mailing list.
 
 
 Change notes
