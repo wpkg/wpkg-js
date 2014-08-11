@@ -1,4 +1,19 @@
 ===============================================================================
+= CHANGES FOR 1.3.2 release
+===============================================================================
+Changes 2014-05-14, v1.3.2-RC1 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Fixed nested environment variable expansion.
+     The issue only occured if environment variables were used in other
+     variable declarations.
+     Thanks to George and Holger for reporting.
+NEW: Added reference file comparison support for file size comparison using
+     '@' prefix in value.
+     Thanks to Oliver Sauder.
+NEW: Added support for reference file comparison in version comparison using
+     '@' prefix in value.
+
+
+===============================================================================
 = CHANGES FOR 1.3.1 release
 ===============================================================================
 Changes 2014-05-14, v1.3.1 by Rainer Meier <r.meier (at) wpkg.org>

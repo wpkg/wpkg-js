@@ -4,10 +4,34 @@
 
 Change notes
 ============
+WPKG Version: 1.3.2-RC1
+Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
+Date        : 2014-0811
+Status      : release pending
+
+Changes/fixes visible to the user:
+- Fixed nested environment expansion.
+- Added reference file comparison for file sizes.
+- Added reference file comparison for file version.
+
+FIX: Fixed nested environment variable expansion.
+     The issue only occured if environment variables were used in other
+     variable declarations.
+     Thanks to George and Holger for reporting.
+NEW: Added reference file comparison support for file size comparison using
+     '@' prefix in value.
+     Thanks to Oliver Sauder.
+NEW: Added support for reference file comparison in version comparison using
+     '@' prefix in value.
+
+
+
+Change notes
+============
 WPKG Version: 1.3.1
 Author:     : Rainer Meier <skybeam (at) users.sourceforge.net>
 Date        : 2014-05-14
-Status      : release pending
+Status      : released
 
 Changes/fixes visible to the user:
 - Disable generating "Legend" in XSD documentation.

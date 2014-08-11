@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.3.1";
+var WPKG_VERSION = "1.3.2-RC1";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -1254,12 +1254,23 @@ function checkCondition(checkNode) {
 			}
 
 			var filesize = getFileSize(checkPath);
+			var fileSizeMessage = filesize;
+
+			// Check whether value is actually a file path to reference file.
+			var firstChar = checkValueExpanded.substring(0,1);
+			if (firstChar == "@" ) {
+				// Evaluate file size of reference file.
+				var filePath = checkValueExpanded.substring(1);
+				checkValueExpanded = getFileSize(filePath);
+				fileSizeMessage = checkValueExpanded + " (from '" + filePath + "')";
+			}
+
 			if (filesize == checkValueExpanded) {
-				dinfo("The file '" + checkPath + "' has size " + filesize + ": the test was successful.");
+				dinfo("The file '" + checkPath + " is of size " + fileSizeMessage + ": the test was successful.");
 				returnValue = true;
 			} else {
-				dinfo("The file '" + checkPath + "' has size " + filesize + " - wanted " +
-						checkValueExpanded + ": the test fails.");
+				dinfo("The file '" + checkPath + "' is of size '" + filesize + "' while expecting " +
+						fileSizeMessage + ": the test fails.");
 				returnValue = false;
 			}
 		} else if (checkCond.substring(0,7) == "version") {
@@ -1273,12 +1284,29 @@ function checkCondition(checkNode) {
 
 			var fileVersion = getFileVersion(checkPath);
 
+			// Check whether value is actually a file path to reference file.
+			var firstChar = checkValueExpanded.substring(0,1);
+			var referenceFilePath = "";
+			if (firstChar == "@" ) {
+				// Evaluate file version of reference file.
+				referenceFilePath = checkValueExpanded.substring(1);
+				checkValueExpanded = getFileVersion(referenceFilePath);
+			}
+
 			if (fileVersion == null || fileVersion == "") {
-				 // no file version could be obtained
+				 // No file version could be obtained.
 				 dinfo("Unable to find the file version for '" + checkPath + "'.");
 				 returnValue = false;
+			} else if (checkValueExpanded == null || checkValueExpanded == "" ) {
+				// No reference version could be evaluated.
+				var referenceText = "";
+				if (referenceFilePath != "") {
+					referenceText = " Reference file '" + referenceFilePath + "'.";
+				}
+				dinfo("Unable to evaluate reference file version." + referenceText);
+				returnValue = false;
+				
 			} else {
-
 				var fileVersionCompare = versionCompare(fileVersion, checkValueExpanded);
 				dinfo ("Checking file version " + fileVersion + " is " + checkCond +
 						 " (than) " + checkValueExpanded + " - got result " + fileVersionCompare + ".");
@@ -2487,6 +2515,7 @@ function getDownloadTimeout(downloadNode) {
 			returnValue = parseInt(timeout);
 		} catch(e) {
 			error("Error parsing timeout attribute: " + e.description);
+			returnValue = downloadTimeout;
 		}
 	}
 
@@ -2531,7 +2560,7 @@ function getDownloadUrl(downloadNode) {
 function getFileSize(file) {
 	var size = -1;
 	try {
-		dinfo ("Finding size of '" + file + "'\n");
+		dinfo ("Finding size of '" + file + "'");
 		var expandedPath = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(file);
 		var FSO = new ActiveXObject("Scripting.FileSystemObject");
 		var fsof = FSO.GetFile(expandedPath);
@@ -5288,11 +5317,12 @@ function getVariables(XMLNode, array) {
 		}
 
 		// Expand environment variables in value.
-		// variableValue = shell.ExpandEnvironmentStrings(variableValue);
-		dinfo("Got variable '" + variableName + "' of value '" + variableValue + "'");
+		var variableValueExpanded = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(variableValue);
+		dinfo("Got variable '" + variableName + "' of value '" +
+				variableValue + "'" + " ('" + variableValueExpanded + "').");
 
 		var variable = new ActiveXObject("Scripting.Dictionary");
-		variable.Add(variableName, variableValue);
+		variable.Add(variableName, variableValueExpanded);
 
 		// Add to variables list.
 		variables.push(variable);
@@ -10063,7 +10093,6 @@ function isArgSet(argv, arg) {
  * @param packageNode The package definition to load the environment from
  */
 function loadPackageEnv(packageNode) {
-
 	// Load package variables and define them in the environemnt.
 	// This allows them to be used within profile and host definition.
 	var packageVariables = getPackageVariables(packageNode, null);
