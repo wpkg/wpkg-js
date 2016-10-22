@@ -1,7 +1,14 @@
 ===============================================================================
 = CHANGES FOR 1.3.2 release
 ===============================================================================
-Changes 2014-05-14, v1.3.2-RC1 by Rainer Meier <r.meier (at) wpkg.org>
+Changes 2016-10-22, v1.3.2-RC2 by Rainer Meier <r.meier (at) wpkg.org>
+FIX: Forcing OS to write logfile in Unicode to fix exception 800a0005 when
+     writing unicode characters to the log on OS with non-unicode application
+     settings set to languages like "Chinese (Hong Kong SAR)".
+     Fixes bug 291. Thanks to "isd".
+FIX: Setting running state in registry (HKLM\Software\WPKG\running)) on WPKG
+     startup.
+     Thanks to Niels Thiele for reporting this on the mailing list.
 FIX: Fixed nested environment variable expansion.
      The issue only occured if environment variables were used in other
      variable declarations.

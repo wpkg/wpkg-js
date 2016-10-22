@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.3.2-RC1";
+var WPKG_VERSION = "1.3.2-RC2";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -6,7 +6,7 @@ var WPKG_VERSION = "1.3.2-RC1";
  * Copyright 2003 Jerry Haltom<br>
  * Copyright 2005 Aleksander Wysocki <papopypu (at) op . pl><br>
  * Copyright 2005-2006 Tomasz Chmielewski <mangoo (at) wpkg . org><br>
- * Copyright 2007-2011 Rainer Meier <r.meier (at) wpkg.org><br>
+ * Copyright 2007-2016 Rainer Meier <r.meier (at) wpkg.org><br>
  * 
  * Please report your issues to the list on http://wpkg.org/
  */
@@ -2708,31 +2708,31 @@ function getHostOS() {
 	if (hostOs == null) {
 		var strComputer = ".";
 		var strQuery = "Select * from Win32_OperatingSystem";
-			try {
-				var objWMIService = GetObject("winmgmts:{impersonationLevel=impersonate}!\\\\" +
-												strComputer + "\\root\\cimv2");
-				var colOSes = objWMIService.ExecQuery(strQuery,"WQL",48);
-				var osEnum = new Enumerator(colOSes);
-				for (; !osEnum.atEnd(); osEnum.moveNext()) {
-					var osItem = osEnum.item();
-					var OtherTypeDescription = "";
-					var CSDVersion = "";
-						if (osItem.OtherTypeDescription != null) {
-							OtherTypeDescription = osItem.OtherTypeDescription;
-						}
-						if (osItem.CSDVersion != null) {
-							CSDVersion = osItem.CSDVersion.replace(/Service Pack /i,"SP");
-						}
-						var strSystem = trim(osItem.Caption) + ", "
-								+ OtherTypeDescription + ", "
-								+ CSDVersion + ", "
-								+ osItem.Version;
-						hostOs = strSystem.toLowerCase();
-						dinfo("Host operating system: " + hostOs);
+		try {
+			var objWMIService = GetObject("winmgmts:{impersonationLevel=impersonate}!\\\\" +
+											strComputer + "\\root\\cimv2");
+			var colOSes = objWMIService.ExecQuery(strQuery,"WQL",48);
+			var osEnum = new Enumerator(colOSes);
+			for (; !osEnum.atEnd(); osEnum.moveNext()) {
+				var osItem = osEnum.item();
+				var OtherTypeDescription = "";
+				var CSDVersion = "";
+				if (osItem.OtherTypeDescription != null) {
+					OtherTypeDescription = osItem.OtherTypeDescription;
 				}
-			} catch (e) {
-				dinfo("Warning: unable to get operating system information.");
+				if (osItem.CSDVersion != null) {
+					CSDVersion = osItem.CSDVersion.replace(/Service Pack /i,"SP");
+				}
+				var strSystem = trim(osItem.Caption) + ", "
+						+ OtherTypeDescription + ", "
+						+ CSDVersion + ", "
+						+ osItem.Version;
+				hostOs = strSystem.toLowerCase();
+				dinfo("Host operating system: " + hostOs);
 			}
+		} catch (e) {
+			dinfo("Warning: unable to get operating system information.");
+		}
 	}
 	return hostOs;
 }
@@ -8176,6 +8176,11 @@ function initialize() {
 	// Print version number.
 	dinfo("WPKG " + WPKG_VERSION + " starting...");
 
+	// Set running state.
+	if (!isNoRunningState()) {
+		setRunningState("true");
+	}
+
 	// Inform to which value reboot command is set.
 	dinfo("Reboot-Cmd is " + getRebootCmd() + ".");
 
@@ -8501,7 +8506,7 @@ function initializeLog() {
 						// Close file first.
 						logfileHandler.Close();
 						// Replace handler.
-						logfileHandler = fso.OpenTextFile(newLogfilePath, openMode, true, -2);
+						logfileHandler = fso.OpenTextFile(newLogfilePath, openMode, true, -1);
 						logfileAppendMode = isLogAppend();
 					}
 				} else {
@@ -8509,7 +8514,7 @@ function initializeLog() {
 					// 2=write (use 8 for append mode)
 					// true=create if not exist
 					// 0=ASCII, -1=unicode, -2=system default
-					newLogfileHandler = fso.OpenTextFile(newLogfilePath, openMode, true, -2);
+					newLogfileHandler = fso.OpenTextFile(newLogfilePath, openMode, true, -1);
 				}
 				newLogfileAppendMode = isLogAppend();
 			} catch (e) {
@@ -8521,7 +8526,7 @@ function initializeLog() {
 					// 2=write (use 8 for append mode)
 					// true=create if not exist
 					// 0=ASCII, -1=unicode, -2=system default
-					newLogfileHandler = fso.OpenTextFile(newLogfilePath, 2, true, -2);
+					newLogfileHandler = fso.OpenTextFile(newLogfilePath, 2, true, -1);
 					newLogfileAppendMode = false;
 				}
 			}
@@ -8532,7 +8537,7 @@ function initializeLog() {
 		// Initialize local log file.
 		var newLogfile = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings("%TEMP%\\wpkg-logInit.log");
 		// create new temporary file - overwrite existing
-		newLogfileHandler = fso.OpenTextFile(newLogfile, 8, true, -2);
+		newLogfileHandler = fso.OpenTextFile(newLogfile, 8, true, -1);
 		newLogfileAppendMode = true;
 		dinfo("Initialized temporary local log file: " + logfilePath);
 	}
@@ -8555,7 +8560,7 @@ function initializeLog() {
 		if (oldLogfilePath != null) {
 			// Read old log file and write contents to new log file.
 			// Open read-only.
-			var readerFile = fso.OpenTextFile(oldLogfilePath, 1, true, -2);
+			var readerFile = fso.OpenTextFile(oldLogfilePath, 1, true, -1);
 			while (!readerFile.AtEndOfStream) {
 				logfileHandler.WriteLine(readerFile.ReadLine());
 			}
