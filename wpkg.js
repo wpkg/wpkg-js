@@ -1,4 +1,4 @@
-var WPKG_VERSION = "1.3.2-RC2";
+var WPKG_VERSION = "1.3.2-RC3";
 /*******************************************************************************
  * 
  * WPKG - Windows Packager
@@ -5305,6 +5305,9 @@ function getVariables(XMLNode, array) {
 	// Perform host matching on variables.
 	variableNodes = filterConditionalNodes(variableNodes, true);
 
+	// Save current environment.
+	var previousEnv = getEnv();
+
 	for (var i=0; i < variableNodes.length; i++) {
 		var variableName = variableNodes[i].getAttribute("name");
 		var variableValue = variableNodes[i].getAttribute("value");
@@ -5326,7 +5329,13 @@ function getVariables(XMLNode, array) {
 
 		// Add to variables list.
 		variables.push(variable);
+
+		// Apply variables to environment.
+		setEnvironmentList(variables);
 	}
+
+	// Reload previous environment.
+	loadEnv(previousEnv);
 
 	return variables;
 }

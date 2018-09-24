@@ -1,7 +1,7 @@
 ===============================================================================
 = CHANGES FOR 1.3.2 release
 ===============================================================================
-Changes 2016-10-22, v1.3.2-RC2 by Rainer Meier <r.meier (at) wpkg.org>
+Changes 2018-09-24, v1.3.2-RC3 by Rainer Meier <r.meier (at) wpkg.org>
 FIX: Forcing OS to write logfile in Unicode to fix exception 800a0005 when
      writing unicode characters to the log on OS with non-unicode application
      settings set to languages like "Chinese (Hong Kong SAR)".
@@ -18,6 +18,10 @@ NEW: Added reference file comparison support for file size comparison using
      Thanks to Oliver Sauder.
 NEW: Added support for reference file comparison in version comparison using
      '@' prefix in value.
+FIX: Debug output of package variables did not contain correct value if variable
+     referred to other package variables. The execution however was not affected
+     as the environment was loaded properly. Now also the debug output reflects
+     the correct variable content.
 
 
 ===============================================================================
