@@ -1320,7 +1320,7 @@ function checkCondition(checkNode) {
 				}
 				dinfo("Unable to evaluate reference file version." + referenceText);
 				returnValue = false;
-				
+
 			} else {
 				var fileVersionCompare = versionCompare(fileVersion, checkValueExpanded);
 				dinfo ("Checking file version " + fileVersion + " is " + checkCond +
