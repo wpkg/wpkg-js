@@ -6,6 +6,9 @@ on:
       - master
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   unit-tests:
     name: Unit tests on Node.js ${{ matrix.node-version }}
@@ -17,9 +20,12 @@ jobs:
           - '20'
           - '22'
           - '24'
+          - '26'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
       - name: Run the test suite
@@ -29,7 +35,9 @@ jobs:
     name: Configuration files against the schemas
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Install xmllint
         run: sudo apt-get update && sudo apt-get install --yes libxml2-utils
       - name: Validate the sample and example configuration

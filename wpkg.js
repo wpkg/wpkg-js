@@ -6,7 +6,7 @@ var WPKG_VERSION = "1.4.0";
  * Copyright 2003 Jerry Haltom<br>
  * Copyright 2005 Aleksander Wysocki <papopypu (at) op . pl><br>
  * Copyright 2005-2006 Tomasz Chmielewski <mangoo (at) wpkg . org><br>
- * Copyright 2007-2011 Rainer Meier <r.meier (at) wpkg.org><br>
+ * Copyright 2007-2016 Rainer Meier <r.meier (at) wpkg.org><br>
  * 
  * Please report your issues to the list on http://wpkg.org/
  */
@@ -1269,12 +1269,23 @@ function checkCondition(checkNode) {
 			}
 
 			var filesize = getFileSize(checkPath);
+			var fileSizeMessage = filesize;
+
+			// Check whether value is actually a file path to reference file.
+			var firstChar = checkValueExpanded.substring(0,1);
+			if (firstChar == "@" ) {
+				// Evaluate file size of reference file.
+				var filePath = checkValueExpanded.substring(1);
+				checkValueExpanded = getFileSize(filePath);
+				fileSizeMessage = checkValueExpanded + " (from '" + filePath + "')";
+			}
+
 			if (filesize == checkValueExpanded) {
-				dinfo("The file '" + checkPath + "' has size " + filesize + ": the test was successful.");
+				dinfo("The file '" + checkPath + " is of size " + fileSizeMessage + ": the test was successful.");
 				returnValue = true;
 			} else {
-				dinfo("The file '" + checkPath + "' has size " + filesize + " - wanted " +
-						checkValueExpanded + ": the test fails.");
+				dinfo("The file '" + checkPath + "' is of size '" + filesize + "' while expecting " +
+						fileSizeMessage + ": the test fails.");
 				returnValue = false;
 			}
 		} else if (checkCond.substring(0,7) == "version") {
@@ -1288,12 +1299,29 @@ function checkCondition(checkNode) {
 
 			var fileVersion = getFileVersion(checkPath);
 
+			// Check whether value is actually a file path to reference file.
+			var firstChar = checkValueExpanded.substring(0,1);
+			var referenceFilePath = "";
+			if (firstChar == "@" ) {
+				// Evaluate file version of reference file.
+				referenceFilePath = checkValueExpanded.substring(1);
+				checkValueExpanded = getFileVersion(referenceFilePath);
+			}
+
 			if (fileVersion == null || fileVersion == "") {
-				 // no file version could be obtained
+				 // No file version could be obtained.
 				 dinfo("Unable to find the file version for '" + checkPath + "'.");
 				 returnValue = false;
-			} else {
+			} else if (checkValueExpanded == null || checkValueExpanded == "" ) {
+				// No reference version could be evaluated.
+				var referenceText = "";
+				if (referenceFilePath != "") {
+					referenceText = " Reference file '" + referenceFilePath + "'.";
+				}
+				dinfo("Unable to evaluate reference file version." + referenceText);
+				returnValue = false;
 
+			} else {
 				var fileVersionCompare = versionCompare(fileVersion, checkValueExpanded);
 				dinfo ("Checking file version " + fileVersion + " is " + checkCond +
 						 " (than) " + checkValueExpanded + " - got result " + fileVersionCompare + ".");
@@ -2521,6 +2549,7 @@ function getDownloadTimeout(downloadNode) {
 			returnValue = parseInt(timeout);
 		} catch(e) {
 			error("Error parsing timeout attribute: " + e.description);
+			returnValue = downloadTimeout;
 		}
 	}
 
@@ -2565,7 +2594,7 @@ function getDownloadUrl(downloadNode) {
 function getFileSize(file) {
 	var size = -1;
 	try {
-		dinfo ("Finding size of '" + file + "'\n");
+		dinfo ("Finding size of '" + file + "'");
 		var expandedPath = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(file);
 		var FSO = new ActiveXObject("Scripting.FileSystemObject");
 		var fsof = FSO.GetFile(expandedPath);
@@ -2713,31 +2742,31 @@ function getHostOS() {
 	if (hostOs == null) {
 		var strComputer = ".";
 		var strQuery = "Select * from Win32_OperatingSystem";
-			try {
-				var objWMIService = GetObject("winmgmts:{impersonationLevel=impersonate}!\\\\" +
-												strComputer + "\\root\\cimv2");
-				var colOSes = objWMIService.ExecQuery(strQuery,"WQL",48);
-				var osEnum = new Enumerator(colOSes);
-				for (; !osEnum.atEnd(); osEnum.moveNext()) {
-					var osItem = osEnum.item();
-					var OtherTypeDescription = "";
-					var CSDVersion = "";
-						if (osItem.OtherTypeDescription != null) {
-							OtherTypeDescription = osItem.OtherTypeDescription;
-						}
-						if (osItem.CSDVersion != null) {
-							CSDVersion = osItem.CSDVersion.replace(/Service Pack /i,"SP");
-						}
-						var strSystem = trim(osItem.Caption) + ", "
-								+ OtherTypeDescription + ", "
-								+ CSDVersion + ", "
-								+ osItem.Version;
-						hostOs = strSystem.toLowerCase();
-						dinfo("Host operating system: " + hostOs);
+		try {
+			var objWMIService = GetObject("winmgmts:{impersonationLevel=impersonate}!\\\\" +
+											strComputer + "\\root\\cimv2");
+			var colOSes = objWMIService.ExecQuery(strQuery,"WQL",48);
+			var osEnum = new Enumerator(colOSes);
+			for (; !osEnum.atEnd(); osEnum.moveNext()) {
+				var osItem = osEnum.item();
+				var OtherTypeDescription = "";
+				var CSDVersion = "";
+				if (osItem.OtherTypeDescription != null) {
+					OtherTypeDescription = osItem.OtherTypeDescription;
 				}
-			} catch (e) {
-				dinfo("Warning: unable to get operating system information.");
+				if (osItem.CSDVersion != null) {
+					CSDVersion = osItem.CSDVersion.replace(/Service Pack /i,"SP");
+				}
+				var strSystem = trim(osItem.Caption) + ", "
+						+ OtherTypeDescription + ", "
+						+ CSDVersion + ", "
+						+ osItem.Version;
+				hostOs = strSystem.toLowerCase();
+				dinfo("Host operating system: " + hostOs);
 			}
+		} catch (e) {
+			dinfo("Warning: unable to get operating system information.");
+		}
 	}
 	return hostOs;
 }
@@ -5403,6 +5432,9 @@ function getVariables(XMLNode, array) {
 	// Perform host matching on variables.
 	variableNodes = filterConditionalNodes(variableNodes, true);
 
+	// Save current environment.
+	var previousEnv = getEnv();
+
 	for (var i=0; i < variableNodes.length; i++) {
 		var variableName = variableNodes[i].getAttribute("name");
 		var variableValue = variableNodes[i].getAttribute("value");
@@ -5415,15 +5447,22 @@ function getVariables(XMLNode, array) {
 		}
 
 		// Expand environment variables in value.
-		// variableValue = shell.ExpandEnvironmentStrings(variableValue);
-		dinfo("Got variable '" + variableName + "' of value '" + variableValue + "'");
+		var variableValueExpanded = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings(variableValue);
+		dinfo("Got variable '" + variableName + "' of value '" +
+				variableValue + "'" + " ('" + variableValueExpanded + "').");
 
 		var variable = new ActiveXObject("Scripting.Dictionary");
-		variable.Add(variableName, variableValue);
+		variable.Add(variableName, variableValueExpanded);
 
 		// Add to variables list.
 		variables.push(variable);
+
+		// Apply variables to environment.
+		setEnvironmentList(variables);
 	}
+
+	// Reload previous environment.
+	loadEnv(previousEnv);
 
 	return variables;
 }
@@ -8296,6 +8335,11 @@ function initialize() {
 	// Print version number.
 	dinfo("WPKG " + WPKG_VERSION + " starting...");
 
+	// Set running state.
+	if (!isNoRunningState()) {
+		setRunningState("true");
+	}
+
 	// Inform to which value reboot command is set.
 	dinfo("Reboot-Cmd is " + getRebootCmd() + ".");
 
@@ -8621,7 +8665,7 @@ function initializeLog() {
 						// Close file first.
 						logfileHandler.Close();
 						// Replace handler.
-						logfileHandler = fso.OpenTextFile(newLogfilePath, openMode, true, -2);
+						logfileHandler = fso.OpenTextFile(newLogfilePath, openMode, true, -1);
 						logfileAppendMode = isLogAppend();
 					}
 				} else {
@@ -8629,7 +8673,7 @@ function initializeLog() {
 					// 2=write (use 8 for append mode)
 					// true=create if not exist
 					// 0=ASCII, -1=unicode, -2=system default
-					newLogfileHandler = fso.OpenTextFile(newLogfilePath, openMode, true, -2);
+					newLogfileHandler = fso.OpenTextFile(newLogfilePath, openMode, true, -1);
 				}
 				newLogfileAppendMode = isLogAppend();
 			} catch (e) {
@@ -8641,7 +8685,7 @@ function initializeLog() {
 					// 2=write (use 8 for append mode)
 					// true=create if not exist
 					// 0=ASCII, -1=unicode, -2=system default
-					newLogfileHandler = fso.OpenTextFile(newLogfilePath, 2, true, -2);
+					newLogfileHandler = fso.OpenTextFile(newLogfilePath, 2, true, -1);
 					newLogfileAppendMode = false;
 				}
 			}
@@ -8652,7 +8696,7 @@ function initializeLog() {
 		// Initialize local log file.
 		var newLogfile = new ActiveXObject("WScript.Shell").ExpandEnvironmentStrings("%TEMP%\\wpkg-logInit.log");
 		// create new temporary file - overwrite existing
-		newLogfileHandler = fso.OpenTextFile(newLogfile, 8, true, -2);
+		newLogfileHandler = fso.OpenTextFile(newLogfile, 8, true, -1);
 		newLogfileAppendMode = true;
 		dinfo("Initialized temporary local log file: " + logfilePath);
 	}
@@ -8675,7 +8719,7 @@ function initializeLog() {
 		if (oldLogfilePath != null) {
 			// Read old log file and write contents to new log file.
 			// Open read-only.
-			var readerFile = fso.OpenTextFile(oldLogfilePath, 1, true, -2);
+			var readerFile = fso.OpenTextFile(oldLogfilePath, 1, true, -1);
 			while (!readerFile.AtEndOfStream) {
 				logfileHandler.WriteLine(readerFile.ReadLine());
 			}
@@ -10317,7 +10361,6 @@ function isArgSet(argv, arg) {
  * @param packageNode The package definition to load the environment from
  */
 function loadPackageEnv(packageNode) {
-
 	// Load package variables and define them in the environemnt.
 	// This allows them to be used within profile and host definition.
 	var packageVariables = getPackageVariables(packageNode, null);

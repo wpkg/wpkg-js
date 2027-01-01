@@ -237,11 +237,11 @@ For the 'exists' condition the value attribute is not evaluated. Exists just
 checks for existence of the file referred within the 'path' attribute.
 
 - for 'sizeequals' condition:
-The 'value' attribute has to tontain the file size (in bytes).
+The 'value' attribute has to tontain the file size (in bytes) or a reference file if value start with '@' character.
 
 - for 'version*' condition:
 The value has to contain a version string which can be compared against the file
-version. Some examples for valid version comparisons:
+version  or a reference file if value start with '@' character. Some examples for valid version comparisons:
 
 A        B              Result
 '1'      '2'            B is newer
@@ -263,7 +263,7 @@ A        B              Result
 '1.5'    '1.5u3656'     B is newer (B is an update version)
 
 - for 'date*' condition:
-This value allwos to do comparison to file creation, modification and access
+This value allows to do comparison to file creation, modification and access
 timestamps.
 The 'value' attribute has to contain a string in the following format:
 
